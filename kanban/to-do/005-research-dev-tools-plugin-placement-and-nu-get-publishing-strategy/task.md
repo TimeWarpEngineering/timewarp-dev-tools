@@ -29,21 +29,23 @@ Full evidence, dependency graph, trade-offs, and proposed recommendations are wr
 - [x] Research recorded decisions, project references, coupling, and repo visibility across `timewarp-dev-tools`, `timewarp-state`, `timewarp-architecture`, `timewarp-ganda`, and `timewarp-jenzi`
 - [x] Write full analysis and proposed recommendations in `report/analysis.md`
 - [x] Collect independent architecture review verdict(s) (Claude Opus 5.5 / Fable 5.1)
-- [ ] Record Steven's final decision on plugin placement and package feed / visibility
-- [ ] Fold accepted decisions into authoritative docs (`documentation/writing-a-plugin.md`, `readme.md`) and align follow-up tasks (`timewarp-state` State plugin retirement/port, `timewarp-architecture` 422 pointer, `timewarp-dev-tools` release feed if changed)
+- [x] Decision Q4 executed (2026-11-27): full git-history secret scan passed, `TimeWarpEngineering/timewarp-dev-tools` flipped `PUBLIC`, NuGet.org OIDC trusted-publishing policy added (`TimeWarp.Enterprises`), and `v1.0.0-beta.1` released and indexed on nuget.org (`TimeWarp.DevTools.Abstractions`, `.Shell`, `.Hosting`)
+- [ ] Fold accepted Emitter/Viewer + wire-versioning decisions (Q1–Q3) into authoritative docs (`documentation/writing-a-plugin.md`, `readme.md`) and file follow-up tasks (`timewarp-state` `schemaVersion` + tag constants & retirement plan, `timewarp-dev-tools` `TimeWarp.DevTools.State` port, `timewarp-architecture` 422 `Depends on` pointer + thin host)
 
 ## Session
 
 - Created: 3c36c017-be63-4876-a45c-f46c2f7cf2ae (2026-11-27), written with multi-repo research subagent `f55213ab-20ef-44f9-a875-2c26977832ba`.
 - Advisor consult (Claude Opus 5.5, `--effort high`, `--no-cache`): `ORACLE_RESULT: split=move-viewer-to-dev-tools; wire=add-schemaVersion+tag-constants; host=thin-app-owned; feed=nuget.org-after-repo-public` (2026-11-27).
 - Advisor consult (Claude Fable 5.1, `--effort high`, `--no-cache`): `ORACLE_RESULT: ACCEPT split + nuget.org; add wire schemaVersion; public repo before first beta; thin host in template.` (2026-11-27).
+- Updated: 3c36c017-be63-4876-a45c-f46c2f7cf2ae (2026-12-07), recorded completed Q4 execution (`PUBLIC` flip + `v1.0.0-beta.1` indexed on nuget.org).
 
 ## Notes
 
 - Analysis report and full advisor verdicts: `report/analysis.md`.
+- Completed (2026-11-27, verified indexed 2026-12-07): git-history secret scan clean (82 commits + evidence PNG); repo flipped `PUBLIC`; NuGet OIDC probe passed (run `45942721493`); `v1.0.0-beta.1` released (tag at `d5aca81`, Actions run `45943082456`) and confirmed live on nuget.org for `TimeWarp.DevTools.Abstractions`, `TimeWarp.DevTools.Shell`, and `TimeWarp.DevTools.Hosting`.
 - Unanimous advisor consensus (Opus 5.5 + Fable 5.1):
   1. Accept Emitter/Viewer split: move `TimeWarp.DevTools.State` into `timewarp-dev-tools`; keep `Export`/`Wasm` emitters in `timewarp-state`; keep `Abstractions` free of `TimeWarp.State`; keep private/domain-coupled plugins (`ganda`) in their own repos.
   2. Version the wire contract cheaply: add integer `schemaVersion` to `/ingest/spans` and `/ingest/manifest` (viewer accepts `N` and `N-1`, ignores unknown fields) and expose span tag names as public constants in `TimeWarp.State.DevTools.Export`.
   3. Keep thin app-owned hosts (`AddTimeWarpDevTools<TProject>()`) in `timewarp-architecture`; do not ship a pre-packaged default host. Sequence landing the template host before retiring `TimeWarp.State.DevTools.App`/`.Hosting`.
-  4. Publish to `nuget.org`, but scan full git history for secrets and flip `timewarp-dev-tools` to `PUBLIC` before cutting `1.0.0-beta.1` (avoids 404 `RepositoryUrl` and broken SourceLink on immutable NuGet packages).
+  4. Publish to `nuget.org` after scanning history and flipping `PUBLIC` — **done** (`v1.0.0-beta.1`).
 - Related tasks: `timewarp-dev-tools` 001, 003, 004 (PR #3); `timewarp-state` 118, 124; `timewarp-architecture` 335, 422; `timewarp-ganda` 687, 687-002; `timewarp-jenzi` 013.
