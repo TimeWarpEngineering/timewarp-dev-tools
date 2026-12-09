@@ -1,1 +1,6 @@
 - evidence/root.png route / principal local developer look at the About plugin, the theme switch reading Theme: System, and shell version 1.0.0-beta.2
+- evidence/page.png route / principal local developer look at the About page, the theme switch reading Theme: System, and shell version 1.0.0-beta.2
+- evidence/plugin-id.png route /{PluginId} principal local developer look at /about rendering the About plugin at shell version 1.0.0-beta.2
+- evidence/plugin-id-sub-path-nonfile.png route /{PluginId}/{*SubPath:nonfile} principal local developer look at /about/details still rendering the About plugin at shell version 1.0.0-beta.2
+- evidence/plugin-host.png route / principal local developer look at the plugin host rendering the About plugin table
+- evidence/theme-switch.png route / principal local developer look at the theme switch reading Theme: System

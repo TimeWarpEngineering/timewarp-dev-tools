@@ -76,6 +76,7 @@ Update to the version `ganda nuget outdated` reports at implementation time. On 
 
 - Created: d00772af-5ceb-421b-86c2-026d6d0d95f2 (2026-12-09)
 - Implementation: 01a25b59-4fbb-7103-afea-44f7faeeb429 (2026-12-09)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b59-4fbb-7103-afea-44f7faeeb429, max-turns 500, Done — 2026-12-09T15:33:26Z
 
 ## Notes
 
@@ -84,7 +85,7 @@ TimeWarp.Mediator, TimeWarp.State, TimeWarp.State.Blazor). The rest are dev-only
 
 ## Results
 
-Nineteen NuGet pins move to the newest version on the same line, and this repo's packages move from `1.0.0-beta.1` to `1.0.0-beta.2` so those dependencies can be released later. TimeWarp.SourceGenerators `1.0.0-beta.22` rejects member XML docs and identifiers that do not end with the type stem, so the public contract uses those names: `RootComponentType`, `DefaultDevToolsPlugin`, `ServiceCollection`, `DevToolsPlugin` on the plugin context, and `ActiveThemeMode` on the shell state. Overrides of the empty plugin hooks call the base method. CS1591 is silent because a member summary cannot sit in a Purpose, Design, or Open Questions region and still attach to the member; the package readmes and `documentation/writing-a-plugin.md` carry the public contract. No release was cut. Screenshot of the shell after the rename: [evidence/root.png](evidence/root.png) (route `/`, shell version `1.0.0-beta.2`, theme switch reading Theme: System, About plugin rendered through the renamed root component).
+Nineteen NuGet pins move to the newest version on the same line, and this repo's packages move from `1.0.0-beta.1` to `1.0.0-beta.2` so those dependencies can be released later. TimeWarp.SourceGenerators `1.0.0-beta.22` rejects member XML docs and identifiers that do not end with the type stem, so the public contract uses those names: `RootComponentType`, `DefaultDevToolsPlugin`, `ServiceCollection`, `DevToolsPlugin` on the plugin context, and `ActiveThemeMode` on the shell state. Overrides of the empty plugin hooks call the base method. CS1591 is silent because a member summary cannot sit in a Purpose, Design, or Open Questions region and still attach to the member; the package readmes and `documentation/writing-a-plugin.md` carry the public contract. No release was cut. Screenshots after the rename, shell version `1.0.0-beta.2`, theme switch reading Theme: System: [evidence/page.png](evidence/page.png) (route `/`), [evidence/plugin-id.png](evidence/plugin-id.png) (route `/{PluginId}`, opened as `/about`), [evidence/plugin-id-sub-path-nonfile.png](evidence/plugin-id-sub-path-nonfile.png) (route `/{PluginId}/{*SubPath:nonfile}`, opened as `/about/details`), [evidence/plugin-host.png](evidence/plugin-host.png) (plugin host on `/`), [evidence/theme-switch.png](evidence/theme-switch.png) (theme switch on `/`), and [evidence/root.png](evidence/root.png) (route `/`).
 
 ### How to validate
 
