@@ -14,6 +14,11 @@ next beta, `1.0.0-beta.2`, in both `source/Directory.Build.props` and
 `v1.0.0-beta.1`. The point of the bump is so the updated dependencies can be released later.
 I will not cut that release here.
 
+The audit pass removes the CS1591 severity downgrade. TimeWarp.SourceGenerators TWA0053
+rejects a member XML comment, and that comment is the only text CS1591 accepts, so the
+product projects stop generating a documentation file. No new suppression replaces it.
+The public contract stays in the package readmes and `documentation/writing-a-plugin.md`.
+
 Acceptance criteria:
 
 - Every package `ganda nuget outdated` marks outdated is on the version that report names.
@@ -71,6 +76,7 @@ Update to the version `ganda nuget outdated` reports at implementation time. On 
 - [x] `./bin/dev build` passes
 - [ ] `./bin/dev test` passes
 - [ ] `ganda repo audit` passes
+- [x] Remove the CS1591 severity downgrade without adding a suppression
 
 ## Session
 
@@ -80,6 +86,7 @@ Update to the version `ganda nuget outdated` reports at implementation time. On 
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b70-29bd-7ef2-823d-ab3b64eabf94, max-turns 500, Done — 2026-12-09T15:38:01Z
 - Review oracle: tw-implementation-review round 1, general reviewer, effort 3, Claude Opus 5.5 (claude-opus-5-5), turn cap 200, disposition clean — 2026-12-09
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 14b94652-d478-4a4e-aebc-741346593bb8, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-09T15:40:53Z
+- Audit-fix oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a25b78-0620-7ff0-b49e-2e8ef5053b93 — 2026-12-09
 
 ## Review
 
@@ -92,7 +99,7 @@ TimeWarp.Mediator, TimeWarp.State, TimeWarp.State.Blazor). The rest are dev-only
 
 ## Results
 
-Nineteen NuGet pins move to the newest version on the same line, and this repo's packages move from `1.0.0-beta.1` to `1.0.0-beta.2` so those dependencies can be released later. TimeWarp.SourceGenerators `1.0.0-beta.22` rejects member XML docs and identifiers that do not end with the type stem, so the public contract uses those names: `RootComponentType`, `DefaultDevToolsPlugin`, `ServiceCollection`, `DevToolsPlugin` on the plugin context, and `ActiveThemeMode` on the shell state. Overrides of the empty plugin hooks call the base method. CS1591 is silent because a member summary cannot sit in a Purpose, Design, or Open Questions region and still attach to the member; the package readmes and `documentation/writing-a-plugin.md` carry the public contract. No release was cut. Screenshots after the rename, shell version `1.0.0-beta.2`, theme switch reading Theme: System: [evidence/page.png](evidence/page.png) (route `/`), [evidence/plugin-id.png](evidence/plugin-id.png) (route `/{PluginId}`, opened as `/about`), [evidence/plugin-id-sub-path-nonfile.png](evidence/plugin-id-sub-path-nonfile.png) (route `/{PluginId}/{*SubPath:nonfile}`, opened as `/about/details`), [evidence/plugin-host.png](evidence/plugin-host.png) (plugin host on `/`), [evidence/theme-switch.png](evidence/theme-switch.png) (theme switch on `/`), and [evidence/root.png](evidence/root.png) (route `/`).
+Nineteen NuGet pins move to the newest version on the same line, and this repo's packages move from `1.0.0-beta.1` to `1.0.0-beta.2` so those dependencies can be released later. TimeWarp.SourceGenerators `1.0.0-beta.22` rejects member XML docs and identifiers that do not end with the type stem, so the public contract uses those names: `RootComponentType`, `DefaultDevToolsPlugin`, `ServiceCollection`, `DevToolsPlugin` on the plugin context, and `ActiveThemeMode` on the shell state. Overrides of the empty plugin hooks call the base method. Product projects leave `GenerateDocumentationFile` off, so the compiler does not require a member summary that TWA0053 would reject. The package readmes and `documentation/writing-a-plugin.md` carry the public contract. No release was cut. Screenshots after the rename, shell version `1.0.0-beta.2`, theme switch reading Theme: System: [evidence/page.png](evidence/page.png) (route `/`), [evidence/plugin-id.png](evidence/plugin-id.png) (route `/{PluginId}`, opened as `/about`), [evidence/plugin-id-sub-path-nonfile.png](evidence/plugin-id-sub-path-nonfile.png) (route `/{PluginId}/{*SubPath:nonfile}`, opened as `/about/details`), [evidence/plugin-host.png](evidence/plugin-host.png) (plugin host on `/`), [evidence/theme-switch.png](evidence/theme-switch.png) (theme switch on `/`), and [evidence/root.png](evidence/root.png) (route `/`).
 
 ### How to validate
 
@@ -100,7 +107,7 @@ Smoke: from the repo root, `./bin/dev run`, then open http://localhost:5290/.
 
 Expect: the page title is About · TimeWarp DevTools, the header reads TimeWarp DevTools, the theme switch reads Theme: System, and the About table lists the about plugin at shell version `1.0.0-beta.2`. `GET /_devtools/plugins` returns that same shell version. `./bin/dev check-version` reports source `1.0.0-beta.2`, one prerelease increment ahead of `v1.0.0-beta.1`. `ganda nuget outdated` reports every pin up to date.
 
-- `./bin/dev build`: succeeded, 0 Warning(s), 0 Error(s).
+- `./bin/dev build`: succeeded, 0 Warning(s), 0 Error(s). Re-run after removing the CS1591 severity downgrade and setting `GenerateDocumentationFile` to false.
 - `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-builder.add-plugin.cs`: Total 11, Passed 11.
 - `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-contract.references.cs`: Total 2, Passed 2.
 - `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-page.navigation.cs`: Total 5, Passed 5.
