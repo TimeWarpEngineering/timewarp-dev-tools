@@ -423,5 +423,11 @@ dotnet_diagnostic.TW0007.filename = global-usings.cs
 # TWA002: Move XML documentation to markdown file
 dotnet_diagnostic.TWA002.severity = silent
 
+# TWA0053 (TimeWarp.SourceGenerators 1.0.0-beta.22) rejects an XML doc comment that sits
+# outside Purpose, Design, or Open Questions. A member summary cannot live in those regions
+# and still attach to the member, so CS1591 has no form that also satisfies TWA0053.
+# The package readmes and documentation/writing-a-plugin.md carry the public contract.
+dotnet_diagnostic.CS1591.severity = none
+
 # IDE0290: Use primary constructor - disabled per project preference
 dotnet_diagnostic.IDE0290.severity = none

@@ -46,61 +46,59 @@ namespace PluginHost_
 
     public static async Task ThrowingPlugin_Should_ShowErrorPanelInsideItsPage()
     {
-      await using BunitContext context = NewContext();
+      await using BunitContext bunitContext = NewContext();
 
-      IRenderedComponent<DevToolsPage> page = context.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "boom"));
+      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "boom"));
 
-      AngleSharp.Dom.IElement panel = page.Find("[data-qa=plugin-error]");
-      panel.TextContent.ShouldContain("Boom stopped working");
-      page.Find("[data-qa=plugin-error-message]").TextContent.ShouldBe("InvalidOperationException: boom failed");
-      page.Find(".plugin-host[data-plugin-id=boom] [data-qa=plugin-error]").ShouldNotBeNull();
-      page.FindAll("[data-qa=plugin-nav] a").Select(link => link.GetAttribute("href")).ShouldBe(["calm", "boom", "about"]);
+      AngleSharp.Dom.IElement errorElement = renderedComponent.Find("[data-qa=plugin-error]");
+      errorElement.TextContent.ShouldContain("Boom stopped working");
+      renderedComponent.Find("[data-qa=plugin-error-message]").TextContent.ShouldBe("InvalidOperationException: boom failed");
+      renderedComponent.Find(".plugin-host[data-plugin-id=boom] [data-qa=plugin-error]").ShouldNotBeNull();
+      renderedComponent.FindAll("[data-qa=plugin-nav] a").Select(link => link.GetAttribute("href")).ShouldBe(["calm", "boom", "about"]);
     }
 
     public static async Task OtherPlugin_Should_RenderAfterTheThrowingOne()
     {
-      await using BunitContext context = NewContext();
-      IRenderedComponent<DevToolsPage> page = context.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "boom"));
-      page.FindAll("[data-qa=plugin-error]").Count.ShouldBe(1);
+      await using BunitContext bunitContext = NewContext();
+      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "boom"));
+      renderedComponent.FindAll("[data-qa=plugin-error]").Count.ShouldBe(1);
 
-      page.Render(parameters => parameters.Add(p => p.PluginId, "calm"));
+      renderedComponent.Render(parameters => parameters.Add(p => p.PluginId, "calm"));
 
-      page.Find("[data-qa=calm-page]").TextContent.ShouldBe("calm and fine");
-      page.FindAll("[data-qa=plugin-error]").ShouldBeEmpty();
-      page.Find("[data-qa=plugin-nav] a[aria-current=page]").GetAttribute("href").ShouldBe("calm");
+      renderedComponent.Find("[data-qa=calm-page]").TextContent.ShouldBe("calm and fine");
+      renderedComponent.FindAll("[data-qa=plugin-error]").ShouldBeEmpty();
+      renderedComponent.Find("[data-qa=plugin-nav] a[aria-current=page]").GetAttribute("href").ShouldBe("calm");
     }
 
     public static async Task CalmPlugin_Should_NeverShowErrorPanel()
     {
-      await using BunitContext context = NewContext();
+      await using BunitContext bunitContext = NewContext();
 
-      IRenderedComponent<DevToolsPage> page = context.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "calm"));
+      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "calm"));
 
-      page.Find("[data-qa=calm-page]").ShouldNotBeNull();
-      page.FindAll("[data-qa=plugin-error]").ShouldBeEmpty();
+      renderedComponent.Find("[data-qa=calm-page]").ShouldNotBeNull();
+      renderedComponent.FindAll("[data-qa=plugin-error]").ShouldBeEmpty();
     }
 
     private static BunitContext NewContext()
     {
-      HostApplicationBuilder host = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
-      host.AddTimeWarpDevTools(devtools => devtools.AddPlugin<CalmPlugin>().AddPlugin<BoomPlugin>());
-      host.Services.AddGeneratedMediator<ClientPipeline>();
+      HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<CalmPlugin>().AddPlugin<BoomPlugin>());
+      hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      // bUnit supplies the renderer, NavigationManager, and JS runtime. Skip the server-side
-      // Razor component services AddTimeWarpDevTools also registers.
-      ServiceCollection server = new();
-      server.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. server.Select(descriptor => descriptor.ServiceType)];
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
+      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
 
-      BunitContext context = new();
-      context.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor descriptor in host.Services.Where(descriptor => !serverTypes.Contains(descriptor.ServiceType)))
+      BunitContext bunitContext = new();
+      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
+      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
       {
-        context.Services.Add(descriptor);
+        bunitContext.Services.Add(serviceDescriptor);
       }
 
-      context.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return context;
+      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+      return bunitContext;
     }
   }
 
@@ -108,6 +106,7 @@ namespace PluginHost_
   {
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
+      base.BuildRenderTree(builder);
       builder.OpenElement(0, "p");
       builder.AddAttribute(1, "data-qa", "calm-page");
       builder.AddContent(2, "calm and fine");
@@ -117,7 +116,11 @@ namespace PluginHost_
 
   public sealed class BoomPage : ComponentBase
   {
-    protected override void OnInitialized() => throw new InvalidOperationException("boom failed");
+    protected override void OnInitialized()
+    {
+      base.OnInitialized();
+      throw new InvalidOperationException("boom failed");
+    }
   }
 
   public sealed class CalmPlugin : DevToolsPlugin
@@ -126,7 +129,7 @@ namespace PluginHost_
 
     public override string DisplayName => "Calm";
 
-    public override Type RootComponent => typeof(CalmPage);
+    public override Type RootComponentType => typeof(CalmPage);
   }
 
   public sealed class BoomPlugin : DevToolsPlugin
@@ -135,6 +138,6 @@ namespace PluginHost_
 
     public override string DisplayName => "Boom";
 
-    public override Type RootComponent => typeof(BoomPage);
+    public override Type RootComponentType => typeof(BoomPage);
   }
 }

@@ -23,10 +23,10 @@ internal sealed class DevToolsPluginRegistry : IDevToolsPluginRegistry
 
   public IReadOnlyList<DevToolsPlugin> Plugins { get; }
 
-  public DevToolsPlugin Default => Plugins[0];
+  public DevToolsPlugin DefaultDevToolsPlugin => Plugins[0];
 
   public DevToolsPlugin? Find(string? id) =>
     string.IsNullOrEmpty(id)
       ? null
-      : Plugins.FirstOrDefault(plugin => string.Equals(plugin.Id, id, StringComparison.Ordinal));
+      : Plugins.FirstOrDefault(devToolsPlugin => string.Equals(devToolsPlugin.Id, id, StringComparison.Ordinal));
 }

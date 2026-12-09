@@ -38,45 +38,45 @@ namespace TimeWarpDevToolsHosting_
 
     public static async Task RunMode_Should_AddDevToolsWithLabelledHttpEndpoint()
     {
-      IDistributedApplicationBuilder builder = NewBuilder([]);
-      builder.ExecutionContext.IsRunMode.ShouldBeTrue();
+      IDistributedApplicationBuilder distributedApplicationBuilder = NewBuilder([]);
+      distributedApplicationBuilder.ExecutionContext.IsRunMode.ShouldBeTrue();
 
-      IResourceBuilder<DotnetProjectResource> devtools = builder.AddTimeWarpDevTools(HostProjectPath());
+      IResourceBuilder<DotnetProjectResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpDevTools(HostProjectPath());
 
-      DotnetProjectResource resource = builder.Resources.OfType<DotnetProjectResource>().Single(r => r.Name == ResourceName);
-      resource.ShouldBeSameAs(devtools.Resource);
-      resource.Annotations.OfType<EndpointAnnotation>().Select(endpoint => endpoint.Name).ShouldBe(["http"]);
-      resource.Annotations.OfType<EndpointAnnotation>().Single().UriScheme.ShouldBe("http");
-      resource.Annotations.OfType<ResourceUrlsCallbackAnnotation>().ShouldNotBeEmpty();
-      resource.Annotations.OfType<ManifestPublishingCallbackAnnotation>()
+      DotnetProjectResource dotnetProjectResource = distributedApplicationBuilder.Resources.OfType<DotnetProjectResource>().Single(r => r.Name == ResourceName);
+      dotnetProjectResource.ShouldBeSameAs(resourceBuilder.Resource);
+      dotnetProjectResource.Annotations.OfType<EndpointAnnotation>().Select(endpoint => endpoint.Name).ShouldBe(["http"]);
+      dotnetProjectResource.Annotations.OfType<EndpointAnnotation>().Single().UriScheme.ShouldBe("http");
+      dotnetProjectResource.Annotations.OfType<ResourceUrlsCallbackAnnotation>().ShouldNotBeEmpty();
+      dotnetProjectResource.Annotations.OfType<ManifestPublishingCallbackAnnotation>()
         .ShouldContain(annotation => annotation == ManifestPublishingCallbackAnnotation.Ignore);
 
-      Dictionary<string, object> environment = await RunModeEnvironmentAsync(resource);
+      Dictionary<string, object> environment = await RunModeEnvironmentAsync(dotnetProjectResource);
       environment["ASPNETCORE_ENVIRONMENT"].ShouldBe("Development");
     }
 
     public static async Task ProjectMetadata_Should_AddTheSameResource()
     {
-      IDistributedApplicationBuilder builder = NewBuilder([]);
+      IDistributedApplicationBuilder distributedApplicationBuilder = NewBuilder([]);
 
-      builder.AddTimeWarpDevTools<StandaloneHostProject>("devtools");
+      distributedApplicationBuilder.AddTimeWarpDevTools<StandaloneHostProject>("devtools");
 
-      DotnetProjectResource resource = builder.Resources.OfType<DotnetProjectResource>().Single(r => r.Name == "devtools");
-      resource.Annotations.OfType<EndpointAnnotation>().Select(endpoint => endpoint.Name).ShouldBe(["http"]);
+      DotnetProjectResource dotnetProjectResource = distributedApplicationBuilder.Resources.OfType<DotnetProjectResource>().Single(r => r.Name == "devtools");
+      dotnetProjectResource.Annotations.OfType<EndpointAnnotation>().Select(endpoint => endpoint.Name).ShouldBe(["http"]);
       await Task.CompletedTask;
     }
 
     public static async Task PublishMode_Should_AddNothing()
     {
-      IDistributedApplicationBuilder builder = NewBuilder(["--operation", "publish"]);
-      builder.ExecutionContext.IsPublishMode.ShouldBeTrue();
+      IDistributedApplicationBuilder distributedApplicationBuilder = NewBuilder(["--operation", "publish"]);
+      distributedApplicationBuilder.ExecutionContext.IsPublishMode.ShouldBeTrue();
 
-      IResourceBuilder<DotnetProjectResource> devtools = builder.AddTimeWarpDevTools(HostProjectPath())
+      IResourceBuilder<DotnetProjectResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpDevTools(HostProjectPath())
         .WithEnvironment("CHAINED", "still-works");
 
-      devtools.Resource.Name.ShouldBe(ResourceName);
-      builder.Resources.ShouldNotContain(resource => resource.Name == ResourceName);
-      builder.Resources.ShouldNotContain(resource => resource == devtools.Resource);
+      resourceBuilder.Resource.Name.ShouldBe(ResourceName);
+      distributedApplicationBuilder.Resources.ShouldNotContain(resource => resource.Name == ResourceName);
+      distributedApplicationBuilder.Resources.ShouldNotContain(resource => resource == resourceBuilder.Resource);
       await Task.CompletedTask;
     }
 
@@ -85,24 +85,24 @@ namespace TimeWarpDevToolsHosting_
 
     private static async Task<Dictionary<string, object>> RunModeEnvironmentAsync(IResource resource)
     {
-      EnvironmentCallbackContext context = new(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), resource);
-      foreach (EnvironmentCallbackAnnotation callback in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
+      EnvironmentCallbackContext environmentCallbackContext = new(new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), resource);
+      foreach (EnvironmentCallbackAnnotation environmentCallbackAnnotation in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
       {
-        await callback.Callback(context);
+        await environmentCallbackAnnotation.Callback(environmentCallbackContext);
       }
 
-      return context.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value);
+      return environmentCallbackContext.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value);
     }
 
     internal static string HostProjectPath([CallerFilePath] string callerPath = "")
     {
-      DirectoryInfo? directory = new FileInfo(callerPath).Directory;
-      while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "timewarp-dev-tools.slnx")))
+      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
+      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
       {
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
-      string root = directory?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
+      string root = directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
       return Path.Combine(root, "source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj");
     }
   }

@@ -6,7 +6,7 @@ A plugin derives from `DevToolsPlugin` and supplies:
 
 - `Id`: kebab-case, used as the route `/{id}`
 - `DisplayName` and `Icon` (a FluentUI icon name)
-- `RootComponent`: the Razor component rendered as the plugin's page
+- `RootComponentType`: the Razor component rendered as the plugin's page
 - optional `ConfigureServices(IServiceCollection)` and `MapEndpoints(IEndpointRouteBuilder)`
 
 The root component receives a cascading `DevToolsPluginContext` with the plugin's base path and sub path.

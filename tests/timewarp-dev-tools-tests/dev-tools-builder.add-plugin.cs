@@ -35,30 +35,30 @@ namespace DevToolsBuilder_
 
     public static async Task ValidPlugin_Should_RegisterServicesAndComeBeforeAbout()
     {
-      HostApplicationBuilder builder = NewBuilder();
-      builder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<ProbePlugin>());
+      HostApplicationBuilder hostApplicationBuilder = NewBuilder();
+      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<ProbePlugin>());
 
-      using ServiceProvider provider = builder.Services.BuildServiceProvider();
-      IDevToolsPluginRegistry registry = provider.GetRequiredService<IDevToolsPluginRegistry>();
+      using ServiceProvider serviceProvider = hostApplicationBuilder.Services.BuildServiceProvider();
+      IDevToolsPluginRegistry devToolsPluginRegistry = serviceProvider.GetRequiredService<IDevToolsPluginRegistry>();
 
-      registry.Plugins.Select(plugin => plugin.Id).ShouldBe(["probe", AboutPlugin.PluginId]);
-      registry.Default.Id.ShouldBe("probe");
-      registry.Find("probe").ShouldBeOfType<ProbePlugin>();
-      registry.Find("missing").ShouldBeNull();
-      provider.GetRequiredService<ProbeMarker>().ShouldNotBeNull();
+      devToolsPluginRegistry.Plugins.Select(plugin => plugin.Id).ShouldBe(["probe", AboutPlugin.PluginId]);
+      devToolsPluginRegistry.DefaultDevToolsPlugin.Id.ShouldBe("probe");
+      devToolsPluginRegistry.Find("probe").ShouldBeOfType<ProbePlugin>();
+      devToolsPluginRegistry.Find("missing").ShouldBeNull();
+      serviceProvider.GetRequiredService<ProbeMarker>().ShouldNotBeNull();
       await Task.CompletedTask;
     }
 
     public static async Task NoPlugins_Should_OpenAbout()
     {
-      HostApplicationBuilder builder = NewBuilder();
-      builder.AddTimeWarpDevTools();
+      HostApplicationBuilder hostApplicationBuilder = NewBuilder();
+      hostApplicationBuilder.AddTimeWarpDevTools();
 
-      using ServiceProvider provider = builder.Services.BuildServiceProvider();
-      IDevToolsPluginRegistry registry = provider.GetRequiredService<IDevToolsPluginRegistry>();
+      using ServiceProvider serviceProvider = hostApplicationBuilder.Services.BuildServiceProvider();
+      IDevToolsPluginRegistry devToolsPluginRegistry = serviceProvider.GetRequiredService<IDevToolsPluginRegistry>();
 
-      registry.Plugins.Count.ShouldBe(1);
-      registry.Default.ShouldBeOfType<AboutPlugin>();
+      devToolsPluginRegistry.Plugins.Count.ShouldBe(1);
+      devToolsPluginRegistry.DefaultDevToolsPlugin.ShouldBeOfType<AboutPlugin>();
       await Task.CompletedTask;
     }
 
@@ -69,51 +69,51 @@ namespace DevToolsBuilder_
     [Input("")]
     public static async Task NonKebabId_Should_Throw(string id)
     {
-      HostApplicationBuilder builder = NewBuilder();
+      HostApplicationBuilder hostApplicationBuilder = NewBuilder();
 
-      Should.Throw<ArgumentException>(() => builder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new ConfigurablePlugin(id))));
+      Should.Throw<ArgumentException>(() => hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new ConfigurablePlugin(id))));
       await Task.CompletedTask;
     }
 
     public static async Task DuplicateId_Should_Throw()
     {
-      HostApplicationBuilder builder = NewBuilder();
+      HostApplicationBuilder hostApplicationBuilder = NewBuilder();
 
       Should.Throw<InvalidOperationException>
       (
-        () => builder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<ProbePlugin>().AddPlugin<ProbePlugin>())
+        () => hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<ProbePlugin>().AddPlugin<ProbePlugin>())
       );
       await Task.CompletedTask;
     }
 
     public static async Task AboutId_Should_ClashWithBuiltIn()
     {
-      HostApplicationBuilder builder = NewBuilder();
+      HostApplicationBuilder hostApplicationBuilder = NewBuilder();
 
       Should.Throw<InvalidOperationException>
       (
-        () => builder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new ConfigurablePlugin(AboutPlugin.PluginId)))
+        () => hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new ConfigurablePlugin(AboutPlugin.PluginId)))
       );
       await Task.CompletedTask;
     }
 
     public static async Task NonComponentRoot_Should_Throw()
     {
-      HostApplicationBuilder builder = NewBuilder();
+      HostApplicationBuilder hostApplicationBuilder = NewBuilder();
 
       Should.Throw<ArgumentException>
       (
-        () => builder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new ConfigurablePlugin("probe", typeof(string))))
+        () => hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new ConfigurablePlugin("probe", typeof(string))))
       );
       await Task.CompletedTask;
     }
 
     public static async Task SecondCall_Should_Throw()
     {
-      HostApplicationBuilder builder = NewBuilder();
-      builder.AddTimeWarpDevTools();
+      HostApplicationBuilder hostApplicationBuilder = NewBuilder();
+      hostApplicationBuilder.AddTimeWarpDevTools();
 
-      Should.Throw<InvalidOperationException>(() => builder.AddTimeWarpDevTools());
+      Should.Throw<InvalidOperationException>(() => hostApplicationBuilder.AddTimeWarpDevTools());
       await Task.CompletedTask;
     }
 
@@ -130,17 +130,21 @@ namespace DevToolsBuilder_
 
     public override string DisplayName => "Probe";
 
-    public override Type RootComponent => typeof(ProbePage);
+    public override Type RootComponentType => typeof(ProbePage);
 
-    public override void ConfigureServices(IServiceCollection services) => services.AddSingleton<ProbeMarker>();
+    public override void ConfigureServices(IServiceCollection services)
+    {
+      base.ConfigureServices(services);
+      services.AddSingleton<ProbeMarker>();
+    }
   }
 
-  public sealed class ConfigurablePlugin(string id, Type? rootComponent = null) : DevToolsPlugin
+  public sealed class ConfigurablePlugin(string id, Type? rootComponentType = null) : DevToolsPlugin
   {
     public override string Id => id;
 
     public override string DisplayName => "Configurable";
 
-    public override Type RootComponent => rootComponent ?? typeof(ProbePage);
+    public override Type RootComponentType => rootComponentType ?? typeof(ProbePage);
   }
 }

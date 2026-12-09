@@ -18,13 +18,19 @@ public sealed class RunGraphPlugin : DevToolsPlugin
   public override string Id => "run-graph";             // kebab-case, the route is /run-graph
   public override string DisplayName => "Run graph";     // navigation label
   public override string Icon => "Flowchart";            // FluentUI icon name, Regular, size 20
-  public override Type RootComponent => typeof(RunGraphPage);
+  public override Type RootComponentType => typeof(RunGraphPage);
 
-  public override void ConfigureServices(IServiceCollection services) =>
-    services.AddSingleton<RunGraphSource>();
+  public override void ConfigureServices(IServiceCollection serviceCollection)
+  {
+    base.ConfigureServices(serviceCollection);
+    serviceCollection.AddSingleton<RunGraphSource>();
+  }
 
-  public override void MapEndpoints(IEndpointRouteBuilder endpoints) =>
-    endpoints.MapPost("/run-graph/ingest", (RunGraphSource source, RunGraphEvent body) => source.Add(body));
+  public override void MapEndpoints(IEndpointRouteBuilder endpointRouteBuilder)
+  {
+    base.MapEndpoints(endpointRouteBuilder);
+    endpointRouteBuilder.MapPost("/run-graph/ingest", (RunGraphSource runGraphSource, RunGraphEvent runGraphEvent) => runGraphSource.Add(runGraphEvent));
+  }
 }
 ```
 
@@ -42,15 +48,15 @@ The root component is any Razor component. It needs no `@page`. The shell render
 
 ```razor
 @code {
-  [CascadingParameter] public DevToolsPluginContext? Context { get; set; }
+  [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 }
 
-<p>Showing @Context?.SubPath</p>
-<a href="@Context?.Link("runs/42")">Run 42</a>
+<p>Showing @CascadedDevToolsPluginContext?.SubPath</p>
+<a href="@CascadedDevToolsPluginContext?.Link("runs/42")">Run 42</a>
 ```
 
-- `Context.BasePath` is `/{id}`. `Context.SubPath` is the rest of the URL, without a leading
-  slash (`runs/42` for `/run-graph/runs/42`). Build deep links with `Context.Link(...)` so they
+- `CascadedDevToolsPluginContext.BasePath` is `/{id}`. `CascadedDevToolsPluginContext.SubPath` is the rest of the URL, without a leading
+  slash (`runs/42` for `/run-graph/runs/42`). Build deep links with `CascadedDevToolsPluginContext.Link(...)` so they
   stay under the plugin's prefix.
 - A sub path whose last segment has a file extension (`/run-graph/a.json`) is not routed to the
   plugin; it is left for static files.
@@ -66,16 +72,16 @@ The root component is any Razor component. It needs no `@page`. The shell render
 A host is a small web project. It picks its plugins at build time:
 
 ```csharp
-WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-builder.AddTimeWarpDevTools(devtools => devtools
+WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
+webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools
   .AddPlugin<RunGraphPlugin>()
   .AddPlugin<StatePlugin>());
-builder.Services.AddGeneratedMediator<ClientPipeline>();
+webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-WebApplication app = builder.Build();
-app.MapStaticAssets();
-app.MapTimeWarpDevTools();
-app.Run();
+WebApplication webApplication = webApplicationBuilder.Build();
+webApplication.MapStaticAssets();
+webApplication.MapTimeWarpDevTools();
+webApplication.Run();
 ```
 
 - The host references `TimeWarp.DevTools.Shell`, the plugin packages, `TimeWarp.Mediator`, and
@@ -98,7 +104,7 @@ public static IDevToolsBuilder AddRunGraph(this IDevToolsBuilder devtools) =>
 - Standalone: `dotnet run --project <your host>`. This repository's own standalone host is
   `source/timewarp-dev-tools-host`.
 - From an Aspire AppHost: reference `TimeWarp.DevTools.Hosting` and call
-  `builder.AddTimeWarpDevTools<Projects.my_devtools_host>()`. The host is added in run mode only,
+  `distributedApplicationBuilder.AddTimeWarpDevTools<Projects.my_devtools_host>()`. The host is added in run mode only,
   with a dashboard link labelled "TimeWarp DevTools". Publish output has no DevTools resource.
 
 DevTools is a development tool. It has no authentication. Do not expose it beyond localhost.

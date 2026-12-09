@@ -10,25 +10,14 @@
 
 namespace TimeWarp.DevTools;
 
-/// <summary>
-/// Cascading value the shell gives a plugin's root component. Read it with
-/// <c>[CascadingParameter] public DevToolsPluginContext? Context { get; set; }</c>.
-/// </summary>
-/// <param name="plugin">The plugin being rendered.</param>
-/// <param name="subPath">URL path after the plugin prefix, without a leading slash. Empty at the plugin root.</param>
-public sealed class DevToolsPluginContext(DevToolsPlugin plugin, string subPath)
+public sealed class DevToolsPluginContext(DevToolsPlugin devToolsPlugin, string subPath)
 {
-  /// <summary>The plugin being rendered.</summary>
-  public DevToolsPlugin Plugin { get; } = plugin ?? throw new ArgumentNullException(nameof(plugin));
+  public DevToolsPlugin DevToolsPlugin { get; } = devToolsPlugin ?? throw new ArgumentNullException(nameof(devToolsPlugin));
 
-  /// <summary>URL path after <see cref="BasePath"/>, without a leading slash. Empty at the plugin root.</summary>
   public string SubPath { get; } = subPath ?? "";
 
-  /// <summary>The plugin's route prefix, <c>/{plugin-id}</c>.</summary>
-  public string BasePath => "/" + Plugin.Id;
+  public string BasePath => "/" + DevToolsPlugin.Id;
 
-  /// <summary>Builds a deep link under <see cref="BasePath"/>.</summary>
-  /// <param name="relativePath">Path below the plugin root, with or without a leading slash.</param>
   public string Link(string? relativePath)
   {
     string trimmed = (relativePath ?? "").TrimStart('/');

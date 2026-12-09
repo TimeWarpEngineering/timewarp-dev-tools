@@ -1,0 +1,1 @@
+- evidence/root.png route / principal local developer look at the About plugin, the theme switch reading Theme: System, and shell version 1.0.0-beta.2

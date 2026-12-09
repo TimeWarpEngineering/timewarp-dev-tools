@@ -45,8 +45,8 @@ namespace DevToolsContract_
       string assets = Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-abstractions", "obj", "project.assets.json");
       File.Exists(assets).ShouldBeTrue($"Restore output not found: {assets}");
 
-      using JsonDocument document = JsonDocument.Parse(await File.ReadAllTextAsync(assets));
-      string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(library => library.Name)];
+      using JsonDocument jsonDocument = JsonDocument.Parse(await File.ReadAllTextAsync(assets));
+      string[] libraries = [.. jsonDocument.RootElement.GetProperty("libraries").EnumerateObject().Select(library => library.Name)];
 
       libraries.ShouldAllBe(library => !library.StartsWith("TimeWarp.State", StringComparison.OrdinalIgnoreCase));
       libraries.ShouldAllBe(library => !library.StartsWith("TimeWarp.DevTools", StringComparison.OrdinalIgnoreCase));
@@ -54,13 +54,13 @@ namespace DevToolsContract_
 
     private static string RepoRoot([CallerFilePath] string callerPath = "")
     {
-      DirectoryInfo? directory = new FileInfo(callerPath).Directory;
-      while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "timewarp-dev-tools.slnx")))
+      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
+      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
       {
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
-      return directory?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
+      return directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
     }
   }
 }
