@@ -9,14 +9,10 @@
 
 namespace TimeWarp.DevTools;
 
-/// <summary>Validates <see cref="DevToolsPlugin.Id"/>.</summary>
 public static partial class DevToolsPluginId
 {
-  /// <summary>Regular expression a plugin id must match.</summary>
   public const string Pattern = "^[a-z0-9]+(-[a-z0-9]+)*$";
 
-  /// <summary>True when <paramref name="id"/> is a kebab-case plugin id.</summary>
-  /// <param name="id">Candidate id.</param>
   public static bool IsValid(string? id) => id is not null && IdRegex().IsMatch(id);
 
   [GeneratedRegex(Pattern, RegexOptions.CultureInvariant)]

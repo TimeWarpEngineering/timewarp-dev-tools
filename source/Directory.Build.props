@@ -9,14 +9,19 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- TWA0053 rejects an XML doc comment outside Purpose, Design, and Open Questions.
+         A member summary cannot live in those regions and still attach to the member, so
+         CS1591 has no form that also satisfies TWA0053. Leave the documentation file off
+         instead of downgrading either diagnostic. The package readmes and
+         documentation/writing-a-plugin.md carry the public contract. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <PackageOutputPath>$(PackagesDirectory)</PackageOutputPath>
     <SuppressNETCoreSdkPreviewMessage>true</SuppressNETCoreSdkPreviewMessage>
   </PropertyGroup>
 
   <!-- Package metadata for NuGet publishing -->
   <PropertyGroup Label="Package Metadata">
-    <Version>1.0.0-beta.1</Version>
+    <Version>1.0.0-beta.2</Version>
     <Authors>TimeWarpEngineering</Authors>
     <PackageProjectUrl>https://timewarp.software/projects/timewarp-dev-tools/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/TimeWarpEngineering/timewarp-dev-tools</RepositoryUrl>

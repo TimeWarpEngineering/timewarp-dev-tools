@@ -6,7 +6,7 @@ An app composes its own DevTools host (a small web project that calls `AddTimeWa
 registers the plugins it wants). The AppHost adds that host:
 
 ```csharp
-builder.AddTimeWarpDevTools<Projects.my_devtools_host>();
+distributedApplicationBuilder.AddTimeWarpDevTools<Projects.my_devtools_host>();
 ```
 
 In run mode the host is a project resource with an `http` endpoint, `ASPNETCORE_ENVIRONMENT=Development`,

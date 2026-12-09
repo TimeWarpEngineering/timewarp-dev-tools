@@ -12,23 +12,19 @@ namespace TimeWarp.DevTools.Shell.Features.Shell;
 
 partial class ShellState
 {
-  /// <summary>Moves <see cref="Theme"/> to the next mode.</summary>
   public static class CycleThemeActionSet
   {
-    /// <summary>The cycle-theme action.</summary>
     public sealed class Action : IAction;
 
-    /// <summary>Writes the next mode and applies it.</summary>
     public sealed class Handler(IStore store, IThemeService themeService) : StateActionHandler<Action>(store)
     {
       private ShellState ShellState => Store.GetState<ShellState>();
 
-      /// <inheritdoc />
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        ThemeMode next = NextTheme(ShellState.Theme);
-        ShellState.Theme = next;
-        await themeService.SetThemeAsync(next);
+        ThemeMode nextThemeMode = NextTheme(ShellState.ActiveThemeMode);
+        ShellState.ActiveThemeMode = nextThemeMode;
+        await themeService.SetThemeAsync(nextThemeMode);
       }
     }
   }

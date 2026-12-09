@@ -9,50 +9,50 @@
 
 namespace TimeWarp.DevTools.Shell;
 
-internal sealed class DevToolsBuilder(IServiceCollection services) : IDevToolsBuilder
+internal sealed class DevToolsBuilder(IServiceCollection serviceCollection) : IDevToolsBuilder
 {
   private readonly List<DevToolsPlugin> Plugins = [];
 
-  public IServiceCollection Services { get; } = services;
+  public IServiceCollection ServiceCollection { get; } = serviceCollection;
 
-  public IDevToolsBuilder AddPlugin(DevToolsPlugin plugin)
+  public IDevToolsBuilder AddPlugin(DevToolsPlugin devToolsPlugin)
   {
-    ArgumentNullException.ThrowIfNull(plugin);
-    Validate(plugin);
-    if (Plugins.Any(existing => string.Equals(existing.Id, plugin.Id, StringComparison.Ordinal)))
+    ArgumentNullException.ThrowIfNull(devToolsPlugin);
+    Validate(devToolsPlugin);
+    if (Plugins.Any(existingDevToolsPlugin => string.Equals(existingDevToolsPlugin.Id, devToolsPlugin.Id, StringComparison.Ordinal)))
     {
-      throw new InvalidOperationException($"A DevTools plugin with id '{plugin.Id}' is already registered.");
+      throw new InvalidOperationException($"A DevTools plugin with id '{devToolsPlugin.Id}' is already registered.");
     }
 
-    Plugins.Add(plugin);
-    plugin.ConfigureServices(Services);
+    Plugins.Add(devToolsPlugin);
+    devToolsPlugin.ConfigureServices(ServiceCollection);
     return this;
   }
 
   public DevToolsPluginRegistry Build() => new(Plugins);
 
-  private static void Validate(DevToolsPlugin plugin)
+  private static void Validate(DevToolsPlugin devToolsPlugin)
   {
-    if (!DevToolsPluginId.IsValid(plugin.Id))
+    if (!DevToolsPluginId.IsValid(devToolsPlugin.Id))
     {
       throw new ArgumentException
       (
-        $"DevTools plugin id '{plugin.Id}' from {plugin.GetType().FullName} is not kebab-case ({DevToolsPluginId.Pattern}).",
-        nameof(plugin)
+        $"DevTools plugin id '{devToolsPlugin.Id}' from {devToolsPlugin.GetType().FullName} is not kebab-case ({DevToolsPluginId.Pattern}).",
+        nameof(devToolsPlugin)
       );
     }
 
-    if (string.IsNullOrWhiteSpace(plugin.DisplayName))
+    if (string.IsNullOrWhiteSpace(devToolsPlugin.DisplayName))
     {
-      throw new ArgumentException($"DevTools plugin '{plugin.Id}' has no display name.", nameof(plugin));
+      throw new ArgumentException($"DevTools plugin '{devToolsPlugin.Id}' has no display name.", nameof(devToolsPlugin));
     }
 
-    if (plugin.RootComponent is null || !typeof(IComponent).IsAssignableFrom(plugin.RootComponent))
+    if (devToolsPlugin.RootComponentType is null || !typeof(IComponent).IsAssignableFrom(devToolsPlugin.RootComponentType))
     {
       throw new ArgumentException
       (
-        $"DevTools plugin '{plugin.Id}' root component {plugin.RootComponent?.FullName ?? "(null)"} does not implement IComponent.",
-        nameof(plugin)
+        $"DevTools plugin '{devToolsPlugin.Id}' root component {devToolsPlugin.RootComponentType?.FullName ?? "(null)"} does not implement IComponent.",
+        nameof(devToolsPlugin)
       );
     }
   }

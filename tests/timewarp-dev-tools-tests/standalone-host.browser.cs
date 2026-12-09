@@ -15,9 +15,12 @@
 // SetupOnce builds the host (Release), starts it with dotnet run --no-build on a free loopback port
 // in Development (so the static web assets manifest serves _framework and _content), waits for the
 // plugins endpoint, and installs Chromium for Playwright (a no-op when it is already installed).
-// The process runs under Amuru; cancelling its token stops it in CleanUpOnce. The browser check
-// waits for the theme switch label to change after a click, which needs the server circuit, so it
-// proves the page went interactive and not only that HTML arrived.
+// The process runs under Amuru; cancelling its token stops it in CleanUpOnce, and
+// OperationCanceledException from that wait is the stop. A connection failure or a timeout while
+// polling the plugins endpoint means the host is not listening yet. The browser check waits for
+// the theme switch label to change after a click. The first click can land with the circuit still
+// down, so the click is repeated while the label stays the same. That wait needs the server
+// circuit, so it proves the page went interactive and not only that HTML arrived.
 #endregion
 
 #if !JARIBU_MULTI
@@ -35,7 +38,7 @@ namespace StandaloneHost_
   [Timeout(300_000)]
   public class Browser_Given_
   {
-    private static CancellationTokenSource? HostStop;
+    private static CancellationTokenSource? HostCancellationTokenSource;
     private static Task<CommandOutput>? HostRun;
     private static Uri? BaseUri;
     private static IPlaywright? Playwright;
@@ -48,16 +51,16 @@ namespace StandaloneHost_
     {
       string hostDirectory = Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host");
       string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-host.csproj");
-      CommandOutput build = await DotNet.Build()
+      CommandOutput commandOutput = await DotNet.Build()
         .WithProject(hostProject)
         .WithConfiguration("Release")
         .WithNoValidation()
         .CaptureAsync();
-      build.Success.ShouldBeTrue(build.Combined);
+      commandOutput.Success.ShouldBeTrue(commandOutput.Combined);
 
       int port = FreePort();
       BaseUri = new Uri($"http://127.0.0.1:{port}/");
-      HostStop = new CancellationTokenSource();
+      HostCancellationTokenSource = new CancellationTokenSource();
       HostRun = DotNet.Run()
         .WithProject(hostProject)
         .WithConfiguration("Release")
@@ -67,7 +70,7 @@ namespace StandaloneHost_
         .WithWorkingDirectory(hostDirectory)
         .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
         .WithNoValidation()
-        .CaptureAsync(HostStop.Token);
+        .CaptureAsync(HostCancellationTokenSource.Token);
 
       await WaitForHostAsync();
 
@@ -87,9 +90,9 @@ namespace StandaloneHost_
 
       Playwright?.Dispose();
       Playwright = null;
-      if (HostStop is not null)
+      if (HostCancellationTokenSource is not null)
       {
-        await HostStop.CancelAsync();
+        await HostCancellationTokenSource.CancelAsync();
         try
         {
           if (HostRun is not null)
@@ -99,19 +102,18 @@ namespace StandaloneHost_
         }
         catch (OperationCanceledException)
         {
-          // Expected: the host runs until cancelled.
         }
 
-        HostStop.Dispose();
-        HostStop = null;
+        HostCancellationTokenSource.Dispose();
+        HostCancellationTokenSource = null;
       }
     }
 
     public static async Task PluginsEndpoint_Should_ListAbout()
     {
-      using HttpClient client = new() { BaseAddress = BaseUri };
+      using HttpClient httpClient = new() { BaseAddress = BaseUri };
 
-      string json = await client.GetStringAsync(new Uri("_devtools/plugins", UriKind.Relative));
+      string json = await httpClient.GetStringAsync(new Uri("_devtools/plugins", UriKind.Relative));
 
       json.ShouldContain("\"id\":\"about\"");
       json.ShouldContain("\"shellVersion\"");
@@ -130,10 +132,10 @@ namespace StandaloneHost_
         (await page.Locator("[data-qa=plugin-nav] a[data-plugin-id=about]").CountAsync()).ShouldBe(1);
         (await page.Locator("[data-qa=about-plugins] tr[data-plugin-id=about]").CountAsync()).ShouldBe(1);
 
-        ILocator themeSwitch = page.Locator("[data-qa=theme-switch]");
-        string before = (await themeSwitch.TextContentAsync() ?? "").Trim();
+        ILocator themeSwitchLocator = page.Locator("[data-qa=theme-switch]");
+        string before = (await themeSwitchLocator.TextContentAsync() ?? "").Trim();
         await page.WaitForFunctionAsync("() => window.Blazor !== undefined");
-        await ClickUntilChangedAsync(page, themeSwitch, before);
+        await ClickUntilChangedAsync(page, themeSwitchLocator, before);
       }
       finally
       {
@@ -141,14 +143,13 @@ namespace StandaloneHost_
       }
     }
 
-    // The first click can land before the circuit is up; retry until the label changes.
-    private static async Task ClickUntilChangedAsync(IPage page, ILocator themeSwitch, string before)
+    private static async Task ClickUntilChangedAsync(IPage page, ILocator themeSwitchLocator, string before)
     {
       for (int attempt = 0; attempt < 30; attempt++)
       {
-        await themeSwitch.ClickAsync();
+        await themeSwitchLocator.ClickAsync();
         await page.WaitForTimeoutAsync(500);
-        string now = (await themeSwitch.TextContentAsync() ?? "").Trim();
+        string now = (await themeSwitchLocator.TextContentAsync() ?? "").Trim();
         if (!string.Equals(now, before, StringComparison.Ordinal))
         {
           now.ShouldStartWith("Theme: ");
@@ -161,30 +162,28 @@ namespace StandaloneHost_
 
     private static async Task WaitForHostAsync()
     {
-      using HttpClient client = new() { BaseAddress = BaseUri, Timeout = TimeSpan.FromSeconds(5) };
+      using HttpClient httpClient = new() { BaseAddress = BaseUri, Timeout = TimeSpan.FromSeconds(5) };
       for (int attempt = 0; attempt < 120; attempt++)
       {
         if (HostRun!.IsCompleted)
         {
-          CommandOutput output = await HostRun;
-          throw new InvalidOperationException($"The standalone host exited early ({output.ExitCode}):\n{output.Combined}");
+          CommandOutput commandOutput = await HostRun;
+          throw new InvalidOperationException($"The standalone host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
         }
 
         try
         {
-          using HttpResponseMessage response = await client.GetAsync(new Uri("_devtools/plugins", UriKind.Relative));
-          if (response.StatusCode == HttpStatusCode.OK)
+          using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(new Uri("_devtools/plugins", UriKind.Relative));
+          if (httpResponseMessage.StatusCode == HttpStatusCode.OK)
           {
             return;
           }
         }
         catch (HttpRequestException)
         {
-          // Not listening yet.
         }
         catch (TaskCanceledException)
         {
-          // Request timed out while the host starts.
         }
 
         await Task.Delay(500);
@@ -195,20 +194,20 @@ namespace StandaloneHost_
 
     private static int FreePort()
     {
-      using TcpListener listener = new(IPAddress.Loopback, 0);
-      listener.Start();
-      return ((IPEndPoint)listener.LocalEndpoint).Port;
+      using TcpListener tcpListener = new(IPAddress.Loopback, 0);
+      tcpListener.Start();
+      return ((IPEndPoint)tcpListener.LocalEndpoint).Port;
     }
 
     private static string RepoRoot([CallerFilePath] string callerPath = "")
     {
-      DirectoryInfo? directory = new FileInfo(callerPath).Directory;
-      while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "timewarp-dev-tools.slnx")))
+      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
+      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
       {
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
-      return directory?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
+      return directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
     }
   }
 }

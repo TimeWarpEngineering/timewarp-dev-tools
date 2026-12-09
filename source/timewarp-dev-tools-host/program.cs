@@ -15,21 +15,18 @@
 
 namespace TimeWarp.DevTools.Host;
 
-/// <summary>Standalone DevTools host entry point.</summary>
 public static class Program
 {
-  /// <summary>Starts the DevTools host.</summary>
-  /// <param name="args">Command-line arguments (ASP.NET Core configuration).</param>
   public static void Main(string[] args)
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-    builder.WebHost.UseStaticWebAssets();
-    builder.AddTimeWarpDevTools();
-    builder.Services.AddGeneratedMediator<ClientPipeline>();
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
+    webApplicationBuilder.WebHost.UseStaticWebAssets();
+    webApplicationBuilder.AddTimeWarpDevTools();
+    webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-    WebApplication app = builder.Build();
-    app.MapStaticAssets();
-    app.MapTimeWarpDevTools();
-    app.Run();
+    WebApplication webApplication = webApplicationBuilder.Build();
+    webApplication.MapStaticAssets();
+    webApplication.MapTimeWarpDevTools();
+    webApplication.Run();
   }
 }

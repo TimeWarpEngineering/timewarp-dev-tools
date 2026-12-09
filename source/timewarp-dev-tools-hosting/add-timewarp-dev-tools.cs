@@ -18,76 +18,51 @@
 
 namespace TimeWarp.DevTools.Hosting;
 
-/// <summary>Names used by <see cref="TimeWarpDevToolsHostingExtensions"/>.</summary>
 public static class TimeWarpDevToolsHosting
 {
-  /// <summary>Default Aspire resource name.</summary>
   public const string DefaultResourceName = "timewarp-dev-tools";
 
-  /// <summary>Name of the DevTools HTTP endpoint.</summary>
   public const string UiEndpointName = "http";
 
-  /// <summary>Dashboard link text for the DevTools UI.</summary>
   public const string DashboardLinkText = "TimeWarp DevTools";
 
-  /// <summary>Environment variable set to <see cref="DevelopmentEnvironmentName"/> in run mode.</summary>
   public const string AspNetCoreEnvironmentVariable = "ASPNETCORE_ENVIRONMENT";
 
-  /// <summary>Value of <see cref="AspNetCoreEnvironmentVariable"/> in run mode.</summary>
   public const string DevelopmentEnvironmentName = "Development";
 }
 
-/// <summary>Aspire registration for a TimeWarp DevTools host.</summary>
 public static class TimeWarpDevToolsHostingExtensions
 {
-  /// <summary>
-  /// Adds the DevTools host project <typeparamref name="TProject"/> as a run-mode-only resource
-  /// with an http endpoint labelled <see cref="TimeWarpDevToolsHosting.DashboardLinkText"/>.
-  /// In publish mode nothing is added and the returned builder is not part of the model.
-  /// </summary>
-  /// <typeparam name="TProject">The generated project metadata of the DevTools host, for example <c>Projects.my_devtools_host</c>.</typeparam>
-  /// <param name="builder">The distributed application builder.</param>
-  /// <param name="name">Resource name. Defaults to <see cref="TimeWarpDevToolsHosting.DefaultResourceName"/>.</param>
-  /// <returns>The DevTools project resource builder.</returns>
   public static IResourceBuilder<DotnetProjectResource> AddTimeWarpDevTools<TProject>
   (
-    this IDistributedApplicationBuilder builder,
+    this IDistributedApplicationBuilder distributedApplicationBuilder,
     string name = TimeWarpDevToolsHosting.DefaultResourceName
   )
     where TProject : IProjectMetadata, new()
   {
-    ArgumentNullException.ThrowIfNull(builder);
-    return builder.AddTimeWarpDevTools(new TProject().ProjectPath, name);
+    ArgumentNullException.ThrowIfNull(distributedApplicationBuilder);
+    return distributedApplicationBuilder.AddTimeWarpDevTools(new TProject().ProjectPath, name);
   }
 
-  /// <summary>
-  /// Adds the DevTools host project at <paramref name="projectPath"/> as a run-mode-only resource
-  /// with an http endpoint labelled <see cref="TimeWarpDevToolsHosting.DashboardLinkText"/>.
-  /// In publish mode nothing is added and the returned builder is not part of the model.
-  /// </summary>
-  /// <param name="builder">The distributed application builder.</param>
-  /// <param name="projectPath">Path of the host csproj. A relative path is resolved from the AppHost directory.</param>
-  /// <param name="name">Resource name. Defaults to <see cref="TimeWarpDevToolsHosting.DefaultResourceName"/>.</param>
-  /// <returns>The DevTools project resource builder.</returns>
   public static IResourceBuilder<DotnetProjectResource> AddTimeWarpDevTools
   (
-    this IDistributedApplicationBuilder builder,
+    this IDistributedApplicationBuilder distributedApplicationBuilder,
     string projectPath,
     string name = TimeWarpDevToolsHosting.DefaultResourceName
   )
   {
-    ArgumentNullException.ThrowIfNull(builder);
+    ArgumentNullException.ThrowIfNull(distributedApplicationBuilder);
     ArgumentException.ThrowIfNullOrWhiteSpace(projectPath);
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-    string fullPath = Path.GetFullPath(projectPath, builder.AppHostDirectory);
-    if (!builder.ExecutionContext.IsRunMode)
+    string fullPath = Path.GetFullPath(projectPath, distributedApplicationBuilder.AppHostDirectory);
+    if (!distributedApplicationBuilder.ExecutionContext.IsRunMode)
     {
-      string workingDirectory = Path.GetDirectoryName(fullPath) ?? builder.AppHostDirectory;
-      return builder.CreateResourceBuilder(new DotnetProjectResource(name, workingDirectory));
+      string workingDirectory = Path.GetDirectoryName(fullPath) ?? distributedApplicationBuilder.AppHostDirectory;
+      return distributedApplicationBuilder.CreateResourceBuilder(new DotnetProjectResource(name, workingDirectory));
     }
 
-    return builder
+    return distributedApplicationBuilder
       .AddDotnetProject(name, fullPath, options => options.ExcludeLaunchProfile = true)
       .WithHttpEndpoint(name: TimeWarpDevToolsHosting.UiEndpointName)
       .WithEnvironment

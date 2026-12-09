@@ -18,53 +18,37 @@
 
 namespace TimeWarp.DevTools.Shell;
 
-/// <summary>Registers and maps the TimeWarp DevTools shell.</summary>
 public static class DevToolsApplicationExtensions
 {
-  /// <summary>
-  /// Adds the DevTools shell, the plugins <paramref name="configure"/> registers, and the built-in
-  /// About plugin. The host must also call <c>AddGeneratedMediator&lt;ClientPipeline&gt;()</c>.
-  /// </summary>
-  /// <typeparam name="TBuilder">Host builder type.</typeparam>
-  /// <param name="builder">The host builder.</param>
-  /// <param name="configure">Adds plugins, for example <c>devtools =&gt; devtools.AddPlugin&lt;MyPlugin&gt;()</c>.</param>
-  /// <returns>The same host builder.</returns>
   public static TBuilder AddTimeWarpDevTools<TBuilder>(this TBuilder builder, Action<IDevToolsBuilder>? configure = null)
     where TBuilder : IHostApplicationBuilder
   {
     ArgumentNullException.ThrowIfNull(builder);
-    IServiceCollection services = builder.Services;
-    if (services.Any(descriptor => descriptor.ServiceType == typeof(IDevToolsPluginRegistry)))
+    IServiceCollection serviceCollection = builder.Services;
+    if (serviceCollection.Any(serviceDescriptor => serviceDescriptor.ServiceType == typeof(IDevToolsPluginRegistry)))
     {
       throw new InvalidOperationException("AddTimeWarpDevTools was already called on this host.");
     }
 
-    DevToolsBuilder devtools = new(services);
-    configure?.Invoke(devtools);
-    devtools.AddPlugin(new AboutPlugin());
+    DevToolsBuilder devToolsBuilder = new(serviceCollection);
+    configure?.Invoke(devToolsBuilder);
+    devToolsBuilder.AddPlugin(new AboutPlugin());
 
-    services.AddSingleton<IDevToolsPluginRegistry>(devtools.Build());
-    services.AddRazorComponents().AddInteractiveServerComponents();
-    services.AddFluentUIComponents();
-    services.AddTimeWarpState();
-    services.AddTimeWarpStateBlazor();
+    serviceCollection.AddSingleton<IDevToolsPluginRegistry>(devToolsBuilder.Build());
+    serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
+    serviceCollection.AddFluentUIComponents();
+    serviceCollection.AddTimeWarpState();
+    serviceCollection.AddTimeWarpStateBlazor();
     return builder;
   }
 
-  /// <summary>
-  /// Maps the shell's pages (interactive server) and each plugin's endpoints, and adds antiforgery.
-  /// Call after <c>MapStaticAssets()</c>.
-  /// </summary>
-  /// <param name="app">The built web application.</param>
-  /// <returns>The same application.</returns>
-  /// <exception cref="InvalidOperationException">AddTimeWarpDevTools or the generated mediator registration is missing.</exception>
-  public static WebApplication MapTimeWarpDevTools(this WebApplication app)
+  public static WebApplication MapTimeWarpDevTools(this WebApplication webApplication)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    IDevToolsPluginRegistry registry = app.Services.GetService<IDevToolsPluginRegistry>()
+    ArgumentNullException.ThrowIfNull(webApplication);
+    IDevToolsPluginRegistry devToolsPluginRegistry = webApplication.Services.GetService<IDevToolsPluginRegistry>()
       ?? throw new InvalidOperationException("Call builder.AddTimeWarpDevTools() before app.MapTimeWarpDevTools().");
-    IServiceProviderIsService serviceCheck = app.Services.GetRequiredService<IServiceProviderIsService>();
-    if (!serviceCheck.IsService(typeof(ISender<ClientPipeline>)))
+    IServiceProviderIsService serviceProviderIsService = webApplication.Services.GetRequiredService<IServiceProviderIsService>();
+    if (!serviceProviderIsService.IsService(typeof(ISender<ClientPipeline>)))
     {
       throw new InvalidOperationException
       (
@@ -74,14 +58,14 @@ public static class DevToolsApplicationExtensions
       );
     }
 
-    app.UseAntiforgery();
-    foreach (DevToolsPlugin plugin in registry.Plugins)
+    webApplication.UseAntiforgery();
+    foreach (DevToolsPlugin devToolsPlugin in devToolsPluginRegistry.Plugins)
     {
-      plugin.MapEndpoints(app);
+      devToolsPlugin.MapEndpoints(webApplication);
     }
 
-    app.MapRazorComponents<App>()
+    webApplication.MapRazorComponents<App>()
       .AddInteractiveServerRenderMode();
-    return app;
+    return webApplication;
   }
 }

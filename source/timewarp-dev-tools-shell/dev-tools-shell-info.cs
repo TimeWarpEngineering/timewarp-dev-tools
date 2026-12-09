@@ -9,17 +9,12 @@
 
 namespace TimeWarp.DevTools.Shell;
 
-/// <summary>Names and versions the shell displays.</summary>
 public static class DevToolsShellInfo
 {
-  /// <summary>Product name shown in the shell header.</summary>
   public const string ProductName = "TimeWarp DevTools";
 
-  /// <summary>Version of the shell assembly.</summary>
   public static string ShellVersion => VersionOf(typeof(DevToolsShellInfo).Assembly);
 
-  /// <summary>Informational version of <paramref name="assembly"/> without build metadata.</summary>
-  /// <param name="assembly">The assembly to read.</param>
   public static string VersionOf(Assembly assembly)
   {
     ArgumentNullException.ThrowIfNull(assembly);

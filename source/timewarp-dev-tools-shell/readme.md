@@ -7,14 +7,14 @@ when a plugin throws. The built-in About plugin lists the registered plugins and
 `GET /_devtools/plugins`.
 
 ```csharp
-WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-builder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<MyPlugin>());
-builder.Services.AddGeneratedMediator<ClientPipeline>(); // TimeWarp.Mediator.Generators in the host
+WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
+webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<MyPlugin>());
+webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>(); // TimeWarp.Mediator.Generators in the host
 
-WebApplication app = builder.Build();
-app.MapStaticAssets();
-app.MapTimeWarpDevTools();
-app.Run();
+WebApplication webApplication = webApplicationBuilder.Build();
+webApplication.MapStaticAssets();
+webApplication.MapTimeWarpDevTools();
+webApplication.Run();
 ```
 
 Development only. No authentication.

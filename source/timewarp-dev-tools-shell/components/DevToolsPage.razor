@@ -19,7 +19,7 @@
   private DevToolsPlugin? Plugin;
 
   protected override void OnParametersSet() =>
-    Plugin = string.IsNullOrEmpty(PluginId) ? Registry.Default : Registry.Find(PluginId);
+    Plugin = string.IsNullOrEmpty(PluginId) ? Registry.DefaultDevToolsPlugin : Registry.Find(PluginId);
 }
 
 <PageTitle>@(Plugin?.DisplayName ?? "Not found") · @DevToolsShellInfo.ProductName</PageTitle>

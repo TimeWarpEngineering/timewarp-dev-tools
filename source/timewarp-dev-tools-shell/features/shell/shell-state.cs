@@ -9,29 +9,22 @@
 
 namespace TimeWarp.DevTools.Shell.Features.Shell;
 
-/// <summary>Shell UI state.</summary>
 public sealed partial class ShellState : State<ShellState>
 {
-  /// <summary>Theme mode the shell asked FluentUI to apply.</summary>
-  public ThemeMode Theme { get; private set; } = ThemeMode.System;
+  public ThemeMode ActiveThemeMode { get; private set; } = ThemeMode.System;
 
-  /// <inheritdoc />
-  public override void Initialize() => Theme = ThemeMode.System;
+  public override void Initialize() => ActiveThemeMode = ThemeMode.System;
 
-  /// <summary>Theme after <paramref name="theme"/> in the system, dark, light cycle.</summary>
-  /// <param name="theme">Current mode.</param>
-  public static ThemeMode NextTheme(ThemeMode theme) =>
-    theme switch
+  public static ThemeMode NextTheme(ThemeMode themeMode) =>
+    themeMode switch
     {
       ThemeMode.System => ThemeMode.Dark,
       ThemeMode.Dark => ThemeMode.Light,
       _ => ThemeMode.System
     };
 
-  /// <summary>Label the theme switch shows for <paramref name="theme"/>.</summary>
-  /// <param name="theme">Mode to describe.</param>
-  public static string ThemeLabel(ThemeMode theme) =>
-    theme switch
+  public static string ThemeLabel(ThemeMode themeMode) =>
+    themeMode switch
     {
       ThemeMode.Dark => "Dark",
       ThemeMode.Light => "Light",
