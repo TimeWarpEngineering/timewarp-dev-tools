@@ -78,6 +78,12 @@ Update to the version `ganda nuget outdated` reports at implementation time. On 
 - Implementation: 01a25b59-4fbb-7103-afea-44f7faeeb429 (2026-12-09)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b59-4fbb-7103-afea-44f7faeeb429, max-turns 500, Done — 2026-12-09T15:33:26Z
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b70-29bd-7ef2-823d-ab3b64eabf94, max-turns 500, Done — 2026-12-09T15:38:01Z
+- Review oracle: tw-implementation-review round 1, general reviewer, effort 3, Claude Opus 5.5 (claude-opus-5-5), turn cap 200, disposition clean — 2026-12-09
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 14b94652-d478-4a4e-aebc-741346593bb8, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-09T15:40:53Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -107,3 +113,13 @@ Expect: the page title is About · TimeWarp DevTools, the header reads TimeWarp 
 - `./bin/dev check-version`: Version in source `1.0.0-beta.2`, latest NuGet `1.0.0-beta.1`, one prerelease increment ahead, safe to release.
 - `ganda nuget outdated`: all 23 packages up to date.
 - `ganda repo audit`: not run. The host audit step audits the pushed head.
+
+Breaking for consumers: `1.0.0-beta.2` renames public contract members, `DevToolsPlugin.RootComponent` to `RootComponentType`, `IDevToolsBuilder.Services` to `ServiceCollection`, `IDevToolsPluginRegistry.Default` to `DefaultDevToolsPlugin`, `DevToolsPluginContext.Plugin` to `DevToolsPlugin`, and `ShellState.Theme` to `ActiveThemeMode`, plus parameter names. The org consumer is timewarp-ganda (pins `1.0.0-beta.1`): `source/timewarp-ganda-board-plugin/board-plugin.cs` and `source/timewarp-ganda-intake-plugin/intake-plugin.cs` override `RootComponent` and need the rename when ganda bumps.
+
+### Review disposition
+
+- Rounds: 1. Roster: general, effort 3 (review oracle, Claude Opus 5.5).
+- Final counts: bug 0, suggestion 0, nit 1 fixed (M1, breaking renames and the timewarp-ganda consumer were not named; recorded above). Open 0, wontfix 0.
+- Disposition: clean.
+- Evidence viewed: `evidence/page.png`, `evidence/plugin-id.png`, `evidence/plugin-id-sub-path-nonfile.png`, `evidence/plugin-host.png`, `evidence/theme-switch.png`.
+- Paths: [review/review-framework.md](review/review-framework.md), [review/round-1/merged.md](review/round-1/merged.md), [review/disposition.md](review/disposition.md).
