@@ -1,9 +1,38 @@
 # timewarp-dev-tools
 
 TimeWarp DevTools is a Blazor Server shell that hosts developer tools as plugins.
-This repository owns the shell, the plugin contract, the Aspire hosting extension, and a
-standalone host. The tools themselves live with what they know: the State inspector in
-timewarp-state, the software-factory view in timewarp-ganda.
+This repository owns the shell, the plugin contract, the Aspire hosting extension, a
+standalone host, and viewer plugins whose inputs are published. Emitters stay in the
+repository that produces the data. A plugin that needs a project reference or a
+non-public type stays in its domain repository.
+
+## Where a plugin lives
+
+- **Viewer.** The State inspector viewer (`TimeWarp.DevTools.State`, task 007) lives here.
+  It references `TimeWarp.DevTools.Abstractions`, `TimeWarp.State`, `TimeWarp.State.Blazor`,
+  and `TimeWarp.State.DevTools.Export` as packages. `timewarp-state` does not reference this
+  repository. The Repo Explorer (task 003) lives here because a C# solution map has no other
+  domain repository.
+- **Emitter.** `TimeWarp.State.DevTools.Export` and `TimeWarp.State.DevTools.Wasm` stay in
+  `timewarp-state`. They post `POST /ingest/spans` and `POST /ingest/manifest`. The JSON
+  types live in the Export package. Both envelopes carry an integer `SchemaVersion`
+  (timewarp-state task 176). The viewer accepts the current version and the previous one,
+  ignores fields it does not know, and treats a missing `SchemaVersion` as version 1. Span
+  tag names are the public constants on `InspectorCapture` in that package.
+- **Domain plugin.** The ganda board plugin stays in `timewarp-ganda`.
+- **Contract.** `TimeWarp.DevTools.Abstractions` does not reference `TimeWarp.State`. The
+  shell uses `TimeWarp.State` for its own chrome state (`ShellState`). That reference stays
+  on the shell.
+
+## Host
+
+Each app owns a small host project and registers the plugins it wants with
+`AddTimeWarpDevTools`. `TimeWarp.DevTools.Hosting` adds that project from an Aspire AppHost
+(`AddTimeWarpDevTools<TProject>()`), in run mode only. This repository publishes no default
+host package. timewarp-architecture task 595 adds the template's host. Task 422 in that
+repository registers the run-graph plugin there. `TimeWarp.State.DevTools.App` and
+`TimeWarp.State.DevTools.Hosting` stay until that template host composes
+`TimeWarp.DevTools.State`.
 
 ## Packages
 

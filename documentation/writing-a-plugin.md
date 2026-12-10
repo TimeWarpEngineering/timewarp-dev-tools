@@ -4,11 +4,23 @@ A plugin is one tool inside the TimeWarp DevTools shell: the State inspector, a 
 view of the software factory. The shell gives it a page, a navigation entry, and an error panel.
 The plugin brings everything else, including its own data.
 
-## 1. Reference the contract
+## 1. Choose the repository, then reference the contract
 
-Put the plugin in the repository that knows its domain (the State plugin lives in timewarp-state).
-Reference `TimeWarp.DevTools.Abstractions` only. It depends on ASP.NET Core and nothing else.
-A Razor class library (`Microsoft.NET.Sdk.Razor`) is the usual project type.
+A plugin lives in this repository when every input it reads is a published package or a local
+file the plugin opens itself. It lives in the domain repository when it needs a project
+reference or a non-public type.
+
+- State splits on that line. `timewarp-state` keeps the emitters
+  (`TimeWarp.State.DevTools.Export` and `TimeWarp.State.DevTools.Wasm`) and does not reference
+  this repository. This repository owns the State inspector viewer, package
+  `TimeWarp.DevTools.State` (task 007). The viewer references the emitters as NuGet.
+- A domain-coupled plugin stays in its domain repository. The ganda board plugin stays in
+  `timewarp-ganda` because it references ganda projects that are not packages.
+- The Repo Explorer (task 003) lives here: a C# solution map has no other domain repository.
+
+Reference `TimeWarp.DevTools.Abstractions`. That package depends on ASP.NET Core and does not
+reference `TimeWarp.State`. A Razor class library (`Microsoft.NET.Sdk.Razor`) is the usual
+project type. The host references `TimeWarp.DevTools.Shell`. The plugin does not.
 
 ## 2. Derive from `DevToolsPlugin`
 
@@ -40,6 +52,21 @@ public sealed class RunGraphPlugin : DevToolsPlugin
   adds the plugin. `MapEndpoints` runs once, when the host maps the shell.
 - Each plugin owns its data source. The shell has no shared collector, OTLP receiver, or event
   store. Map your own ingest route, read SigNoz, or read a CLI's JSON output.
+
+### State ingest wire
+
+The State viewer and the State emitters share one JSON wire. `TimeWarp.State.DevTools.Export`
+owns the document types. The viewer references that package and does not declare a second copy.
+
+- `POST /ingest/spans` and `POST /ingest/manifest` each carry an integer `SchemaVersion`.
+  The JSON name matches the rest of those documents (`Spans`, `Manifests`). The viewer accepts
+  the current version and the previous one. It ignores fields it does not know. A missing
+  `SchemaVersion`, and the value 0, mean version 1, the shape shipped before the field existed.
+  timewarp-state task 176 adds the field. The constant lives in the Export package, and both
+  routes use that one number.
+- Span tag names are the public constants on `InspectorCapture` in the Export package
+  (`ActionTagName`, `StateTypeTagName`, and the rest of that list). Callers use the constants.
+- `StateManifest.Version` is the manifest document's own number. It is not `SchemaVersion`.
 
 ## 3. Write the root component
 
@@ -91,6 +118,11 @@ webApplication.Run();
 - Plugins appear in navigation in the order they are added. The built-in About plugin is last.
   `/` opens the first plugin.
 - There is no runtime discovery. A plugin is in the host because the host's code adds it.
+- The host project belongs to the app. `TimeWarp.DevTools.Hosting` adds that project
+  (`AddTimeWarpDevTools<TProject>()`) in run mode only. This repository publishes no default
+  host package. timewarp-architecture task 595 adds the template host. Retire
+  `TimeWarp.State.DevTools.App` and `TimeWarp.State.DevTools.Hosting` only after that host
+  composes `TimeWarp.DevTools.State` and the inspected app still reaches an inspector.
 
 A plugin package can offer its own registration helper:
 
