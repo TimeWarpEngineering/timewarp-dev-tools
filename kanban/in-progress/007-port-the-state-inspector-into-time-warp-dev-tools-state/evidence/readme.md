@@ -15,3 +15,4 @@
 - evidence/diff-panel.png route /state principal developer look at the Diff tab for Rename: Count 1 to 2, added item, Label start to next
 - evidence/state-diff-view.png route /state principal developer look at the Rename diff tree without the surrounding tabs
 - evidence/manifest-panel.png route /state principal developer look at SampleApp CounterState actions Increment and Rename
+- evidence/state-tokens-assets.png route /state principal developer look at the inspector painted by tokens.css, now linked through @Assets as the fingerprinted _content/TimeWarp.DevTools.State/tokens.1ddpynxm3i.css

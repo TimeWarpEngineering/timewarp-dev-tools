@@ -39,7 +39,9 @@ Ship a packable Razor class library, `TimeWarp.DevTools.State`, that is the Stat
 
 `TimeWarp.DevTools.Abstractions` gains no `TimeWarp.State` reference. The envelope's `SchemaVersion` is PascalCase. A missing property, and 0, mean version 1. The accepted set is the Export package's current version and, once that version is greater than 1, the previous integer. The pinned Export package has no version property yet, so the current version is 1. Unknown JSON fields are ignored. Any other version is 400.
 
-Ingest and inspector behavior are covered by Jaribu runfiles. `./bin/dev build` and those runfiles pass.
+The ingest route tests move as Jaribu runfiles. The inspector tests move too: every timewarp-state unit suite for the ported logic (StateDiff, StateTree, StoreBadge, StoreSelection, InspectorLog, InspectorView, the inspector loop, and the action log columns) becomes a Jaribu runfile here. `./bin/dev build` and those runfiles pass.
+
+Fix pass (review round 1): port those 41 cases (M1). Remove the dead InspectorState theme actions, since the shell owns the theme (M2). Make the accepted schema version a const 1 with a guard test that fails when the pinned Export package declares a version, instead of a silent reflection lookup (M3). Link `tokens.css` through `@Assets` so the URL is fingerprinted (M4).
 
 ## Checklist
 
@@ -56,10 +58,13 @@ Ingest and inspector behavior are covered by Jaribu runfiles. `./bin/dev build` 
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2602a-8a88-7153-b766-1351f80c2018, max-turns 500, Done — 2026-12-10T14:28:16Z
 - Evidence: captured one Playwright shot per inspector component on a temporary host that registers the State plugin. The standalone host stays on About.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2605a-d9d0-7163-aa7f-07774973c329, max-turns 500, Done — 2026-12-10T14:44:34Z
+- Review round 1 (2026-12-10): reviewer claude-opus-5-5 (Claude Code headless review oracle), effort 3, roster general, turn cap 200. Findings M1 (bug), M2 and M3 (suggestion), M4 (nit), all open. Fix pass requested. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b8bb5fee-c45b-4797-a0f6-e78653069224, max-turns 200, artifacts general.md, merged.md — 2026-12-10T14:48:23Z
+- Fix pass round 1 (implement-fix-2, 2026-12-10, claude-opus-5-5): ported the eight inspector unit suites (41 cases) as Jaribu runfiles, removed the theme actions, made `IngestSchemaAcceptance.CurrentVersion` a const with an Export guard test, and linked `tokens.css` through `@Assets`. New screenshot `evidence/state-tokens-assets.png` from a temporary host on port 5291 that registers the State plugin (removed after the shot).
 
 ## Results
 
-TimeWarp.DevTools.State is the State inspector as plugin id `state`. The emitters stay in timewarp-state; this package reads their published Export documents and the public TimeWarp.State types. The shell still owns ShellState and now passes each plugin assembly into AddTimeWarpState so InspectorState registers beside it. MapEndpoints serves POST /ingest/spans and POST /ingest/manifest with the same body cap and 415, 413, and 400 behavior. Development CORS allows only configured origins, and UseCors sits on the host pipeline after routing so RequireCors can see the endpoint. A missing SchemaVersion, and 0, are version 1. The pinned Export package has no version constant yet, so that current version is 1 until the constant appears. The standalone host stays on About. Playwright shots of the populated inspector cover the page and each component the evidence gate names.
+TimeWarp.DevTools.State is the State inspector as plugin id `state`. The timewarp-state unit suites for the ported inspector logic moved with it as Jaribu runfiles (41 cases). The emitters stay in timewarp-state; this package reads their published Export documents and the public TimeWarp.State types. The shell still owns ShellState and now passes each plugin assembly into AddTimeWarpState so InspectorState registers beside it. MapEndpoints serves POST /ingest/spans and POST /ingest/manifest with the same body cap and 415, 413, and 400 behavior. Development CORS allows only configured origins, and UseCors sits on the host pipeline after routing so RequireCors can see the endpoint. A missing SchemaVersion, and 0, are version 1. The pinned Export package has no version constant yet, so the accepted current version is a const 1, and a guard test fails once the Export pin declares a version. The standalone host stays on About. Playwright shots of the populated inspector cover the page and each component the evidence gate names.
 
 ### How to validate
 
@@ -78,6 +83,24 @@ Smoke: `./bin/dev build`, then the Jaribu runfiles below. `./bin/dev test` takes
 - `dotnet run --file tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs` — exit 0, 3 passed
 
 Expect: a test host lists plugin id `state` then `about`. `/state` and `/` render `data-qa="state-inspector"` and do not render `data-qa="plugin-error"`. The standalone host program does not reference the State plugin. Span and manifest posts answer 415, 413, and 400 for a non-JSON body, a body over 1 MiB, malformed JSON, and a null list. A document with no SchemaVersion, SchemaVersion 0, the current version, or an unknown field is accepted. One version past the current version is 400. Development CORS allows a configured origin and a private-network preflight, and other routes and Production get no allow headers. Abstractions still references no TimeWarp.State assembly.
+
+Fix pass round 1 gates (2026-12-10). `./bin/dev test` takes no file arguments, so each file ran alone with `dotnet run --file`, one after another:
+
+- `./bin/dev build` — exit 0, 0 warnings, 0 errors
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-diff.compare.cs` — exit 0, 6 passed (ported)
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-tree.parse.cs` — exit 0, 4 passed (ported)
+- `dotnet run --file tests/timewarp-dev-tools-tests/store-badge.label.cs` — exit 0, 8 passed (ported)
+- `dotnet run --file tests/timewarp-dev-tools-tests/store-selection.effective.cs` — exit 0, 5 passed (ported)
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-log.entries.cs` — exit 0, 11 passed (ported)
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-view.create.cs` — exit 0, 2 passed (ported)
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-state.loop.cs` — exit 0, 4 passed (ported)
+- `dotnet run --file tests/timewarp-dev-tools-tests/action-log-list.columns.cs` — exit 0, 1 passed (ported)
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-state.actions.cs` — exit 0, 3 passed (theme cycle removed)
+- `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` — exit 0, 14 passed (adds the Export schema-version guard)
+- `dotnet run --file tests/timewarp-dev-tools-tests/manifest-ingest-endpoint.cs` — exit 0, 15 passed
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` — exit 0, 4 passed (Inspector.razor `@Assets` link)
+
+Expect, fix pass: the 41 ported cases pass against the plugin's copies of StateDiff, StateTree, StoreBadge, StoreSelection, InspectorLog, InspectorView, and ActionLogList. The loop suite runs on a TestServer host that registers the State plugin, and checks the plugin assembly carries the action handlers and the generated InspectorState clone (the mediator dispatch method is generated in the host). InspectorState has no theme members. `/state` links `_content/TimeWarp.DevTools.State/tokens.<fingerprint>.css` when the host calls MapStaticAssets ([evidence/state-tokens-assets.png](evidence/state-tokens-assets.png), route `/state`).
 
 Screenshots from a temporary host on port 5291 that registers the State plugin. The standalone host on 5290 stays on About. This evidence pass did not change product code or test files, so the gate results above stand. Index: [evidence/readme.md](evidence/readme.md).
 
@@ -98,9 +121,26 @@ Screenshots from a temporary host on port 5291 that registers the State plugin. 
 - [evidence/diff-panel.png](evidence/diff-panel.png) route `/state`
 - [evidence/state-diff-view.png](evidence/state-diff-view.png) route `/state`
 - [evidence/manifest-panel.png](evidence/manifest-panel.png) route `/state`
+- [evidence/state-tokens-assets.png](evidence/state-tokens-assets.png) route `/state` (fix pass: fingerprinted tokens.css)
+
+### Review
+
+- Round 1 (effort 3, roster general): 1 bug, 2 suggestions, 1 nit, all open. There is no disposition yet. The fix pass is on this task id. Ledger: [review/round-1/merged.md](review/round-1/merged.md).
+- M1: port the timewarp-state inspector unit suites (StateDiff, StateTree, StoreBadge, StoreSelection, InspectorLog, InspectorView, loop, and columns; 41 cases).
+- M2: remove the dead theme actions from InspectorState. M3: no silent reflection fallback for the schema version. M4: link `tokens.css` through `@Assets`.
+- Fix pass round 1: M1, M2, M3, and M4 fixed on this id; dispositions are for review round 2.
+
+## Learnings
+
+- Misread (review round 1): the task says "Tests for the ingest routes and the inspector UI move with the code." The Goal restatement softened that to "Ingest and inspector behavior are covered by Jaribu runfiles." The ingest tests moved. The timewarp-state unit suites for the verbatim-ported inspector logic stayed behind (M1).
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
 - Wire contract and the App / Hosting retirement plan: timewarp-state task 176.
+- When the Export pin gains a schema version, `span-ingest-endpoint.cs` fails on `PinnedExportPackage_Should_DeclareNoSchemaVersionWhileTheConstIs1`. Replace the `IngestSchemaAcceptance.CurrentVersion` const with the Export constant then.
 - The template host that will register this plugin, after it is published: timewarp-architecture task 595. This task does not edit that repository. The standalone host in this repository is not that template host.
 - Placement rule, recorded in `documentation/writing-a-plugin.md`: a plugin lives here when its inputs are published; it lives in the domain repository when it needs a project reference or a non-public type.

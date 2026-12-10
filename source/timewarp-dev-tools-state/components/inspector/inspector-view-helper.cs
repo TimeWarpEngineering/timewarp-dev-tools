@@ -31,14 +31,6 @@ public static class InspectorViewHelper
     new(InspectorState.JsonViewRaw, "Raw", "view-raw")
   ];
 
-  public static string ThemeLabel(string theme) =>
-    theme switch
-    {
-      InspectorState.ThemeDark => "Dark",
-      InspectorState.ThemeLight => "Light",
-      _ => "System"
-    };
-
   public static string TruncatedHint(StateDiff.Result result)
   {
     ArgumentNullException.ThrowIfNull(result);

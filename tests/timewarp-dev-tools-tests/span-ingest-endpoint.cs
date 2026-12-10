@@ -15,6 +15,8 @@
 
 #region Design
 // The pinned Export package has no SchemaVersion property. A missing property and 0 mean version 1.
+// IngestSchemaAcceptance.CurrentVersion is a const 1; a guard fails once the pinned Export assembly
+// declares SchemaVersion or CurrentVersion, so the const cannot drift from it silently.
 // Version 1 is accepted while IngestSchemaAcceptance.CurrentVersion is 1 or 2. A higher version,
 // and a non-integer SchemaVersion, are 400. Unknown JSON fields stay ignored.
 // Tag names in the posted document are the public constants on InspectorCapture.
@@ -146,6 +148,22 @@ namespace SpanIngestEndpoint_
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
       webApplication.Services.GetRequiredService<InspectorLog>().Snapshot().ShouldBeEmpty();
+    }
+
+    public static async Task PinnedExportPackage_Should_DeclareNoSchemaVersionWhileTheConstIs1()
+    {
+      IngestSchemaAcceptance.CurrentVersion.ShouldBe(1);
+      List<string> declared = typeof(SpanIngestDocument).Assembly.GetExportedTypes()
+        .SelectMany
+        (
+          type => type.GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
+            .Where(member => member.Name is IngestSchemaAcceptance.PropertyName or "CurrentVersion")
+            .Select(member => type.FullName + "." + member.Name)
+        )
+        .ToList();
+
+      declared.ShouldBeEmpty("The pinned Export package now declares a schema version. Replace the IngestSchemaAcceptance.CurrentVersion const with it.");
+      await Task.CompletedTask;
     }
 
     public static async Task NonIntegerSchemaVersion_Should_Answer400()

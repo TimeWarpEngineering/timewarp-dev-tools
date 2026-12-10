@@ -6,8 +6,9 @@
 // The span list is InspectorLog, not a property here. A list on this state would be cloned by the
 // DevTools compilation only, which is correct, but the HTTP ingest scope cannot see a scoped store.
 // Revision bumps when the mailbox changes so subscribers re-render and read Snapshot. Filter,
-// selection, the pinned store, pause, tabs, theme, and node expansion are ordinary actions. They are InspectorState,
-// so InspectorCapture drops them if they are ever exported.
+// selection, the pinned store, pause, tabs, and node expansion are ordinary actions. They are InspectorState,
+// so InspectorCapture drops them if they are ever exported. The colour theme is not here: the DevTools
+// shell owns it (ShellState and devtools-theme.js), so the plugin carries no theme actions.
 // ExpandedNodes records an explicit open or closed choice. A path with no entry is open only at the
 // root (no '.' and no '['), so new rows do not collapse a tree the user has already opened.
 // Diff branches use their own keys (DiffKey) and default open, so every changed path is visible;
@@ -42,8 +43,6 @@ public sealed partial class InspectorState : State<InspectorState>
 
   public string JsonView { get; private set; } = JsonViewTree;
 
-  public string Theme { get; private set; } = ThemeSystem;
-
   public ImmutableDictionary<string, bool> ExpandedNodes { get; private set; } =
     ImmutableDictionary<string, bool>.Empty;
 
@@ -58,12 +57,6 @@ public sealed partial class InspectorState : State<InspectorState>
   public const string JsonViewTree = "tree";
 
   public const string JsonViewRaw = "raw";
-
-  public const string ThemeSystem = "system";
-
-  public const string ThemeDark = "dark";
-
-  public const string ThemeLight = "light";
 
   public bool IsNodeExpanded(string path)
   {
@@ -90,7 +83,6 @@ public sealed partial class InspectorState : State<InspectorState>
     Paused = false;
     DetailTab = DetailTabState;
     JsonView = JsonViewTree;
-    Theme = ThemeSystem;
     ExpandedNodes = ImmutableDictionary<string, bool>.Empty;
   }
 }

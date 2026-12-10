@@ -10,13 +10,13 @@
 #:property PublishAot=false
 
 #region Purpose
-// Proves InspectorState's row selection, store picker, theme cycle, and node toggles.
+// Proves InspectorState's row selection, store picker, and node toggles.
 #endregion
 
 #region Design
-// The page only dispatches, so the store is the check. Theme actions run without a circuit.
-// ApplyThemeAsync swallows the missing JavaScript runtime. Roots start open, nested paths start
-// closed, and diff paths start open.
+// The page only dispatches, so the store is the check. The shell owns the colour theme, so
+// InspectorState has no theme actions. Roots start open, nested paths start closed, and diff paths
+// start open.
 #endregion
 
 #if !JARIBU_MULTI
@@ -96,17 +96,9 @@ namespace InspectorState_
       inspectorSession.Store.GetState<InspectorState>().SelectedStoreId.ShouldBeNull();
     }
 
-    public static async Task CycleThemeAndToggleNode_Should_UpdateTheInspectorState()
+    public static async Task ToggleNode_Should_UpdateTheInspectorState()
     {
       await using InspectorSession inspectorSession = await InspectorSession.OpenAsync();
-      inspectorSession.Store.GetState<InspectorState>().Theme.ShouldBe(InspectorState.ThemeSystem);
-
-      await inspectorSession.Sender.Send(new InspectorState.CycleThemeActionSet.Action());
-      inspectorSession.Store.GetState<InspectorState>().Theme.ShouldBe(InspectorState.ThemeDark);
-      await inspectorSession.Sender.Send(new InspectorState.CycleThemeActionSet.Action());
-      inspectorSession.Store.GetState<InspectorState>().Theme.ShouldBe(InspectorState.ThemeLight);
-      await inspectorSession.Sender.Send(new InspectorState.CycleThemeActionSet.Action());
-      inspectorSession.Store.GetState<InspectorState>().Theme.ShouldBe(InspectorState.ThemeSystem);
 
       await inspectorSession.Sender.Send(new InspectorState.ToggleNodeActionSet.Action("CounterState"));
       await inspectorSession.Sender.Send(new InspectorState.ToggleNodeActionSet.Action("CounterState.Items"));
