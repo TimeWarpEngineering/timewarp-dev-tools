@@ -1,0 +1,2 @@
+- evidence/state.png route /state principal developer look at the empty State inspector with State selected in the shell nav
+- evidence/root.png route / principal developer look at the same inspector opened as the first plugin

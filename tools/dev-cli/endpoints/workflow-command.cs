@@ -4,7 +4,7 @@
 #region Design
 // Nuru promotion pipeline (replaces the verify-only scaffold, task 004).
 // PR/merge: clean → build → test → pack. Pack writes the IsPackable set
-// (TimeWarp.DevTools.Abstractions, .Shell, .Hosting) to artifacts/packages and
+// (TimeWarp.DevTools.Abstractions, .Shell, .Hosting, .State) to artifacts/packages and
 // verifies file names with CiRunPromotion; workflow.yml uploads that folder as
 // the Packages-<run> artifact.
 // Release: tag-gate → check-version → locate-run → download-artifact → verify → push.

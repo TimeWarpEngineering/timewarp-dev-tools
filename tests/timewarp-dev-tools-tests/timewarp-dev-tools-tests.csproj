@@ -34,6 +34,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\source\timewarp-dev-tools-abstractions\timewarp-dev-tools-abstractions.csproj" />
     <ProjectReference Include="..\..\source\timewarp-dev-tools-shell\timewarp-dev-tools-shell.csproj" />
+    <ProjectReference Include="..\..\source\timewarp-dev-tools-state\timewarp-dev-tools-state.csproj" />
     <ProjectReference Include="..\..\source\timewarp-dev-tools-hosting\timewarp-dev-tools-hosting.csproj" />
   </ItemGroup>
 </Project>

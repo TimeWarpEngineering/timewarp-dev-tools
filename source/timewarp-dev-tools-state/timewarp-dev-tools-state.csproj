@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Title>TimeWarp.DevTools.State</Title>
+    <Description>State inspector plugin for TimeWarp DevTools. Reads TimeWarp.State.DevTools.Export documents. Dev-only.</Description>
+    <PackageId>TimeWarp.DevTools.State</PackageId>
+    <AssemblyName>TimeWarp.DevTools.State</AssemblyName>
+    <RootNamespace>TimeWarp.DevTools.State</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageTags>TimeWarp; DevTools; Blazor; State</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\timewarp-dev-tools-abstractions\timewarp-dev-tools-abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Same pins as the shell. Export is the published wire; this project does not reference the timewarp-state checkout. -->
+    <PackageReference Include="TimeWarp.Mediator" />
+    <PackageReference Include="TimeWarp.State" />
+    <PackageReference Include="TimeWarp.State.Blazor" />
+    <PackageReference Include="TimeWarp.State.DevTools.Export" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="readme.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

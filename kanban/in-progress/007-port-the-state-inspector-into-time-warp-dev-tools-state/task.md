@@ -24,24 +24,62 @@ The UI to move is `source/timewarp-state-devtools` in timewarp-state (the Blazor
 
 ## Acceptance criteria
 
-- [ ] `TimeWarp.DevTools.State` packs, registers as plugin id `state`, and renders in a test host.
-- [ ] `POST /ingest/spans` and `POST /ingest/manifest` keep the status codes and limits of the inspector they replace.
-- [ ] The plugin project references Export as a package and uses its document types.
-- [ ] Abstractions still has no `TimeWarp.State` reference, checked by the existing test.
-- [ ] A document with no `SchemaVersion` is accepted as version 1. A document with a version other than the accepted set is 400.
-- [ ] `./bin/dev build` and the new or moved test runfiles are green.
+- [x] `TimeWarp.DevTools.State` packs, registers as plugin id `state`, and renders in a test host.
+- [x] `POST /ingest/spans` and `POST /ingest/manifest` keep the status codes and limits of the inspector they replace.
+- [x] The plugin project references Export as a package and uses its document types.
+- [x] Abstractions still has no `TimeWarp.State` reference, checked by the existing test.
+- [x] A document with no `SchemaVersion` is accepted as version 1. A document with a version other than the accepted set is 400.
+- [x] `./bin/dev build` and the new or moved test runfiles are green.
+
+## Goal (implementer restatement)
+
+Ship a packable Razor class library, `TimeWarp.DevTools.State`, that is the State inspector as a DevTools plugin. The plugin id is `state`. Its page is the inspector workspace (action log, state, diff, and manifest). `InspectorState` moves with it. The shell still owns `ShellState` and its theme switch, and the standalone host still registers only the About plugin. A test host registers this plugin and renders it.
+
+`MapEndpoints` owns `POST /ingest/spans` and `POST /ingest/manifest`, with the same CORS rule, 1 MiB body cap, and 415 / 413 / 400 behavior as the inspector in timewarp-state. The project references `TimeWarp.DevTools.Abstractions` and takes `TimeWarp.State` and `TimeWarp.State.Blazor` at the shell's pin, plus `TimeWarp.State.DevTools.Export` as a NuGet package. It uses that package's document types and `InspectorCapture` tag constants. It does not copy those shapes and it does not project-reference the timewarp-state checkout.
+
+`TimeWarp.DevTools.Abstractions` gains no `TimeWarp.State` reference. The envelope's `SchemaVersion` is PascalCase. A missing property, and 0, mean version 1. The accepted set is the Export package's current version and, once that version is greater than 1, the previous integer. The pinned Export package has no version property yet, so the current version is 1. Unknown JSON fields are ignored. Any other version is 400.
+
+Ingest and inspector behavior are covered by Jaribu runfiles. `./bin/dev build` and those runfiles pass.
 
 ## Checklist
 
-- [ ] Add `source/timewarp-dev-tools-state` and the `state` plugin
-- [ ] Move ingest endpoints and `InspectorState` with their tests
-- [ ] Pin `TimeWarp.State`, `TimeWarp.State.Blazor`, and `TimeWarp.State.DevTools.Export`
-- [ ] Schema acceptance matches timewarp-state task 176
-- [ ] Confirm Abstractions is unchanged and the shell still owns `ShellState`
+- [x] Add `source/timewarp-dev-tools-state` and the `state` plugin
+- [x] Move ingest endpoints and `InspectorState` with their tests
+- [x] Pin `TimeWarp.State`, `TimeWarp.State.Blazor`, and `TimeWarp.State.DevTools.Export`
+- [x] Schema acceptance matches timewarp-state task 176
+- [x] Confirm Abstractions is unchanged and the shell still owns `ShellState`
 
 ## Session
 
 - Created: 2389794 (2026-12-10), from timewarp-dev-tools task 005.
+- Implement: the State plugin, ingest routes, and inspector page. The shell passes plugin assemblies to AddTimeWarpState. Ingest CORS is middleware on the host pipeline after routing.
+
+## Results
+
+TimeWarp.DevTools.State is the State inspector as plugin id `state`. The emitters stay in timewarp-state; this package reads their published Export documents and the public TimeWarp.State types. The shell still owns ShellState and now passes each plugin assembly into AddTimeWarpState so InspectorState registers beside it. MapEndpoints serves POST /ingest/spans and POST /ingest/manifest with the same body cap and 415, 413, and 400 behavior. Development CORS allows only configured origins, and UseCors sits on the host pipeline after routing so RequireCors can see the endpoint. A missing SchemaVersion, and 0, are version 1. The pinned Export package has no version constant yet, so that current version is 1 until the constant appears. The standalone host stays on About.
+
+### How to validate
+
+Smoke: `./bin/dev build`, then the Jaribu runfiles below. `./bin/dev test` takes no file arguments, so each file is `dotnet run --file`, one after another. `./bin/dev deps check` is not a dev CLI command. Directory.Packages.props pins TimeWarp.State.DevTools.Export at 12.0.0-beta.22, the same pin as TimeWarp.State.
+
+- `./bin/dev build` — exit 0, 0 warnings
+- `./bin/dev pack` — exit 0, verified TimeWarp.DevTools.State.1.0.0-beta.2.nupkg with Abstractions, Hosting, and Shell
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` — exit 0, 4 passed
+- `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` — exit 0, 13 passed
+- `dotnet run --file tests/timewarp-dev-tools-tests/manifest-ingest-endpoint.cs` — exit 0, 15 passed
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-ingest-cors.cs` — exit 0, 8 passed
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-state.actions.cs` — exit 0, 3 passed
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-contract.references.cs` — exit 0, 2 passed
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-shell.test-host.cs` — exit 0, 7 passed
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-page.navigation.cs` — exit 0, 5 passed
+- `dotnet run --file tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs` — exit 0, 3 passed
+
+Expect: a test host lists plugin id `state` then `about`. `/state` and `/` render `data-qa="state-inspector"` and do not render `data-qa="plugin-error"`. The standalone host program does not reference the State plugin. Span and manifest posts answer 415, 413, and 400 for a non-JSON body, a body over 1 MiB, malformed JSON, and a null list. A document with no SchemaVersion, SchemaVersion 0, the current version, or an unknown field is accepted. One version past the current version is 400. Development CORS allows a configured origin and a private-network preflight, and other routes and Production get no allow headers. Abstractions still references no TimeWarp.State assembly.
+
+Screenshots from a host on port 5291 that registers the State plugin. The standalone host on 5290 stays on About.
+
+- [evidence/state.png](evidence/state.png) route `/state`
+- [evidence/root.png](evidence/root.png) route `/`
 
 ## Notes
 
