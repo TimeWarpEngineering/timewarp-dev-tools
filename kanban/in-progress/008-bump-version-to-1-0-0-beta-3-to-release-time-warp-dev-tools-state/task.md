@@ -58,10 +58,22 @@ Expect:
 3. `artifacts/packages/` holds Abstractions, Hosting, Shell, and State packages at `1.0.0-beta.3`.
 4. The grep prints nothing.
 
+### Review
+
+- Round 1 (effort 1, roster general): no findings. The implementer restatement matches the original task.
+- Final counts: bug 0, suggestion 0, nit 0, 0 open, 0 wontfix.
+- Disposition: **clean**. Framework [review/review-framework.md](review/review-framework.md), ledger [review/round-1/merged.md](review/round-1/merged.md), disposition [review/disposition.md](review/disposition.md).
+
 ## Session
 
 - Created: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-10)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ec42c5e5-72b4-4598-8322-915d5dc76fc5, max-turns 500, Done — 2026-12-10T22:14:04Z
+- Review oracle: review by reviewer-grok (grok, vendor xAI, model Grok 4.7), session 01a26205-4e13-7913-bff9-7779451893a6, effort 1, roster general, turn cap 80, Done — 2026-12-11
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26205-4e13-7913-bff9-7779451893a6, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-10T22:16:38Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
