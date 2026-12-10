@@ -62,6 +62,7 @@ Fix pass (review round 1): port those 41 cases (M1). Remove the dead InspectorSt
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b8bb5fee-c45b-4797-a0f6-e78653069224, max-turns 200, artifacts general.md, merged.md — 2026-12-10T14:48:23Z
 - Fix pass round 1 (implement-fix-2, 2026-12-10, claude-opus-5-5): ported the eight inspector unit suites (41 cases) as Jaribu runfiles, removed the theme actions, made `IngestSchemaAcceptance.CurrentVersion` a const with an Export guard test, and linked `tokens.css` through `@Assets`. New screenshot `evidence/state-tokens-assets.png` from a temporary host on port 5291 that registers the State plugin (removed after the shot).
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c113e7a5-926f-4978-a78c-f3be8d7dd303, max-turns 500, Done — 2026-12-10T14:56:41Z
+- Review round 2 (2026-12-10): reviewer claude-opus-5-5 (Claude Code headless review oracle), effort 3, roster general, turn cap 200. Re-verified M1–M4 against fix delta 4490a76: all fixed, no new findings. Disposition clean. Files: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Results
 
@@ -130,6 +131,9 @@ Screenshots from a temporary host on port 5291 that registers the State plugin. 
 - M1: port the timewarp-state inspector unit suites (StateDiff, StateTree, StoreBadge, StoreSelection, InspectorLog, InspectorView, loop, and columns; 41 cases).
 - M2: remove the dead theme actions from InspectorState. M3: no silent reflection fallback for the schema version. M4: link `tokens.css` through `@Assets`.
 - Fix pass round 1: M1, M2, M3, and M4 fixed on this id; dispositions are for review round 2.
+- Round 2 (effort 3, roster general): M1–M4 re-verified as fixed against 4490a76. The ported suites match the originals' method counts and assertion lines, and the loop suite's one adaptation is explained in its Design region. No new findings.
+- Final counts: bug 1 fixed, suggestion 2 fixed, nit 1 fixed, 0 open, 0 wontfix.
+- Disposition: **clean**. Framework [review/review-framework.md](review/review-framework.md), last ledger [review/round-2/merged.md](review/round-2/merged.md), disposition [review/disposition.md](review/disposition.md).
 
 ## Learnings
 
@@ -138,7 +142,7 @@ Screenshots from a temporary host on port 5291 that registers the State plugin. 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 - Wire contract and the App / Hosting retirement plan: timewarp-state task 176.
