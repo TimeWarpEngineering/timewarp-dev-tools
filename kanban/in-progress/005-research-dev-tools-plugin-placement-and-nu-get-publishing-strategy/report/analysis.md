@@ -192,3 +192,12 @@ Both read-only advisor consults ran independently (`--profile advisor-claude`, `
 > - Viewer references emitters only as published NuGet.
 >
 > `ORACLE_RESULT: ACCEPT split + nuget.org; add wire schemaVersion; public repo before first beta; thin host in template.`
+
+## Accepted decisions
+
+The two verdicts above are the decision. No later review reversed them. Q4 was carried out on 2026-11-27 and checked again on 2026-12-07: the repository is public and `1.0.0-beta.1` is on nuget.org. Task 006 has since bumped the packages to `1.0.0-beta.2`.
+
+1. **Emitter / viewer.** `TimeWarp.DevTools.State` lives in this repository (task 007). `TimeWarp.State.DevTools.Export` and `TimeWarp.State.DevTools.Wasm` stay in timewarp-state. That repository does not reference this one. `TimeWarp.DevTools.Abstractions` does not reference `TimeWarp.State`. The shell keeps `TimeWarp.State` for `ShellState`. A plugin whose inputs are published lives here. A plugin that needs a project reference or a non-public type stays in its domain repository. The ganda plugin stays in timewarp-ganda.
+2. **Wire.** Both ingest envelopes gain an integer `SchemaVersion` (PascalCase, beside `Spans` and `Manifests`). One constant in the Export package is the current version. The viewer accepts that version and the previous one, ignores unknown fields, and treats a missing value, and 0, as version 1. Span tag names stay the public constants on `InspectorCapture`. timewarp-state task 176 does this. `StateManifest.Version` stays the manifest document's own number.
+3. **Host.** Each app owns a small host and calls `AddTimeWarpDevTools<TProject>()`. This repository publishes no default host package. timewarp-architecture task 595 adds the template host. Task 422 depends on 595 and registers the run-graph plugin there. `TimeWarp.State.DevTools.App` and `TimeWarp.State.DevTools.Hosting` stay until that host composes `TimeWarp.DevTools.State`.
+4. **Feed.** nuget.org, after the repository was made public. Done.
