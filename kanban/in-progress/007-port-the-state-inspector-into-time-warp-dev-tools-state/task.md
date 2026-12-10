@@ -53,10 +53,12 @@ Ingest and inspector behavior are covered by Jaribu runfiles. `./bin/dev build` 
 
 - Created: 2389794 (2026-12-10), from timewarp-dev-tools task 005.
 - Implement: the State plugin, ingest routes, and inspector page. The shell passes plugin assemblies to AddTimeWarpState. Ingest CORS is middleware on the host pipeline after routing.
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2602a-8a88-7153-b766-1351f80c2018, max-turns 500, Done — 2026-12-10T14:28:16Z
+- Evidence: captured one Playwright shot per inspector component on a temporary host that registers the State plugin. The standalone host stays on About.
 
 ## Results
 
-TimeWarp.DevTools.State is the State inspector as plugin id `state`. The emitters stay in timewarp-state; this package reads their published Export documents and the public TimeWarp.State types. The shell still owns ShellState and now passes each plugin assembly into AddTimeWarpState so InspectorState registers beside it. MapEndpoints serves POST /ingest/spans and POST /ingest/manifest with the same body cap and 415, 413, and 400 behavior. Development CORS allows only configured origins, and UseCors sits on the host pipeline after routing so RequireCors can see the endpoint. A missing SchemaVersion, and 0, are version 1. The pinned Export package has no version constant yet, so that current version is 1 until the constant appears. The standalone host stays on About.
+TimeWarp.DevTools.State is the State inspector as plugin id `state`. The emitters stay in timewarp-state; this package reads their published Export documents and the public TimeWarp.State types. The shell still owns ShellState and now passes each plugin assembly into AddTimeWarpState so InspectorState registers beside it. MapEndpoints serves POST /ingest/spans and POST /ingest/manifest with the same body cap and 415, 413, and 400 behavior. Development CORS allows only configured origins, and UseCors sits on the host pipeline after routing so RequireCors can see the endpoint. A missing SchemaVersion, and 0, are version 1. The pinned Export package has no version constant yet, so that current version is 1 until the constant appears. The standalone host stays on About. Playwright shots of the populated inspector cover the page and each component the evidence gate names.
 
 ### How to validate
 
@@ -76,10 +78,25 @@ Smoke: `./bin/dev build`, then the Jaribu runfiles below. `./bin/dev test` takes
 
 Expect: a test host lists plugin id `state` then `about`. `/state` and `/` render `data-qa="state-inspector"` and do not render `data-qa="plugin-error"`. The standalone host program does not reference the State plugin. Span and manifest posts answer 415, 413, and 400 for a non-JSON body, a body over 1 MiB, malformed JSON, and a null list. A document with no SchemaVersion, SchemaVersion 0, the current version, or an unknown field is accepted. One version past the current version is 400. Development CORS allows a configured origin and a private-network preflight, and other routes and Production get no allow headers. Abstractions still references no TimeWarp.State assembly.
 
-Screenshots from a host on port 5291 that registers the State plugin. The standalone host on 5290 stays on About.
+Screenshots from a temporary host on port 5291 that registers the State plugin. The standalone host on 5290 stays on About. This evidence pass did not change product code or test files, so the gate results above stand. Index: [evidence/readme.md](evidence/readme.md).
 
 - [evidence/state.png](evidence/state.png) route `/state`
 - [evidence/root.png](evidence/root.png) route `/`
+- [evidence/inspector.png](evidence/inspector.png) route `/state`
+- [evidence/imports.png](evidence/imports.png) route `/state`
+- [evidence/tokens.png](evidence/tokens.png) route `/state`
+- [evidence/inspector-toolbar.png](evidence/inspector-toolbar.png) route `/state`
+- [evidence/action-log-list.png](evidence/action-log-list.png) route `/state`
+- [evidence/store-badge-chip.png](evidence/store-badge-chip.png) route `/state`
+- [evidence/tab-strip.png](evidence/tab-strip.png) route `/state`
+- [evidence/store-select.png](evidence/store-select.png) route `/state`
+- [evidence/state-panel.png](evidence/state-panel.png) route `/state`
+- [evidence/folded-state-node.png](evidence/folded-state-node.png) route `/state`
+- [evidence/state-tree-view.png](evidence/state-tree-view.png) route `/state`
+- [evidence/action-detail.png](evidence/action-detail.png) route `/state`
+- [evidence/diff-panel.png](evidence/diff-panel.png) route `/state`
+- [evidence/state-diff-view.png](evidence/state-diff-view.png) route `/state`
+- [evidence/manifest-panel.png](evidence/manifest-panel.png) route `/state`
 
 ## Notes
 

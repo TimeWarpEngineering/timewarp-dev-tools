@@ -1,2 +1,17 @@
 - evidence/state.png route /state principal developer look at the empty State inspector with State selected in the shell nav
 - evidence/root.png route / principal developer look at the same inspector opened as the first plugin
+- evidence/inspector.png route /state principal developer look at the Inspector page with Increment and Rename in the log and the current CounterState tree
+- evidence/imports.png route /state principal developer look at the same /state page the component imports compose, State selected in the shell nav
+- evidence/tokens.png route /state principal developer look at the inspector workspace painted with the light system theme tokens: purple tabs, pink live badge, green Ok
+- evidence/inspector-toolbar.png route /state principal developer look at the filter, Pause, Clear, and a count of 2
+- evidence/action-log-list.png route /state principal developer look at Increment and Rename rows with live badges, srv, and Ok
+- evidence/store-badge-chip.png route /state principal developer look at the live store badge chip
+- evidence/tab-strip.png route /state principal developer look at the Action, State, Diff, and Manifest tabs with State selected
+- evidence/store-select.png route /state principal developer look at the store picker on Follow live with the live badge
+- evidence/state-panel.png route /state principal developer look at the State tab: store picker, Tree view, and current CounterState
+- evidence/folded-state-node.png route /state principal developer look at the folded CounterState node with Count 2, collapsed Items, and Label next
+- evidence/state-tree-view.png route /state principal developer look at the expanded CounterState tree with Items 0 and 1 collapsed
+- evidence/action-detail.png route /state principal developer look at the Rename action detail: CounterState, Ok, interactive, server, store browser-1
+- evidence/diff-panel.png route /state principal developer look at the Diff tab for Rename: Count 1 to 2, added item, Label start to next
+- evidence/state-diff-view.png route /state principal developer look at the Rename diff tree without the surrounding tabs
+- evidence/manifest-panel.png route /state principal developer look at SampleApp CounterState actions Increment and Rename
