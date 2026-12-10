@@ -54,6 +54,8 @@ This task is done when `readme.md` and `documentation/writing-a-plugin.md` state
 - Updated: 3c36c017-be63-4876-a45c-f46c2f7cf2ae (2026-12-07), recorded completed Q4 execution (`PUBLIC` flip + `v1.0.0-beta.1` indexed on nuget.org).
 - Updated: implementer walk (2026-12-10). Folded Q1–Q3 into `readme.md`, `documentation/writing-a-plugin.md`, and `glossary.md`. Filed timewarp-state 176, timewarp-dev-tools 007, and timewarp-architecture 595. Task 422's board claim was on TWE-001 with no task branch; `steal --notes` took it, the Depends on line for 595 landed, and publish released the claim.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26016-9efb-7be3-9470-cc04b94e180e, max-turns 500, Done — 2026-12-10T13:28:41Z
+- Review oracle: Claude Opus 5.5 (claude-opus-5-5), effort 1, roster general, round 1 — disposition `accepted-exceptions`, 0 open (2026-12-10).
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7ce3a8b4-fb47-4279-8c79-cc571af2101d, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-10T13:30:10Z
 
 ## Results
 
@@ -69,6 +71,18 @@ Gates:
 - `./bin/dev build` — succeeded, 0 warnings, 0 errors.
 - No production code changed and no test runfile was added or edited, so `./bin/dev test` was not run.
 - No package reference changed, so `./bin/dev deps check` was not run.
+
+### Review
+
+- Rounds: 1. Effort 1, roster `general` (Claude Opus 5.5 review oracle).
+- Final counts: bug 0, suggestion 0, nit 1 (wontfix). Open: 0.
+- Disposition: `accepted-exceptions`. M1, a nit: the readme leaves out the "or 0" case of the `SchemaVersion` default. It was marked wontfix because the plugin guide and the glossary state the full rule, and a missing int deserializes to 0.
+- The reviewer checked that follow-ups 176, 595 (with 422 depending on it), and 007 exist on their masters, and that the doc's code claims match source.
+- Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
