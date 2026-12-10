@@ -55,6 +55,7 @@ Ingest and inspector behavior are covered by Jaribu runfiles. `./bin/dev build` 
 - Implement: the State plugin, ingest routes, and inspector page. The shell passes plugin assemblies to AddTimeWarpState. Ingest CORS is middleware on the host pipeline after routing.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2602a-8a88-7153-b766-1351f80c2018, max-turns 500, Done — 2026-12-10T14:28:16Z
 - Evidence: captured one Playwright shot per inspector component on a temporary host that registers the State plugin. The standalone host stays on About.
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2605a-d9d0-7163-aa7f-07774973c329, max-turns 500, Done — 2026-12-10T14:44:34Z
 
 ## Results
 
