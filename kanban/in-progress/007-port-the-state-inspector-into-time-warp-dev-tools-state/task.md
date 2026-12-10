@@ -61,6 +61,7 @@ Fix pass (review round 1): port those 41 cases (M1). Remove the dead InspectorSt
 - Review round 1 (2026-12-10): reviewer claude-opus-5-5 (Claude Code headless review oracle), effort 3, roster general, turn cap 200. Findings M1 (bug), M2 and M3 (suggestion), M4 (nit), all open. Fix pass requested. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b8bb5fee-c45b-4797-a0f6-e78653069224, max-turns 200, artifacts general.md, merged.md — 2026-12-10T14:48:23Z
 - Fix pass round 1 (implement-fix-2, 2026-12-10, claude-opus-5-5): ported the eight inspector unit suites (41 cases) as Jaribu runfiles, removed the theme actions, made `IngestSchemaAcceptance.CurrentVersion` a const with an Export guard test, and linked `tokens.css` through `@Assets`. New screenshot `evidence/state-tokens-assets.png` from a temporary host on port 5291 that registers the State plugin (removed after the shot).
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c113e7a5-926f-4978-a78c-f3be8d7dd303, max-turns 500, Done — 2026-12-10T14:56:41Z
 
 ## Results
 
