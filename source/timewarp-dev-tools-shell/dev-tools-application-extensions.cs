@@ -7,7 +7,10 @@
 // External plugins come first in registration order, then the built-in About plugin, so "/" opens
 // the host's first plugin and a host with no plugins still shows About.
 // The shell registers Razor components with interactive server rendering, FluentUI, and
-// TimeWarp.State (AddTimeWarpState, AddTimeWarpStateBlazor). The host must also call the
+// TimeWarp.State (AddTimeWarpState, AddTimeWarpStateBlazor). AddTimeWarpState scans only the
+// assemblies it is given; an empty list means the calling assembly, which would miss a plugin's
+// states. The shell assembly and every plugin assembly are passed, so ShellState and a plugin
+// state such as InspectorState both register. The host must also call the
 // generated AddGeneratedMediator<ClientPipeline>() (TimeWarp.Mediator.Generators), because a
 // library cannot run the mediator generator for its host. MapTimeWarpDevTools checks for it and
 // names the fix.
@@ -34,10 +37,19 @@ public static class DevToolsApplicationExtensions
     configure?.Invoke(devToolsBuilder);
     devToolsBuilder.AddPlugin(new AboutPlugin());
 
-    serviceCollection.AddSingleton<IDevToolsPluginRegistry>(devToolsBuilder.Build());
+    DevToolsPluginRegistry devToolsPluginRegistry = devToolsBuilder.Build();
+    serviceCollection.AddSingleton<IDevToolsPluginRegistry>(devToolsPluginRegistry);
     serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
     serviceCollection.AddFluentUIComponents();
-    serviceCollection.AddTimeWarpState();
+    Assembly shellAssembly = typeof(DevToolsApplicationExtensions).Assembly;
+    Assembly[] stateAssemblies =
+    [
+      shellAssembly,
+      .. devToolsPluginRegistry.Plugins
+        .Select(devToolsPlugin => devToolsPlugin.GetType().Assembly)
+        .Where(pluginAssembly => pluginAssembly != shellAssembly)
+    ];
+    serviceCollection.AddTimeWarpState(timeWarpStateOptions => timeWarpStateOptions.Assemblies = stateAssemblies);
     serviceCollection.AddTimeWarpStateBlazor();
     return builder;
   }

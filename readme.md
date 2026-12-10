@@ -41,6 +41,7 @@ repository registers the run-graph plugin there. `TimeWarp.State.DevTools.App` a
 | `TimeWarp.DevTools.Abstractions` | The plugin contract: `DevToolsPlugin`, `IDevToolsBuilder`, `DevToolsPluginContext`. No TimeWarp.State reference. |
 | `TimeWarp.DevTools.Shell` | Razor class library: chrome, plugin navigation and routing, theme switch, per-plugin error panel, built-in About plugin. |
 | `TimeWarp.DevTools.Hosting` | Aspire AppHost extension: `AddTimeWarpDevTools<TProject>()` adds a DevTools host in run mode only. |
+| `TimeWarp.DevTools.State` | State inspector plugin: action log, state, diff, manifest, and `POST /ingest/spans` and `POST /ingest/manifest`. |
 
 `source/timewarp-dev-tools-host` is the standalone host. It is not packed.
 

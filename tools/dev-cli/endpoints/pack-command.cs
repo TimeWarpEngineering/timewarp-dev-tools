@@ -6,7 +6,7 @@
 // Clears artifacts/packages first so leftovers cannot ship. Reads <Version> from
 // source/Directory.Build.props and verifies the nupkg set with CiRunPromotion.
 // Each package must carry lib/net11.0/<PackageId>.dll, readme.md and logo.png
-// (AssemblyName equals PackageId in all three projects).
+// (AssemblyName equals PackageId in each packable project).
 // Merge CI uploads that directory; release mode downloads it and does not rebuild.
 #endregion
 
