@@ -101,10 +101,22 @@ Smoke:
 
 Tests: `standalone-host.browser.cs`, `repo-explorer-plugin.render.cs`, and `state-plugin.render.cs` pass, each run alone with `dotnet run --file`.
 
+### Review
+
+- Round 1 (effort 2, roster general): no findings. The implementer restatement matches the original task.
+- Final counts: bug 0, suggestion 0, nit 0, 0 open, 0 wontfix.
+- Disposition: **clean**. Framework [review/review-framework.md](review/review-framework.md), ledger [review/round-1/merged.md](review/round-1/merged.md), disposition [review/disposition.md](review/disposition.md).
+
 ## Session
 
 - Created: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1de87712-9301-4dbb-a8e3-123b4cf27138, max-turns 500, Done — 2026-12-11T06:31:08Z
+- Review oracle: review by reviewer-grok (grok, vendor xAI, model Grok 4.7), session 01a263cc-6145-7253-9a7a-f4d47893cbfc, effort 2, roster general, turn cap 120, Done — 2026-12-11
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a263cc-6145-7253-9a7a-f4d47893cbfc, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-11T06:37:51Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
