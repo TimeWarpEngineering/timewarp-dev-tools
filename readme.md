@@ -57,7 +57,9 @@ It builds and starts the host in the foreground, from any directory in the repo,
 Ctrl+C. The host listens on http://localhost:5290 and shows the Repo Explorer, then About; `/`
 opens the Repo Explorer. The optional path names the repository the Repo Explorer maps. A
 relative path resolves against the directory you run the command from. With no path it maps this
-repository. The command prints the URL and the repository it maps.
+repository. The command prints the URL and the repository it maps. The page's path box and
+**Browse...** control switch to another repository while the host runs; the choice lasts until the
+host stops.
 `GET /_devtools/plugins` returns the registered plugins as JSON. No AppHost and no inspected app
 are needed.
 

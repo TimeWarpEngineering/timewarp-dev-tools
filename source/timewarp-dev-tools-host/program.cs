@@ -8,7 +8,7 @@
 // then the shell's built-in About plugin, so `/` opens the Repo Explorer. AddRepoExplorer() takes
 // no path: the plugin reads RepoExplorer:RepositoryRoot from configuration. `dev run [path]` sets
 // it through the environment variable RepoExplorer__RepositoryRoot; with no value the page shows
-// the plugin's missing-path message and the host still serves About. State is not registered: it
+// the plugin's missing-path message and its repository chooser, and the host still serves About. State is not registered: it
 // needs an app that posts to it. A host that wants more plugins references their packages and adds
 // them in the AddTimeWarpDevTools callback.
 // Development only, no authentication. Without ASPNETCORE_URLS Kestrel binds localhost; the launch

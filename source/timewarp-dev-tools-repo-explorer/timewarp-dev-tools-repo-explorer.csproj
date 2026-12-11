@@ -19,6 +19,10 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <!-- The page's actions (open, reload, browse) are TimeWarp.State actions. Same pins as the shell. -->
+    <PackageReference Include="TimeWarp.Mediator" />
+    <PackageReference Include="TimeWarp.State" />
+    <PackageReference Include="TimeWarp.State.Blazor" />
     <!-- PrivateAssets none: the package's contentFiles carry the out-of-process BuildHost, and a host
          that references this plugin needs that folder in its own output. -->
     <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" PrivateAssets="none" />

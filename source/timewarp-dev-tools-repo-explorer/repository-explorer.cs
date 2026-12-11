@@ -1,14 +1,17 @@
 #region Purpose
-// Loads the configured repository once and keeps its map in memory for the page.
+// Holds the repository the page maps, loads it, and keeps its map in memory for the page.
 #endregion
 
 #region Design
-// One load per process until the page asks for Reload: every circuit and the prerender share the
-// same Task. The map lives in memory only; nothing is written to disk. A missing setting, a path
-// that does not exist, and a loader message each become a RepositoryExplorerResult message, and so
-// does a load that throws, so the page renders a message and never the shell's error panel.
-// The load runs on the thread pool so a design-time build never blocks the circuit's renderer.
-// LoadTime covers the loader and the map builder.
+// The first repository is the configured one (AddRepoExplorer(path) or RepoExplorer:RepositoryRoot).
+// OpenAsync replaces it with a path the page chose, for the life of the host: the choice is this
+// singleton's field, never a settings file. One load per repository until Reload or Open: every
+// circuit and the prerender share the same Task, so a browser reload shows the chosen repository.
+// The map lives in memory only; nothing is written to disk. A missing path, a path that does not
+// exist, and a loader message each become a RepositoryExplorerResult message, and so does a load
+// that throws (an unreadable folder included), so the page renders a message and never the shell's
+// error panel. A leading ~ is the user's home folder. The load runs on the thread pool so a
+// design-time build never blocks the circuit's renderer. LoadTime covers the loader and the map builder.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer;
@@ -16,23 +19,36 @@ namespace TimeWarp.DevTools.RepoExplorer;
 public sealed class RepositoryExplorer
 {
   private readonly Lock GateLock = new();
-  private readonly IOptions<RepoExplorerOptions> RepoExplorerOptions;
   private readonly IRepositoryLoader RepositoryLoader;
   private readonly ILogger<RepositoryExplorer> Logger;
+  private string? RequestedRoot;
   private Task<RepositoryExplorerResult>? Current;
 
   public RepositoryExplorer(IOptions<RepoExplorerOptions> repoExplorerOptions, IRepositoryLoader repositoryLoader, ILogger<RepositoryExplorer> logger)
   {
-    RepoExplorerOptions = repoExplorerOptions ?? throw new ArgumentNullException(nameof(repoExplorerOptions));
+    ArgumentNullException.ThrowIfNull(repoExplorerOptions);
     RepositoryLoader = repositoryLoader ?? throw new ArgumentNullException(nameof(repositoryLoader));
     Logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    RequestedRoot = repoExplorerOptions.Value.RepositoryRoot;
+  }
+
+  public string? RepositoryRoot
+  {
+    get
+    {
+      lock (GateLock)
+      {
+        return RequestedRoot;
+      }
+    }
   }
 
   public Task<RepositoryExplorerResult> GetAsync()
   {
     lock (GateLock)
     {
-      return Current ??= Task.Run(LoadAsync);
+      string? requestedRoot = RequestedRoot;
+      return Current ??= Task.Run(() => LoadAsync(requestedRoot));
     }
   }
 
@@ -40,30 +56,53 @@ public sealed class RepositoryExplorer
   {
     lock (GateLock)
     {
-      return Current = Task.Run(LoadAsync);
+      string? requestedRoot = RequestedRoot;
+      return Current = Task.Run(() => LoadAsync(requestedRoot));
     }
   }
 
-  private async Task<RepositoryExplorerResult> LoadAsync()
+  public Task<RepositoryExplorerResult> OpenAsync(string? repositoryRoot)
   {
-    string? configured = RepoExplorerOptions.Value.RepositoryRoot;
-    if (string.IsNullOrWhiteSpace(configured))
+    lock (GateLock)
+    {
+      RequestedRoot = repositoryRoot?.Trim();
+      string? requestedRoot = RequestedRoot;
+      return Current = Task.Run(() => LoadAsync(requestedRoot));
+    }
+  }
+
+  public static string ExpandHome(string path)
+  {
+    ArgumentNullException.ThrowIfNull(path);
+    if (path == "~" || path.StartsWith("~/", StringComparison.Ordinal) || path.StartsWith("~\\", StringComparison.Ordinal))
+    {
+      string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+      return path.Length == 1 ? home : Path.Combine(home, path[2..]);
+    }
+
+    return path;
+  }
+
+  private async Task<RepositoryExplorerResult> LoadAsync(string? requestedRoot)
+  {
+    if (string.IsNullOrWhiteSpace(requestedRoot))
     {
       return RepositoryExplorerResult.FromMessage
       (
         null,
-        $"No repository is configured. Pass a repository root to AddRepoExplorer, or set {TimeWarp.DevTools.RepoExplorer.RepoExplorerOptions.RepositoryRootKey}."
+        "No repository is configured. Type a repository path or browse to a folder with a .slnx at its root. " +
+        $"A host can pass a repository root to AddRepoExplorer, or set {RepoExplorerOptions.RepositoryRootKey}."
       );
     }
 
     string repositoryRoot;
     try
     {
-      repositoryRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(configured));
+      repositoryRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(ExpandHome(requestedRoot)));
     }
     catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
     {
-      return RepositoryExplorerResult.FromMessage(configured, $"The repository path {configured} is not a valid path: {exception.Message}");
+      return RepositoryExplorerResult.FromMessage(requestedRoot, $"The repository path {requestedRoot} is not a valid path: {exception.Message}");
     }
 
     if (!Directory.Exists(repositoryRoot))

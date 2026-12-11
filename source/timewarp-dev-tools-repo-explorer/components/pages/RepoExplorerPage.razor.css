@@ -4,7 +4,6 @@
   gap: var(--devtools-space-m, 0.75rem);
   padding: var(--devtools-space-l, 1rem);
   color: var(--devtools-ink, inherit);
-  overflow: auto;
 }
 
 .explorer-header {
@@ -35,6 +34,77 @@
 
 .reload {
   margin-left: auto;
+}
+
+.chooser,
+.browser-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.chooser-label {
+  font-weight: 600;
+}
+
+.chooser-path {
+  flex: 1 1 24rem;
+  min-width: 12rem;
+  padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-surface, transparent);
+  color: var(--devtools-ink, inherit);
+}
+
+.browser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-s, 0.5rem);
+  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-chrome, transparent);
+}
+
+.browser-path {
+  overflow-wrap: anywhere;
+}
+
+.folders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.folder-name {
+  border: none;
+  background: none;
+  color: var(--devtools-ink, inherit);
+  cursor: pointer;
+  padding: 1px var(--devtools-space-xs, 0.25rem);
+  text-align: left;
+}
+
+.folder-name:hover {
+  background: var(--devtools-hover, #eee);
+}
+
+.slnx-mark {
+  padding: 0 var(--devtools-space-s, 0.5rem);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-selected, #dde7f7);
+  font-family: var(--devtools-font-mono, monospace);
+  font-size: 0.85em;
 }
 
 .message,

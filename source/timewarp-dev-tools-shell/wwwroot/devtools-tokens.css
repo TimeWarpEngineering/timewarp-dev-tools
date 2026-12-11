@@ -1,5 +1,6 @@
 /* TimeWarp DevTools global tokens. Components read these from their isolated CSS.
-   body[data-theme="dark"] is set on first paint by devtools-theme.js and by FluentUI when the mode changes. */
+   body[data-theme="dark"] is set on first paint by devtools-theme.js and by FluentUI when the mode changes.
+   color-scheme follows data-theme so scroll bars and native controls are drawn in the active theme. */
 :root {
   --devtools-space-xs: 2px;
   --devtools-space-s: 6px;
@@ -25,6 +26,9 @@ body {
   --devtools-selected: #dde7f7;
   --devtools-danger-border: #c50f1f;
   --devtools-danger-tint: #fdf3f4;
+  --devtools-scrollbar-thumb: #8a8a94;
+  --devtools-scrollbar-track: #f5f5f5;
+  color-scheme: light;
   background: var(--devtools-surface);
   color: var(--devtools-ink);
 }
@@ -39,4 +43,7 @@ body[data-theme="dark"] {
   --devtools-selected: #263a5c;
   --devtools-danger-border: #f1707b;
   --devtools-danger-tint: #3b1f22;
+  --devtools-scrollbar-thumb: #6e6e7a;
+  --devtools-scrollbar-track: #2a2a2f;
+  color-scheme: dark;
 }

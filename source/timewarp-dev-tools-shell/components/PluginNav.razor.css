@@ -3,6 +3,9 @@
   padding: var(--devtools-space-m) var(--devtools-space-s);
   background: var(--devtools-chrome);
   border-right: 1px solid var(--devtools-border);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--devtools-scrollbar-thumb) var(--devtools-scrollbar-track);
 }
 
 .devtools-nav-list {

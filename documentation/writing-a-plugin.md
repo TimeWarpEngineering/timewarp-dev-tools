@@ -89,10 +89,14 @@ The root component is any Razor component. It needs no `@page`. The shell render
   plugin; it is left for static files.
 - The page renders with interactive server rendering. Styles go in the component's `.razor.css`;
   the host's scoped CSS bundle includes them.
+- The shell fills the window and its content area scrolls, so the header and the navigation stay in
+  place. A page taller than the window needs no `overflow` rule of its own. FluentUI's default
+  styles clip `body` (`overflow: hidden`), so a page-level scroll never shows.
 - If the component throws, the shell shows an error panel in the plugin's page with a Retry
   button. Navigation and the other plugins keep working.
 - The shell's own state (theme) is not part of the contract. A plugin that uses TimeWarp.State
-  keeps its own states; the host's generated mediator registers their handlers.
+  keeps its own states; the host's generated mediator registers their handlers once the plugin
+  assembly opts in with `[assembly: MediatorAssembly]` and `[assembly: MediatorScope(typeof(ClientPipeline))]`.
 
 ## 4. Compose a host
 

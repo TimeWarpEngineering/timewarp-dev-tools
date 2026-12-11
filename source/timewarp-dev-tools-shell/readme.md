@@ -6,6 +6,10 @@ plugin navigation and a theme switch, one route per plugin (`/{plugin-id}`), and
 when a plugin throws. The built-in About plugin lists the registered plugins and answers
 `GET /_devtools/plugins`.
 
+The shell fills the window: the header and the navigation stay in place and the content area
+scrolls, so a plugin page needs no `overflow` rule. Scroll bars and native controls follow the
+active theme (`color-scheme`).
+
 ```csharp
 WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
 webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<MyPlugin>());

@@ -1,27 +1,50 @@
 @namespace TimeWarp.DevTools.RepoExplorer.Components.Pages
+@inherits TimeWarpStateComponent
 
 @code {
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
-  [Inject] private RepositoryExplorer RepositoryExplorer { get; set; } = null!;
+  // Text in the path box: component-local draft, reset from state after each load.
+  private string PathDraft = "";
 
-  private RepositoryExplorerResult? Result;
-
-  private bool Loading;
+  private RepoExplorerState RepoExplorerState => GetState<RepoExplorerState>();
 
   protected override async Task OnInitializedAsync()
   {
-    Loading = true;
-    Result = await RepositoryExplorer.GetAsync();
-    Loading = false;
+    await base.OnInitializedAsync();
+    await RepoExplorerState.LoadRepository();
+    PathDraft = RepoExplorerState.RepositoryExplorerResult?.RepositoryRoot ?? "";
+  }
+
+  private async Task OpenAsync(string repositoryRoot)
+  {
+    await RepoExplorerState.StartLoading();
+    await RepoExplorerState.OpenRepository(repositoryRoot);
+    PathDraft = RepoExplorerState.RepositoryExplorerResult?.RepositoryRoot ?? repositoryRoot;
+  }
+
+  private Task OpenTypedPathAsync() => OpenAsync(PathDraft);
+
+  private async Task OnPathKeyDownAsync(KeyboardEventArgs keyboardEventArgs)
+  {
+    if (keyboardEventArgs.Key == "Enter")
+    {
+      await OpenTypedPathAsync();
+    }
   }
 
   private async Task ReloadAsync()
   {
-    Loading = true;
-    Result = await RepositoryExplorer.ReloadAsync();
-    Loading = false;
+    await RepoExplorerState.StartLoading();
+    await RepoExplorerState.ReloadRepository();
   }
+
+  private Task BrowseAsync() =>
+    RepoExplorerState.BrowseFolder(string.IsNullOrWhiteSpace(PathDraft) ? RepoExplorerState.RepositoryExplorerResult?.RepositoryRoot ?? "" : PathDraft);
+
+  private Task BrowseIntoAsync(string folderPath) => RepoExplorerState.BrowseFolder(folderPath);
+
+  private Task CloseBrowserAsync() => RepoExplorerState.CloseFolderBrowser();
 
   private string HandlerHref(TypeMap handlerTypeMap) =>
     (CascadedDevToolsPluginContext?.Link(CascadedDevToolsPluginContext.SubPath) ?? "/" + RepoExplorerPlugin.PluginId) + "#" + handlerTypeMap.Anchor;
@@ -30,20 +53,75 @@
     timeSpan.TotalMilliseconds.ToString("N0", CultureInfo.InvariantCulture) + " ms";
 }
 
-<section class="repo-explorer" data-qa="repo-explorer">
+<section class="repo-explorer" data-qa="repo-explorer" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+  @{
+    RepositoryExplorerResult? repositoryExplorerResult = RepoExplorerState.RepositoryExplorerResult;
+    bool loading = repositoryExplorerResult is null || RepoExplorerState.Loading;
+  }
   <header class="explorer-header">
     <h1 class="explorer-title">Repo explorer</h1>
-    <span class="explorer-root" data-qa="repo-explorer-root">@Result?.RepositoryRoot</span>
-    <button type="button" class="reload" data-qa="repo-explorer-reload" disabled="@Loading" @onclick="ReloadAsync">Reload</button>
+    <span class="explorer-root" data-qa="repo-explorer-root">@repositoryExplorerResult?.RepositoryRoot</span>
+    <button type="button" class="reload" data-qa="repo-explorer-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
   </header>
 
-  @if (Result is null || Loading)
+  <div class="chooser" data-qa="repo-explorer-chooser">
+    <label class="chooser-label" for="repo-explorer-path">Repository</label>
+    <input id="repo-explorer-path" class="chooser-path mono" type="text" spellcheck="false" autocomplete="off"
+           placeholder="/path/to/repository" data-qa="repo-explorer-path"
+           @bind="PathDraft" @bind:event="oninput" @onkeydown="OnPathKeyDownAsync" />
+    <button type="button" data-qa="repo-explorer-open" disabled="@loading" @onclick="OpenTypedPathAsync">Open</button>
+    <button type="button" data-qa="repo-explorer-browse" @onclick="BrowseAsync">Browse...</button>
+  </div>
+
+  @if (RepoExplorerState.FolderListing is FolderListing folderListing)
+  {
+    <div class="browser" data-qa="repo-explorer-browser" data-folder="@folderListing.FolderPath">
+      <div class="browser-bar">
+        <button type="button" data-qa="repo-explorer-browse-up" disabled="@(folderListing.ParentPath is null)"
+                @onclick="() => BrowseIntoAsync(folderListing.ParentPath ?? folderListing.FolderPath)">Up</button>
+        <span class="browser-path mono" data-qa="repo-explorer-browse-path">@folderListing.FolderPath</span>
+        @if (folderListing.HasSolution)
+        {
+          <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
+        }
+        <button type="button" data-qa="repo-explorer-pick" disabled="@loading" @onclick="() => OpenAsync(folderListing.FolderPath)">Open this folder</button>
+        <button type="button" data-qa="repo-explorer-browse-close" @onclick="CloseBrowserAsync">Close</button>
+      </div>
+      @if (folderListing.Message is not null)
+      {
+        <p class="message" role="status" data-qa="repo-explorer-browse-message">@folderListing.Message</p>
+      }
+      else if (folderListing.Folders.IsEmpty)
+      {
+        <p class="message muted" data-qa="repo-explorer-browse-empty">No folders here.</p>
+      }
+      else
+      {
+        <ul class="folders">
+          @foreach (FolderEntry folderEntry in folderListing.Folders)
+          {
+            <li class="folder" data-qa="repo-explorer-folder" data-folder="@folderEntry.Name" data-slnx="@(folderEntry.HasSolution ? "true" : "false")">
+              <button type="button" class="folder-name mono" title="Open the folder @folderEntry.Name in the browser"
+                      @onclick="() => BrowseIntoAsync(folderEntry.FullPath)">@folderEntry.Name/</button>
+              @if (folderEntry.HasSolution)
+              {
+                <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
+                <button type="button" data-qa="repo-explorer-pick-folder" disabled="@loading" @onclick="() => OpenAsync(folderEntry.FullPath)">Open</button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  @if (loading)
   {
     <p class="message" role="status" data-qa="repo-explorer-loading">Loading the repository...</p>
   }
-  else if (Result.RepositoryMap is not RepositoryMap repositoryMap)
+  else if (repositoryExplorerResult?.RepositoryMap is not RepositoryMap repositoryMap)
   {
-    <p class="message" role="status" data-qa="repo-explorer-message">@Result.Message</p>
+    <p class="message" role="status" data-qa="repo-explorer-message">@repositoryExplorerResult?.Message</p>
   }
   else
   {

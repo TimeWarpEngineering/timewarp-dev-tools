@@ -8,7 +8,9 @@
 // The explicit value is configured first, so the configuration fallback only fills a blank.
 // IRepositoryLoader is the seam that turns a repository root into a Roslyn Solution. Slice 1
 // registers SolutionRepositoryLoader (the root .slnx). TryAdd lets a host or a later slice swap it.
-// The plugin maps no endpoint: it makes no network call and serves only its page.
+// RepositoryExplorer is a singleton, so the repository chosen on the page holds for the running host.
+// The plugin maps no endpoint: it makes no network call and serves only its page. Its browse control
+// lists the host machine's folders over the page's circuit.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer;

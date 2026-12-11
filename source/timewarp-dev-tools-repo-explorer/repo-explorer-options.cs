@@ -4,8 +4,9 @@
 
 #region Design
 // The host names a repository, not a solution. AddRepoExplorer(path) sets RepositoryRoot; without
-// it the plugin reads the configuration key RepoExplorer:RepositoryRoot. The plugin never browses
-// the file system for a repository.
+// it the plugin reads the configuration key RepoExplorer:RepositoryRoot. This is the first
+// repository the page shows. The page can choose another one (a typed path, or the server-side
+// browse control); RepositoryExplorer keeps that choice in memory and never writes it back here.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer;
