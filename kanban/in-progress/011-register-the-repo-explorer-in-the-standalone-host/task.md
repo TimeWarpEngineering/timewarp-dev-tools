@@ -8,6 +8,24 @@ Register the Repo Explorer in that host and let `./bin/dev run` say which reposi
 
 The host stays unpacked. Task 005 decided this repository publishes no default host package, and this task does not change that. The State plugin is not added here: it needs an app that posts to it.
 
+## Goal (implementer restatement)
+
+Make the Repo Explorer usable without writing a host: the standalone host registers it ahead of
+About, and `./bin/dev run [path]` maps a chosen repository (default: this one).
+
+Done when:
+- The host project references the repo explorer project and calls `AddRepoExplorer()` (no path, so
+  it reads `RepoExplorer:RepositoryRoot`). No State reference; `IsPackable` stays false.
+- `dev run` has one optional `path` parameter. A relative path resolves against the caller's
+  current directory; no path means `Git.FindRoot()`. The path reaches the host as the environment
+  variable `RepoExplorer__RepositoryRoot`, no settings file, and the command prints it beside the URL.
+- `/_devtools/plugins` lists `repo-explorer` then `about`; `/` renders the Repo Explorer.
+- A host started with no configured path renders the plugin's missing-path message, not the error
+  panel, and About still renders.
+- Tests (`standalone-host.browser.cs`, `repo-explorer-plugin.render.cs`), comments in
+  `state-plugin.render.cs` and the host `program.cs` Design region, the readme, and the `run` route
+  description reflect this. No version bump, no release, no host package.
+
 ## Requirements
 
 - `source/timewarp-dev-tools-host` references the `timewarp-dev-tools-repo-explorer` project and calls `AddRepoExplorer()` in the `AddTimeWarpDevTools` callback. The path comes from configuration key `RepoExplorer:RepositoryRoot`, which that overload already reads.
@@ -24,19 +42,64 @@ The host stays unpacked. Task 005 decided this repository publishes no default h
 
 ## Acceptance criteria
 
-- [ ] `./bin/dev run` starts the host and `/` renders the Repo Explorer map of this repository.
-- [ ] `./bin/dev run <path>` maps the repository at that path, absolute or relative.
-- [ ] `GET /_devtools/plugins` lists `repo-explorer` then `about`.
-- [ ] The host started with no configured path renders the missing-path message, not `data-qa="plugin-error"`.
-- [ ] `./bin/dev pack` output has no host package.
-- [ ] `./bin/dev build` is green and the standalone host, repo explorer, and state plugin runfiles are green.
+- [x] `./bin/dev run` starts the host and `/` renders the Repo Explorer map of this repository.
+- [x] `./bin/dev run <path>` maps the repository at that path, absolute or relative.
+- [x] `GET /_devtools/plugins` lists `repo-explorer` then `about`.
+- [x] The host started with no configured path renders the missing-path message, not `data-qa="plugin-error"`.
+- [x] `./bin/dev pack` output has no host package.
+- [x] `./bin/dev build` is green and the standalone host, repo explorer, and state plugin runfiles are green.
 
 ## Checklist
 
-- [ ] Host references the plugin and calls `AddRepoExplorer()`
-- [ ] `dev run` path parameter and default
-- [ ] Tests and comments updated
-- [ ] Readme and route description updated
+- [x] Host references the plugin and calls `AddRepoExplorer()`
+- [x] `dev run` path parameter and default
+- [x] Tests and comments updated
+- [x] Readme and route description updated
+
+## Results
+
+The standalone host (`source/timewarp-dev-tools-host`) now registers the Repo Explorer ahead of About,
+so `/` opens a map of a local repository. The host references the `timewarp-dev-tools-repo-explorer`
+project and calls `AddRepoExplorer()` with no path, so the plugin reads `RepoExplorer:RepositoryRoot`
+from configuration. `./bin/dev run [path]` takes an optional repository path. A relative path
+resolves against the caller's directory, and no path means this repository (`Git.FindRoot()`).
+The command passes the path to the host as the environment variable `RepoExplorer__RepositoryRoot`,
+writes no settings file, and prints `Repo Explorer: <path>` under the URL. A path that is not a
+directory fails before the build. A host started with `dotnet run --project` and no configured path
+shows the plugin's "No repository is configured" message, and About still works. The host stays
+`IsPackable` false and does not reference State. The tests, the comments that said the host stays
+on About, the host's Design region, the readme, and the `run` route description are updated. No
+version bump.
+
+Gates:
+- `./bin/dev build`: succeeded, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs`: 3/3 passed (`./bin/dev test` takes no file arguments).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs`: 11/11 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs`: 4/4 passed.
+- `./bin/dev pack`: packed set verified with Abstractions, Hosting, RepoExplorer, Shell, State. No host package.
+- `./bin/dev deps check`: not run, because no package reference changed.
+- Screenshots: none. The diff touches no `.razor`, `.css`, `.ts`, or `.js` file, and the repo has no `walkEvidence.globs`.
+- Smoke (port 5290 was taken by Steven's master host, so each run set `Kestrel__Endpoints__Http__Url` to another port):
+  - `./bin/dev run` from the root: plugins `['repo-explorer', 'about']`, and `/` mapped `timewarp-dev-tools.slnx` (7 projects, no `plugin-error`).
+  - `./bin/dev run fixtures/repo-explorer/sample-repository` from `tests/`: `/` mapped `sample-repository.slnx` (2 projects).
+  - The same fixture as an absolute path from `source/`: same map.
+  - `./bin/dev run /nonexistent-repo-011`: `Error: repository path not found`, exit 1.
+
+### How to validate
+
+Smoke:
+1. `./bin/dev run` from the repo root, then open http://localhost:5290.
+   Expect: the output prints `Repo Explorer: <repo root>` under the URL, and `/` shows the Repo Explorer map of `timewarp-dev-tools.slnx`, with Repo Explorer then About in the navigation.
+2. `curl -s http://localhost:5290/_devtools/plugins`.
+   Expect: plugin ids `repo-explorer`, then `about`.
+3. From `tests/`, run `../bin/dev run fixtures/repo-explorer/sample-repository` (restore the fixture first with `dotnet restore tests/fixtures/repo-explorer/sample-repository/sample-repository.slnx`).
+   Expect: `/` maps `sample-repository.slnx`.
+4. `dotnet run --project source/timewarp-dev-tools-host` with no `RepoExplorer__RepositoryRoot` set.
+   Expect: `/` shows "No repository is configured." and no plugin error panel, and `/about` lists both plugins.
+5. `./bin/dev pack`.
+   Expect: no `TimeWarp.DevTools.Host` package.
+
+Tests: `standalone-host.browser.cs`, `repo-explorer-plugin.render.cs`, and `state-plugin.render.cs` pass, each run alone with `dotnet run --file`.
 
 ## Session
 

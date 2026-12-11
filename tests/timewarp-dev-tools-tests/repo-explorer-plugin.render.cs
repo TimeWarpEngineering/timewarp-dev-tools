@@ -15,11 +15,12 @@
 #endregion
 
 #region Design
-// The standalone host stays on the About plugin, so this file builds its own host and adds the
-// plugin with the fixture repository at tests/fixtures/repo-explorer/sample-repository. SetupOnce
-// restores the fixture (no package, so no network) and fetches the prerendered page once: a
-// workspace load takes seconds and every assertion reads the same map. Prerender awaits the load,
-// so the HTML is the map. An error boundary would show data-qa=plugin-error, so the message tests
+// The standalone host registers the plugin with no path (it reads RepoExplorer:RepositoryRoot),
+// so this file builds its own host and adds the plugin with the fixture repository at
+// tests/fixtures/repo-explorer/sample-repository. One test reads the standalone host's sources to
+// check that registration. SetupOnce restores the fixture (no package, so no network) and fetches
+// the prerendered page once: a workspace load takes seconds and every assertion reads the same map.
+// Prerender awaits the load, so the HTML is the map. An error boundary would show data-qa=plugin-error, so the message tests
 // assert that marker is absent.
 #endregion
 
@@ -176,13 +177,14 @@ namespace RepoExplorerPlugin_
       html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
 
-    public static async Task StandaloneHost_Should_StayOnTheAboutPlugin()
+    public static async Task StandaloneHost_Should_RegisterTheRepoExplorerFromConfiguration()
     {
       string program = await File.ReadAllTextAsync(RepoExplorerHost.RepoFile("source", "timewarp-dev-tools-host", "program.cs"));
       string project = await File.ReadAllTextAsync(RepoExplorerHost.RepoFile("source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"));
 
-      program.ShouldNotContain("RepoExplorer");
-      project.ShouldNotContain("timewarp-dev-tools-repo-explorer");
+      program.ShouldContain("devtools.AddRepoExplorer()");
+      project.ShouldContain("timewarp-dev-tools-repo-explorer.csproj");
+      project.ShouldContain("<IsPackable>false</IsPackable>");
     }
   }
 

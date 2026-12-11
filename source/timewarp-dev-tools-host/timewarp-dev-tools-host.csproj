@@ -18,5 +18,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\timewarp-dev-tools-shell\timewarp-dev-tools-shell.csproj" />
+    <ProjectReference Include="..\timewarp-dev-tools-repo-explorer\timewarp-dev-tools-repo-explorer.csproj" />
   </ItemGroup>
 </Project>

@@ -14,7 +14,8 @@
 #endregion
 
 #region Design
-// The standalone host stays on the About plugin. This file builds its own host and adds State.
+// The standalone host does not register State: State needs an app that posts to it. This file
+// builds its own host and adds State.
 // Prerender HTML is the same tree the circuit starts from. An error boundary would replace the
 // workspace with data-qa=plugin-error, so the test asserts that marker is absent.
 #endregion
@@ -83,7 +84,7 @@ namespace StatePlugin_
       html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
 
-    public static async Task StandaloneHost_Should_StayOnTheAboutPlugin()
+    public static async Task StandaloneHost_Should_NotRegisterState()
     {
       string program = await File.ReadAllTextAsync(StatePluginHost.RepoFile("source", "timewarp-dev-tools-host", "program.cs"));
       string project = await File.ReadAllTextAsync(StatePluginHost.RepoFile("source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"));

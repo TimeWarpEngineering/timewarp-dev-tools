@@ -49,19 +49,28 @@ repository registers the run-graph plugin there. `TimeWarp.State.DevTools.App` a
 ## Run the standalone host
 
 ```bash
-./bin/dev run
+./bin/dev run                      # map this repository
+./bin/dev run ../timewarp-nuru     # map another repository
 ```
 
 It builds and starts the host in the foreground, from any directory in the repo, and stops on
-Ctrl+C. The host listens on http://localhost:5290 and shows the About plugin.
+Ctrl+C. The host listens on http://localhost:5290 and shows the Repo Explorer, then About; `/`
+opens the Repo Explorer. The optional path names the repository the Repo Explorer maps. A
+relative path resolves against the directory you run the command from. With no path it maps this
+repository. The command prints the URL and the repository it maps.
 `GET /_devtools/plugins` returns the registered plugins as JSON. No AppHost and no inspected app
 are needed.
 
-Without the dev CLI, run the project directly from the repo root:
+The path reaches the host as configuration key `RepoExplorer:RepositoryRoot` (environment
+variable `RepoExplorer__RepositoryRoot`). Without the dev CLI, run the project directly from the
+repo root and set that variable:
 
 ```bash
-dotnet run --project source/timewarp-dev-tools-host
+RepoExplorer__RepositoryRoot="$PWD" dotnet run --project source/timewarp-dev-tools-host
 ```
+
+With no configured path the Repo Explorer page says no repository is configured, and About still
+works.
 
 ## Write a plugin
 
