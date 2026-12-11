@@ -14,11 +14,10 @@
 #endregion
 
 #region Design
-// The pinned Export package has no SchemaVersion property. A missing property and 0 mean version 1.
-// IngestSchemaAcceptance.CurrentVersion is a const 1; a guard fails once the pinned Export assembly
-// declares SchemaVersion or CurrentVersion, so the const cannot drift from it silently.
-// Version 1 is accepted while IngestSchemaAcceptance.CurrentVersion is 1 or 2. A higher version,
-// and a non-integer SchemaVersion, are 400. Unknown JSON fields stay ignored.
+// The accepted-version rule is the Export package's IngestSchema; every version in these tests is
+// written against IngestSchema.CurrentVersion, so a pin that moves the constant moves the tests.
+// A missing SchemaVersion, 0, and CurrentVersion are accepted. CurrentVersion + 1 and a non-integer
+// SchemaVersion are 400. Unknown JSON fields stay ignored.
 // Tag names in the posted document are the public constants on InspectorCapture.
 #endregion
 
@@ -107,7 +106,6 @@ namespace SpanIngestEndpoint_
 
     public static async Task MissingSchemaVersion_Should_AcceptAsVersion1()
     {
-      IngestSchemaAcceptance.Accepts(1).ShouldBeTrue();
       PostResult postResult = await PostAsync("""{"Spans":[]}""");
 
       postResult.HttpStatusCode.ShouldBe(HttpStatusCode.OK);
@@ -123,7 +121,7 @@ namespace SpanIngestEndpoint_
 
     public static async Task CurrentSchemaVersion_Should_Accept()
     {
-      string body = $$"""{"SchemaVersion":{{IngestSchemaAcceptance.CurrentVersion}},"Spans":[]}""";
+      string body = $$"""{"SchemaVersion":{{IngestSchema.CurrentVersion}},"Spans":[]}""";
       PostResult postResult = await PostAsync(body);
 
       postResult.HttpStatusCode.ShouldBe(HttpStatusCode.OK);
@@ -138,7 +136,7 @@ namespace SpanIngestEndpoint_
 
     public static async Task RejectedSchemaVersion_Should_Answer400()
     {
-      int rejected = IngestSchemaAcceptance.CurrentVersion + 1;
+      int rejected = IngestSchema.CurrentVersion + 1;
       (WebApplication webApplication, HttpClient sourceHttpClient) = await IngestHost.StartAsync();
       await using WebApplication startedWebApplication = webApplication;
       using HttpClient httpClient = sourceHttpClient;
@@ -148,22 +146,6 @@ namespace SpanIngestEndpoint_
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
       webApplication.Services.GetRequiredService<InspectorLog>().Snapshot().ShouldBeEmpty();
-    }
-
-    public static async Task PinnedExportPackage_Should_DeclareNoSchemaVersionWhileTheConstIs1()
-    {
-      IngestSchemaAcceptance.CurrentVersion.ShouldBe(1);
-      List<string> declared = typeof(SpanIngestDocument).Assembly.GetExportedTypes()
-        .SelectMany
-        (
-          type => type.GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
-            .Where(member => member.Name is IngestSchemaAcceptance.PropertyName or "CurrentVersion")
-            .Select(member => type.FullName + "." + member.Name)
-        )
-        .ToList();
-
-      declared.ShouldBeEmpty("The pinned Export package now declares a schema version. Replace the IngestSchemaAcceptance.CurrentVersion const with it.");
-      await Task.CompletedTask;
     }
 
     public static async Task NonIntegerSchemaVersion_Should_Answer400()

@@ -9,7 +9,8 @@
 // mapping, and snapshots capped at MaxSnapshotLength.
 
 // Route that accepts span batches. CORS is required on this route only when the policy is enabled.
-// SchemaVersion is checked before the Export document is deserialized. A missing property means version 1.
+// SchemaVersion is read from the Export document and checked with IngestSchema.IsAccepted before any
+// span is stored. A missing property deserializes as 0, which IngestSchema treats as version 1.
 #endregion
 
 namespace TimeWarp.DevTools.State;
@@ -57,7 +58,12 @@ public static class SpanIngestEndpoint
       return Results.BadRequest();
     }
 
-    IReadOnlyList<SpanIngestItem?>? spans = spanIngestDocument?.Spans;
+    if (spanIngestDocument is null || !IngestSchema.IsAccepted(spanIngestDocument.SchemaVersion))
+    {
+      return Results.BadRequest();
+    }
+
+    IReadOnlyList<SpanIngestItem?>? spans = spanIngestDocument.Spans;
     if (spans is null)
     {
       return Results.BadRequest();

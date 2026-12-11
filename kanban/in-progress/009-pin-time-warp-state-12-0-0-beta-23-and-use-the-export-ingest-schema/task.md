@@ -8,6 +8,22 @@ Task 007 pinned `12.0.0-beta.22`, which had none of that. The State plugin holds
 
 This repo's version is `1.0.0-beta.3` and is not released yet, so this change ships in that release. Do not bump the repo version.
 
+## Goal (implementer restatement)
+
+Move the three `TimeWarp.State*` package pins to `12.0.0-beta.23` and stop restating the ingest
+schema rule in this repo. The State plugin asks `TimeWarp.State.DevTools.Export.IngestSchema.IsAccepted`
+whether a `SchemaVersion` is accepted, and reads that version from the `SchemaVersion` property the
+Export `SpanIngestDocument` and `ManifestIngestDocument` now carry, so the hand JSON parse and the
+`IngestSchemaAcceptance` type (with its `CurrentVersion` const) go away. Status codes (415, 413, 400),
+the 1 MiB cap, and CORS stay as they are. A missing `SchemaVersion`, 0, and `IngestSchema.CurrentVersion`
+are accepted on both routes; `CurrentVersion + 1` and a non-integer are 400; unknown fields are ignored.
+The guard test that expected the Export package to declare no version is replaced by tests against the
+Export constant. Abstractions keeps no `TimeWarp.State` reference; no version bump, no release.
+
+Done when: pins read beta.23, no const restates the schema version, build is green with 0 warnings,
+the ingest, plugin render, and contract reference runfiles pass, and `./bin/dev pack` still yields the
+four `1.0.0-beta.3` packages.
+
 ## Requirements
 
 - In `Directory.Packages.props`, move `TimeWarp.State`, `TimeWarp.State.Blazor`, and `TimeWarp.State.DevTools.Export` from `12.0.0-beta.22` to `12.0.0-beta.23`. The three stay on one pin.
@@ -20,18 +36,44 @@ This repo's version is `1.0.0-beta.3` and is not released yet, so this change sh
 
 ## Acceptance criteria
 
-- [ ] The three `TimeWarp.State*` pins read `12.0.0-beta.23`.
-- [ ] No const in this repo restates the ingest schema version; the plugin reads it from `IngestSchema`.
-- [ ] `./bin/dev build` is green with 0 warnings.
-- [ ] The ingest, plugin render, and contract reference runfiles are green.
-- [ ] `./bin/dev pack` still produces the four `1.0.0-beta.3` packages.
+- [x] The three `TimeWarp.State*` pins read `12.0.0-beta.23`.
+- [x] No const in this repo restates the ingest schema version; the plugin reads it from `IngestSchema`.
+- [x] `./bin/dev build` is green with 0 warnings.
+- [x] The ingest, plugin render, and contract reference runfiles are green.
+- [x] `./bin/dev pack` still produces the four `1.0.0-beta.3` packages.
 
 ## Checklist
 
-- [ ] Move the three pins
-- [ ] Replace `IngestSchemaAcceptance` with the Export `IngestSchema`
-- [ ] Replace the guard test
-- [ ] Build, test runfiles, pack
+- [x] Move the three pins
+- [x] Replace `IngestSchemaAcceptance` with the Export `IngestSchema`
+- [x] Replace the guard test
+- [x] Build, test runfiles, pack
+
+## Results
+
+Moves `TimeWarp.State`, `TimeWarp.State.Blazor`, and `TimeWarp.State.DevTools.Export` to `12.0.0-beta.23` and drops this repo's copy of the ingest schema rule. `IngestSchemaAcceptance` (with its `CurrentVersion` const 1 and hand `JsonDocument` parse) is deleted. Both ingest endpoints now read `SchemaVersion` from the Export `SpanIngestDocument` / `ManifestIngestDocument` and ask `IngestSchema.IsAccepted`; `IngestRequest` keeps only the 415/413 body checks and returns the bytes. Wire behavior is unchanged: the Export serializer context uses default options (case-sensitive, strict numbers), so a missing version (0), 0, and 1 are accepted, while 2, `"1"`, `null`, a non-object, and malformed JSON are still 400; the 1 MiB cap and CORS are untouched. The guard test `PinnedExportPackage_Should_DeclareNoSchemaVersionWhileTheConstIs1` is removed; the span and manifest tests now cover missing, 0, `IngestSchema.CurrentVersion` (new on the manifest route), `CurrentVersion + 1` (400), non-integer (400), and unknown fields (ignored). One rule change to note: the deleted copy also planned to accept `CurrentVersion - 1` once the version passed 1; the Export rule accepts only the normalized current version, and that is now the single rule.
+
+Gates:
+
+- `./bin/dev build` — green, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` — 13/13 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/manifest-ingest-endpoint.cs` — 16/16 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-ingest-cors.cs` — 8/8 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` — 4/4 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-contract.references.cs` — 2/2 passed.
+- `./bin/dev pack` — packed set verified: Abstractions, Hosting, Shell, State at `1.0.0-beta.3`.
+- `./bin/dev deps check` — not run; this dev CLI has no `deps` command.
+
+### How to validate
+
+Smoke:
+
+1. `./bin/dev build`
+2. `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs`, then the same for `manifest-ingest-endpoint.cs`, `dev-tools-ingest-cors.cs`, `state-plugin.render.cs`, `dev-tools-contract.references.cs` (one after another).
+3. `./bin/dev pack`
+4. `grep -rn "IngestSchemaAcceptance\|beta.22" source tests Directory.Packages.props`
+
+Expect: build with 0 warnings; every runfile green; four `1.0.0-beta.3` packages in `artifacts/packages`; the grep finds nothing.
 
 ## Session
 
