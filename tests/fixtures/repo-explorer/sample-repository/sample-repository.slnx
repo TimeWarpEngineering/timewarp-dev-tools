@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/source/">
+    <Project Path="source/sample-contracts/sample-contracts.csproj" />
+    <Project Path="source/sample-application/sample-application.csproj" />
+  </Folder>
+</Solution>
