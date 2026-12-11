@@ -34,7 +34,12 @@ Done means: the build is green, `./bin/dev pack` emits `1.0.0-beta.5` nupkgs for
 
 - Created: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bc3b321e-d17e-4d25-83ad-8c718566e5e2, max-turns 500, Done — 2026-12-11T16:14:48Z
+- Review oracle: review by reviewer-grok (grok, vendor xAI, model Grok 4.7), session 01a265e2-c0fb-7562-abff-66f3bbe86285, effort 1, roster general, turn cap 80, Done — 2026-12-11
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a265e2-c0fb-7562-abff-66f3bbe86285, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-11T16:18:48Z
 
+## Review
+
+- Round 1: Done
 ## Results
 
 Bumps this repo's package version from `1.0.0-beta.4` to `1.0.0-beta.5` in `source/Directory.Build.props` and `tools/dev-cli/source/Directory.Build.props`, so the next release publishes task 012's Shell scroll fix and RepoExplorer repository chooser. `v1.0.0-beta.4` is already tagged, so the release guard would refuse the old version. No code, package pin, or other file changes; no other tracked file outside `kanban/` named `1.0.0-beta.4`. The release is not cut here.
@@ -57,6 +62,12 @@ Smoke:
 4. `git grep -n "beta\.4" -- ':!kanban/'`
 
 Expect: build green; five `1.0.0-beta.5` nupkgs (Abstractions, Hosting, RepoExplorer, Shell, State); the grep prints nothing.
+
+### Review
+
+- Round 1 (effort 1, roster general): no findings. The implementer restatement matches the original task.
+- Final counts: bug 0, suggestion 0, nit 0, 0 open, 0 wontfix.
+- Disposition: **clean**. Framework [review/review-framework.md](review/review-framework.md), ledger [review/round-1/merged.md](review/round-1/merged.md), disposition [review/disposition.md](review/disposition.md).
 
 ## Notes
 
