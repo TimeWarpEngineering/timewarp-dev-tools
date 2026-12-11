@@ -33,6 +33,7 @@ Done when: both `Directory.Build.props` version lines say `1.0.0-beta.4`; no tra
 ## Session
 
 - Created: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d9c4e0f1-cc0a-4b5a-9d1c-9f769f3ce24b, max-turns 500, Done — 2026-12-11T04:37:35Z
 
 ## Notes
 
