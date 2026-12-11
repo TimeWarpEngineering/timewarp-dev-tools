@@ -10,7 +10,8 @@
 
 #region Design
 // Cases mirror the tw-slice-isolation table: product, nested product, structural suffixes,
-// the Applications platform slice, the bare SliceRoot (substrate), and a namespace outside it.
+// the Applications platform slice (whole id only; Applications.Widgets is product), the bare
+// SliceRoot (substrate), and a namespace outside it.
 #endregion
 
 #if !JARIBU_MULTI
@@ -47,6 +48,13 @@ namespace SliceRule_
     public static async Task ApplicationsNamespace_Should_BePlatform()
     {
       SliceRule.Assign("MyApp.Features.Applications", SliceRoot).ShouldBe(("Applications", SliceTier.Platform));
+      SliceRule.Assign("MyApp.Features.Applications.Application", SliceRoot).ShouldBe(("Applications", SliceTier.Platform));
+      await Task.CompletedTask;
+    }
+
+    public static async Task NamespaceUnderApplications_Should_BeProduct()
+    {
+      SliceRule.Assign("MyApp.Features.Applications.Widgets", SliceRoot).ShouldBe(("Applications.Widgets", SliceTier.Product));
       await Task.CompletedTask;
     }
 

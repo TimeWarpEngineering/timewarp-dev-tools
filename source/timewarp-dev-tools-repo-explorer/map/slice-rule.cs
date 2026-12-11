@@ -6,8 +6,10 @@
 // Same rule as analyzer TWA0009 (tw-slice-isolation). SliceRoot is the MSBuild property
 // TimeWarpSliceRoot when the project sets it, else {RootNamespace}.Features. The slice id is the
 // namespace path under SliceRoot with trailing structural segments (Pages, Components, Application)
-// stripped, so Features.Admin.Roles.Application is slice Admin.Roles. Applications is the platform
-// slice. The bare SliceRoot is substrate. A namespace outside SliceRoot is Outside.
+// stripped, so Features.Admin.Roles.Application is slice Admin.Roles. The slice whose whole id is
+// Applications is the platform slice; Applications.Widgets is a product slice, as in TWA0009's
+// SliceOf (id == PlatformSliceId). The bare SliceRoot is substrate. A namespace outside SliceRoot
+// is Outside.
 // Folders do not decide a slice; only the namespace does.
 #endregion
 
@@ -50,7 +52,7 @@ public static class SliceRule
     }
 
     string id = string.Join('.', segments);
-    SliceTier sliceTier = string.Equals(segments[0], PlatformSliceId, StringComparison.Ordinal) ? SliceTier.Platform : SliceTier.Product;
+    SliceTier sliceTier = string.Equals(id, PlatformSliceId, StringComparison.Ordinal) ? SliceTier.Platform : SliceTier.Product;
     return (id, sliceTier);
   }
 }

@@ -75,6 +75,8 @@ Done means:
 - Groomed: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11). Dropped the Nodeway look, replaced the task 001 exception with the task 005 placement rule, and added the package names and acceptance criteria.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d81afd14-ecda-4a1d-9e89-60fa0dadbe0c, max-turns 500, Done — 2026-12-11T03:46:19Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2215acb7-415c-48f6-84ad-0122bb02a7f9, max-turns 500, Done — 2026-12-11T03:47:20Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7), session 01a26336-6bd7-77d3-b036-0f31c605b158, max-turns 200, artifacts review/round-1/general.md, review/round-1/merged.md — 2026-12-11T03:57:39Z
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26336-6bd7-77d3-b036-0f31c605b158, max-turns 200, artifacts general.md, merged.md — 2026-12-11T03:58:59Z
 
 ## Results
 
@@ -97,8 +99,9 @@ gains no reference, and the standalone host stays on About. Tests load a fixture
 - **Projects rule:** every C# project in the root `.slnx`. A multi-targeted project is listed once.
 - **Slice rule** (tw-slice-isolation, TWA0009): the type's namespace under SliceRoot.
   SliceRoot is `build_property.TimeWarpSliceRoot` when the project sets it, else `{RootNamespace}.Features`.
-  Trailing `Pages`, `Components` and `Application` segments are stripped. `Applications` is the
-  Platform slice, the bare SliceRoot is Substrate, and any other namespace is Outside.
+  Trailing `Pages`, `Components` and `Application` segments are stripped. The slice whose whole id is
+  `Applications` is Platform (as TWA0009's `id == PlatformSliceId`); `Applications.Widgets` is a Product
+  slice. The bare SliceRoot is Substrate, and any namespace outside SliceRoot is Outside.
 - **Types rule:** named types declared in the project's own documents. A partial type is listed once.
   Source-generated types, including Razor components, are not listed in this slice.
 - **Route rule** (tw-web-api-contracts): a type with `[ApiRoute(template, HttpVerb.X)]`, matched
@@ -118,12 +121,35 @@ gains no reference, and the standalone host stays on About. Tests load a fixture
 - **Pack:** `./bin/dev pack` produced `TimeWarp.DevTools.RepoExplorer.1.0.0-beta.3.nupkg` and
   verified the packed set. No version bump.
 - **Evidence:** [evidence/repo-explorer-page.png](evidence/repo-explorer-page.png) (full page, for
-  `RepoExplorerPage.razor`), [evidence/imports.png](evidence/imports.png) (first viewport, for `_Imports.razor`)
-  and [evidence/repo-explorer.png](evidence/repo-explorer.png) show `/repo-explorer` on the fixture repository,
+  `RepoExplorerPage.razor`) and [evidence/imports.png](evidence/imports.png) (first viewport, for `_Imports.razor`)
+  show `/repo-explorer` on the fixture repository,
   from a throwaway host in `/tmp` (the standalone host stays on About). Lines in [evidence/readme.md](evidence/readme.md).
 - **Follow-ups:** a repository with no solution (project discovery behind `IRepositoryLoader`);
   source-generated and Razor component types; the 33 s load on a large solution could compile
   projects in parallel.
+
+### Review
+
+Round 1 (effort 3, roster general) is open. There is no disposition yet. The fix pass stays on this task id. The Goal restatement matches the original task. No misread.
+
+- Ledger: [review/round-1/merged.md](review/round-1/merged.md). Framework: [review/review-framework.md](review/review-framework.md).
+- Counts: bug 1 open, nit 1 open, 0 fixed, 0 wontfix.
+- M1: `SliceRule.Assign` treats any namespace under `Applications` as Platform. TWA0009 is Platform only when the slice id is exactly `Applications`.
+- M2: `evidence/repo-explorer.png` was an older capture (2,465 ms, pre-region line numbers). The other two shots match the current page.
+
+Fix pass (implement-fix-2) for round 1:
+
+- M1 fixed: `SliceRule.Assign` marks Platform only when the whole slice id (after stripping
+  `Pages`, `Components`, `Application`) is `Applications`. `slice-rule.assign.cs` gains
+  `NamespaceUnderApplications_Should_BeProduct` (`MyApp.Features.Applications.Widgets` → Product
+  `Applications.Widgets`) and a `MyApp.Features.Applications.Application` → Platform case.
+- M2 fixed: `evidence/repo-explorer.png` deleted and dropped from Results and `evidence/readme.md`.
+  The two remaining shots match the current source. The fixture has no namespace under
+  `Applications.`, so the page renders the same and needs no new capture.
+- Gates on this pass: `./bin/dev build` succeeded;
+  `dotnet run --file tests/timewarp-dev-tools-tests/slice-rule.assign.cs` 7/7 passed;
+  `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs` 11/11 passed
+  (covers `SliceRule` through the fixture). `./bin/dev test` takes no file argument, so each ran alone.
 
 ### How to validate
 
@@ -132,7 +158,7 @@ Gates run on this pass:
 - `./bin/dev build`: succeeded.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs`: 11/11 passed.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer.references.cs`: 2/2 passed.
-- `dotnet run --file tests/timewarp-dev-tools-tests/slice-rule.assign.cs`: 6/6 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/slice-rule.assign.cs`: 7/7 passed (fix pass).
 - `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-contract.references.cs`: 2/2 passed (abstractions gain no reference).
 - `./bin/dev pack`: packed set verified, includes `TimeWarp.DevTools.RepoExplorer`.
 - `./bin/dev test` takes no file argument, so each runfile ran alone with `dotnet run --file`, one after another.
@@ -148,6 +174,10 @@ Smoke:
    four routes, three handler links that scroll to the handler's entry, and `No handler` on `DELETE api/todos/{TodoId}`.
 3. Point it at a folder that does not exist, then at `.../sample-repository/source`.
    Expect: "does not exist", then "No .slnx file at the repository root". Neither shows the shell's error panel.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
