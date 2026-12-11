@@ -1,0 +1,11 @@
+# Round 1 — general
+**Date:** 2026-12-11
+**Scope reviewed:** branch `task/011-register-the-repo-explorer-in-the-standalone-host` vs merge-base `eb56c60` (`master`): the standalone host, `dev run`, the three named runfiles, `readme.md`, and the task 011 kitchen. Compared `## Goal (implementer restatement)` with the original task at `e1944e8`.
+
+## Summary
+
+The standalone host references `timewarp-dev-tools-repo-explorer` and calls `AddRepoExplorer()` with no path inside the `AddTimeWarpDevTools` callback. That callback runs before the shell adds About, so `/` opens the Repo Explorer and `/_devtools/plugins` lists `repo-explorer` then `about`. The host project stays `IsPackable` false and does not reference `TimeWarp.DevTools.State`. `dev run` takes one optional `string?` path, the Nuru form for an optional parameter, resolves a relative path with `Path.GetFullPath` against the caller's directory, and uses `Git.FindRoot()` when the path is absent. It passes the absolute path as `RepoExplorer__RepositoryRoot`, writes no settings file, prints that path on the line after the URL, and rejects a path that is not a directory before the build. A blank `RepoExplorer:RepositoryRoot` is the plugin's existing “No repository is configured.” message, and the shell does not show `data-qa="plugin-error"`. The test updates replace the old “host stays on About” contract this task retires; the new assertions check ordered plugin ids, the missing-path page, `IsPackable`, and that the host source does not register State. The readme section “Run the standalone host” and the `run` route description match that behavior. Version stays `1.0.0-beta.4` and is outside the diff. The implementer restatement matches the original requirements and acceptance criteria: it chooses the environment-variable option the task allows, and it does not drop a behavior the acceptance criteria require. `## Results` records `./bin/dev build` at 0 warnings and 0 errors, the three named runfiles (3/3, 11/11, 4/4), `./bin/dev pack` with no host package, and smoke for the default repo, a relative fixture path, an absolute path, and a missing path. This review did not re-run build, test, or audit. No findings.
+
+## Issues
+
+<!-- None. -->
