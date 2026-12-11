@@ -71,9 +71,9 @@ Smoke:
 1. `./bin/dev build`
 2. `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs`, then the same for `manifest-ingest-endpoint.cs`, `dev-tools-ingest-cors.cs`, `state-plugin.render.cs`, `dev-tools-contract.references.cs` (one after another).
 3. `./bin/dev pack`
-4. `grep -rn "IngestSchemaAcceptance\|beta.22" source tests Directory.Packages.props`
+4. `git grep -n IngestSchemaAcceptance -- source tests` and `grep -n "TimeWarp.State" Directory.Packages.props`
 
-Expect: build with 0 warnings; every runfile green; four `1.0.0-beta.3` packages in `artifacts/packages`; the grep finds nothing.
+Expect: build with 0 warnings; every runfile green; four `1.0.0-beta.3` packages in `artifacts/packages`; `git grep` finds nothing, and the three `TimeWarp.State*` pins read `12.0.0-beta.23`.
 
 ## Session
 
