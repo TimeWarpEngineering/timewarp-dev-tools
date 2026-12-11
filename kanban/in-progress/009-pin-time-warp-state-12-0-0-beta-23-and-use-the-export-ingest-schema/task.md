@@ -75,10 +75,20 @@ Smoke:
 
 Expect: build with 0 warnings; every runfile green; four `1.0.0-beta.3` packages in `artifacts/packages`; `git grep` finds nothing, and the three `TimeWarp.State*` pins read `12.0.0-beta.23`.
 
+### Review
+
+Round 1, effort 2, roster general. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0 / 0 / 0, nit 0 / 0 / 0. Disposition: clean (no findings, no wontfix, no escalation). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a90780ce-9d85-46a7-aeb7-1f4450362711, max-turns 500, Done — 2026-12-11T02:31:17Z
+- Review oracle: grok (xAI, Grok 4.7), session 01a262f0-cb33-7271-99ca-3a400631807d, effort 2, roster general, turn cap 120, clean — 2026-12-11
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a262f0-cb33-7271-99ca-3a400631807d, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-11T02:35:50Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
