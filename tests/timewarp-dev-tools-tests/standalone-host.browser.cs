@@ -8,13 +8,16 @@
 
 #region Purpose
 // Closed-box check: the standalone host starts with no AppHost, serves GET /_devtools/plugins with
-// the About plugin, and the shell loads in a real browser and goes interactive.
+// the Repo Explorer then About, and the shell loads in a real browser and goes interactive.
 #endregion
 
 #region Design
 // SetupOnce builds the host (Release), starts it with dotnet run --no-build on a free loopback port
 // in Development (so the static web assets manifest serves _framework and _content), waits for the
 // plugins endpoint, and installs Chromium for Playwright (a no-op when it is already installed).
+// The host gets an empty RepoExplorer__RepositoryRoot, so the run matches `dotnet run --project`
+// with no configured path: `/` opens the Repo Explorer and shows its missing-path message, not the
+// shell's error panel, and About still renders at /about.
 // The process runs under Amuru; cancelling its token stops it in CleanUpOnce, and
 // OperationCanceledException from that wait is the stop. A connection failure or a timeout while
 // polling the plugins endpoint means the host is not listening yet. The browser check waits for
@@ -31,6 +34,7 @@ namespace StandaloneHost_
 {
   using System.Net;
   using System.Net.Sockets;
+  using System.Text.Json;
   using Microsoft.Playwright;
   using TimeWarp.Amuru;
 
@@ -69,6 +73,7 @@ namespace StandaloneHost_
         .WithArguments("--urls", BaseUri.ToString().TrimEnd('/'))
         .WithWorkingDirectory(hostDirectory)
         .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
+        .WithEnvironmentVariable("RepoExplorer__RepositoryRoot", "")
         .WithNoValidation()
         .CaptureAsync(HostCancellationTokenSource.Token);
 
@@ -109,14 +114,28 @@ namespace StandaloneHost_
       }
     }
 
-    public static async Task PluginsEndpoint_Should_ListAbout()
+    public static async Task PluginsEndpoint_Should_ListRepoExplorerThenAbout()
     {
       using HttpClient httpClient = new() { BaseAddress = BaseUri };
 
       string json = await httpClient.GetStringAsync(new Uri("_devtools/plugins", UriKind.Relative));
+      using JsonDocument jsonDocument = JsonDocument.Parse(json);
+      string?[] ids = [.. jsonDocument.RootElement.GetProperty("plugins").EnumerateArray().Select(plugin => plugin.GetProperty("id").GetString())];
 
-      json.ShouldContain("\"id\":\"about\"");
+      ids.ShouldBe(["repo-explorer", "about"]);
       json.ShouldContain("\"shellVersion\"");
+    }
+
+    public static async Task RootPage_Should_ShowTheMissingPathMessage()
+    {
+      using HttpClient httpClient = new() { BaseAddress = BaseUri };
+
+      string html = await httpClient.GetStringAsync(new Uri("/", UriKind.Relative));
+
+      html.ShouldContain("aria-current=\"page\" data-plugin-id=\"repo-explorer\"");
+      html.ShouldContain("data-qa=\"repo-explorer-message\"");
+      html.ShouldContain("No repository is configured.");
+      html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
 
     public static async Task ShellPage_Should_LoadAndGoInteractive()
@@ -124,12 +143,14 @@ namespace StandaloneHost_
       IPage page = await Browser!.NewPageAsync();
       try
       {
-        IResponse? response = await page.GotoAsync(BaseUri!.ToString());
+        IResponse? response = await page.GotoAsync(new Uri(BaseUri!, "about").ToString());
         response.ShouldNotBeNull();
         response.Status.ShouldBe(200);
 
         (await page.Locator("[data-qa=product-name]").TextContentAsync()).ShouldBe("TimeWarp DevTools");
+        (await page.Locator("[data-qa=plugin-nav] a[data-plugin-id=repo-explorer]").CountAsync()).ShouldBe(1);
         (await page.Locator("[data-qa=plugin-nav] a[data-plugin-id=about]").CountAsync()).ShouldBe(1);
+        (await page.Locator("[data-qa=about-plugins] tr[data-plugin-id=repo-explorer]").CountAsync()).ShouldBe(1);
         (await page.Locator("[data-qa=about-plugins] tr[data-plugin-id=about]").CountAsync()).ShouldBe(1);
 
         ILocator themeSwitchLocator = page.Locator("[data-qa=theme-switch]");

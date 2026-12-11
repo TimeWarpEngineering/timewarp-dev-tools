@@ -4,9 +4,13 @@
 
 #region Design
 // The software-factory view watches the machine, not one app, so DevTools must run on its own:
-// `dotnet run --project source/timewarp-dev-tools-host`. This host registers no external plugin
-// yet; the shell's built-in About plugin is what it shows. A host that wants plugins references
-// their packages and adds them in the AddTimeWarpDevTools callback.
+// `dotnet run --project source/timewarp-dev-tools-host`. The host registers the Repo Explorer,
+// then the shell's built-in About plugin, so `/` opens the Repo Explorer. AddRepoExplorer() takes
+// no path: the plugin reads RepoExplorer:RepositoryRoot from configuration. `dev run [path]` sets
+// it through the environment variable RepoExplorer__RepositoryRoot; with no value the page shows
+// the plugin's missing-path message and the host still serves About. State is not registered: it
+// needs an app that posts to it. A host that wants more plugins references their packages and adds
+// them in the AddTimeWarpDevTools callback.
 // Development only, no authentication. Without ASPNETCORE_URLS Kestrel binds localhost; the launch
 // profile pins http://localhost:5290. UseStaticWebAssets attaches the static web assets manifest in
 // every environment so MapStaticAssets finds _framework/blazor.web.js and the shell's _content
@@ -21,7 +25,7 @@ public static class Program
   {
     WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
     webApplicationBuilder.WebHost.UseStaticWebAssets();
-    webApplicationBuilder.AddTimeWarpDevTools();
+    webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer());
     webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
     WebApplication webApplication = webApplicationBuilder.Build();
