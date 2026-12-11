@@ -73,6 +73,7 @@ Done means:
 
 - Created: 817029 (2026-11-22)
 - Groomed: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11). Dropped the Nodeway look, replaced the task 001 exception with the task 005 placement rule, and added the package names and acceptance criteria.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d81afd14-ecda-4a1d-9e89-60fa0dadbe0c, max-turns 500, Done — 2026-12-11T03:46:19Z
 
 ## Results
 
@@ -115,8 +116,10 @@ gains no reference, and the standalone host stays on About. Tests load a fixture
   plugin. MSBuild's design-time build may touch the loaded repository's ignored `obj/` folders.
 - **Pack:** `./bin/dev pack` produced `TimeWarp.DevTools.RepoExplorer.1.0.0-beta.3.nupkg` and
   verified the packed set. No version bump.
-- **Evidence:** [evidence/repo-explorer.png](evidence/repo-explorer.png) shows `/repo-explorer` on the
-  fixture repository, from a throwaway host in `/tmp` (the standalone host stays on About).
+- **Evidence:** [evidence/repo-explorer-page.png](evidence/repo-explorer-page.png) (full page, for
+  `RepoExplorerPage.razor`), [evidence/imports.png](evidence/imports.png) (first viewport, for `_Imports.razor`)
+  and [evidence/repo-explorer.png](evidence/repo-explorer.png) show `/repo-explorer` on the fixture repository,
+  from a throwaway host in `/tmp` (the standalone host stays on About). Lines in [evidence/readme.md](evidence/readme.md).
 - **Follow-ups:** a repository with no solution (project discovery behind `IRepositoryLoader`);
   source-generated and Razor component types; the 33 s load on a large solution could compile
   projects in parallel.
