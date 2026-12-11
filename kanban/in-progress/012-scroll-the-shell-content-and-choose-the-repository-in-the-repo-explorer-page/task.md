@@ -117,10 +117,16 @@ Evidence (see [evidence/readme.md](evidence/readme.md)):
 - [evidence/repo-explorer-browse.png](evidence/repo-explorer-browse.png)
 - [evidence/repo-explorer-no-repository.png](evidence/repo-explorer-no-repository.png)
 - [evidence/about.png](evidence/about.png)
+- [evidence/dev-tools-shell.png](evidence/dev-tools-shell.png)
+- [evidence/plugin-nav.png](evidence/plugin-nav.png)
+- [evidence/devtools-tokens.png](evidence/devtools-tokens.png)
+- [evidence/repo-explorer-page.png](evidence/repo-explorer-page.png)
+- [evidence/imports.png](evidence/imports.png)
 
 ## Session
 
 - Created: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5b2b3be7-434c-4da0-a576-04b5e2b25052, max-turns 500, Done — 2026-12-11T07:23:46Z
 
 ## Notes
 
