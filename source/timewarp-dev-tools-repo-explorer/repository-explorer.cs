@@ -12,6 +12,9 @@
 // that throws (an unreadable folder included), so the page renders a message and never the shell's
 // error panel. A leading ~ is the user's home folder. The load runs on the thread pool so a
 // design-time build never blocks the circuit's renderer. LoadTime covers the loader and the map builder.
+// Loads can overlap (two Opens, or an Open from another circuit), and a slower earlier load can
+// finish last. LatestAsync awaits a started load and then follows Current until the load it awaited
+// is still the current one, so a caller never shows a repository that a later choice replaced.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer;
@@ -68,6 +71,28 @@ public sealed class RepositoryExplorer
       RequestedRoot = repositoryRoot?.Trim();
       string? requestedRoot = RequestedRoot;
       return Current = Task.Run(() => LoadAsync(requestedRoot));
+    }
+  }
+
+  public async Task<RepositoryExplorerResult> LatestAsync(Task<RepositoryExplorerResult> started)
+  {
+    ArgumentNullException.ThrowIfNull(started);
+    Task<RepositoryExplorerResult> awaited = started;
+    while (true)
+    {
+      RepositoryExplorerResult repositoryExplorerResult = await awaited.ConfigureAwait(false);
+      Task<RepositoryExplorerResult>? current;
+      lock (GateLock)
+      {
+        current = Current;
+      }
+
+      if (current is null || ReferenceEquals(current, awaited))
+      {
+        return repositoryExplorerResult;
+      }
+
+      awaited = current;
     }
   }
 

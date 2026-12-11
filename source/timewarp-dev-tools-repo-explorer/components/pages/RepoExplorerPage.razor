@@ -4,30 +4,48 @@
 @code {
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
-  // Text in the path box: component-local draft, reset from state after each load.
+  // Text in the path box: component-local draft. A finished load writes its root here only when
+  // the box still holds the text it had when that load started, so typing during a load is kept.
   private string PathDraft = "";
 
   private RepoExplorerState RepoExplorerState => GetState<RepoExplorerState>();
 
+  private bool IsLoading => RepoExplorerState.RepositoryExplorerResult is null || RepoExplorerState.Loading;
+
   protected override async Task OnInitializedAsync()
   {
     await base.OnInitializedAsync();
+    string startingPathDraft = PathDraft;
     await RepoExplorerState.LoadRepository();
-    PathDraft = RepoExplorerState.RepositoryExplorerResult?.RepositoryRoot ?? "";
+    SetPathDraftFromResult(startingPathDraft, PathDraft);
   }
 
   private async Task OpenAsync(string repositoryRoot)
   {
+    if (IsLoading)
+    {
+      return;
+    }
+
+    string startingPathDraft = PathDraft;
     await RepoExplorerState.StartLoading();
     await RepoExplorerState.OpenRepository(repositoryRoot);
-    PathDraft = RepoExplorerState.RepositoryExplorerResult?.RepositoryRoot ?? repositoryRoot;
+    SetPathDraftFromResult(startingPathDraft, repositoryRoot);
+  }
+
+  private void SetPathDraftFromResult(string startingPathDraft, string fallback)
+  {
+    if (PathDraft == startingPathDraft)
+    {
+      PathDraft = RepoExplorerState.RepositoryExplorerResult?.RepositoryRoot ?? fallback;
+    }
   }
 
   private Task OpenTypedPathAsync() => OpenAsync(PathDraft);
 
   private async Task OnPathKeyDownAsync(KeyboardEventArgs keyboardEventArgs)
   {
-    if (keyboardEventArgs.Key == "Enter")
+    if (keyboardEventArgs.Key == "Enter" && !IsLoading)
     {
       await OpenTypedPathAsync();
     }
@@ -35,6 +53,11 @@
 
   private async Task ReloadAsync()
   {
+    if (IsLoading)
+    {
+      return;
+    }
+
     await RepoExplorerState.StartLoading();
     await RepoExplorerState.ReloadRepository();
   }
@@ -56,7 +79,7 @@
 <section class="repo-explorer" data-qa="repo-explorer" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
   @{
     RepositoryExplorerResult? repositoryExplorerResult = RepoExplorerState.RepositoryExplorerResult;
-    bool loading = repositoryExplorerResult is null || RepoExplorerState.Loading;
+    bool loading = IsLoading;
   }
   <header class="explorer-header">
     <h1 class="explorer-title">Repo explorer</h1>
@@ -101,7 +124,7 @@
           @foreach (FolderEntry folderEntry in folderListing.Folders)
           {
             <li class="folder" data-qa="repo-explorer-folder" data-folder="@folderEntry.Name" data-slnx="@(folderEntry.HasSolution ? "true" : "false")">
-              <button type="button" class="folder-name mono" title="Open the folder @folderEntry.Name in the browser"
+              <button type="button" class="folder-name mono" title="List the folders inside @folderEntry.Name"
                       @onclick="() => BrowseIntoAsync(folderEntry.FullPath)">@folderEntry.Name/</button>
               @if (folderEntry.HasSolution)
               {

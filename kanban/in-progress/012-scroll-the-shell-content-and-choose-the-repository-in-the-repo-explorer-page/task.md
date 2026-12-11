@@ -77,6 +77,8 @@ plugin runfiles are green. No version bump, no release.
 
 The Repo Explorer page did not scroll because FluentUI Blazor 5.1.0 adopts `css/default-fuib.css`, which sets `body { height: 100dvh; overflow: hidden }`. The shell grid had only `min-height: 100vh`, so it grew to the full page height (4796 px for this repository at 1886 by 1030). `.devtools-content` never overflowed, so its `overflow: auto` did nothing, and the body clipped everything below the window with no scroll bar. This was reproduced with Playwright against the standalone host: body `overflow: hidden`, height 1030 px, shell 4796 px, content `scrollHeight == clientHeight`. The shell now takes exactly the viewport (`height: 100dvh`, `minmax(0, 1fr)` rows and columns), and `.devtools-content` is the scroll container. The header and navigation stay in place, and every plugin page scrolls without its own rule, so the `overflow` rule on `.repo-explorer` is gone. `color-scheme` and `scrollbar-color` follow `body[data-theme]`, so the bar is drawn in the active theme. The Repo Explorer page now has a repository path box (Enter or **Open**) and a **Browse...** control. The control lists folders on the host machine, read by the server: folders only, hidden folders skipped, and a folder with a `.slnx` at its root is marked. You walk into a folder and pick it with **Open this folder**. The choice lives on the `RepositoryExplorer` singleton, in memory for the running host. A browser reload and **Reload** keep it, and nothing is written to disk. The configured path is the first repository shown. With no configured path the page shows the chooser above the message. A missing path, an unreadable folder, or a folder with no `.slnx` shows the existing message and the chooser stays usable. The page's interactions are TimeWarp.State actions (`RepoExplorerState`). The plugin now references `TimeWarp.State`, `TimeWarp.State.Blazor`, and `TimeWarp.Mediator`, the same pins as the shell, and opts into the host mediator with `[assembly: MediatorAssembly]`. The State inspector render test is unchanged and green. The inspector keeps its own `.detail` scroll panels inside the shell's content area. No version bump and no release.
 
+Review round 1 fix pass: overlapping loads now settle on the latest choice. `RepositoryExplorer.LatestAsync` awaits a started load and then follows the singleton's current load until the one it awaited is still current, and the Load, Open, and Reload handlers write `RepositoryExplorerResult` only through it, so a slower earlier Open can no longer paint the old repository over a later choice (M1). The page ignores Enter, Open, and Reload while a load runs, and a finished load writes the path box only when the box still holds the text it had when that load started, so text typed during a load is kept. The folder-name button in the browse list is now titled "List the folders inside {name}" (M2).
+
 ### How to validate
 
 Smoke:
@@ -87,6 +89,7 @@ Smoke:
 4. Type a path that does not exist and press Enter. Then open `tests/fixtures/repo-explorer/browse/without-solution`.
 5. Reload the browser tab.
 6. Start the host with an empty `RepoExplorer__RepositoryRoot` (`dotnet run --project source/timewarp-dev-tools-host`) and open `/repo-explorer`.
+7. With the host on any repository, type this repository's path and press Enter, then type `/tmp/typed-during-load` and press Enter before the map loads.
 
 Expect:
 
@@ -96,6 +99,7 @@ Expect:
 4. "does not exist" for the missing path, then "No .slnx file at the repository root" for `without-solution`. In both cases the path box, **Open**, and **Browse...** still work.
 5. The page shows the repository chosen last, not the configured one.
 6. The chooser (path box, **Open**, **Browse...**) shows above "No repository is configured...".
+7. (Review M1) The second Enter is ignored while "Loading the repository..." shows. This repository's map loads, and the path box keeps `/tmp/typed-during-load`.
 
 Gates (run one after another, in the foreground):
 
@@ -107,6 +111,11 @@ Gates (run one after another, in the foreground):
 - `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` (State inspector layout): 4/4 pass.
 - `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs` (edited): 6/6 pass.
 - Old-layout check: with the old shell CSS restored and the chooser kept, `ShellContent_Should_ScrollWithHeaderAndNavigationInPlace` fails. With the old tokens too, it fails on `color-scheme` ("normal", not "dark"). With the new tokens and the old grid, it fails on "The content area does not scroll: it grew to fit the page." (scrollHeight 5378, not greater than clientHeight 5378). With the new CSS it passes.
+- Review round 1 fix pass (M1, M2): `./bin/dev build`: green, 0 warnings, 0 errors.
+- Fix pass: `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` (edited, adds `OverlappingOpens_Should_SettleOnTheLaterChoice`): 6/6 pass.
+- Fix pass: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs` (covers RepoExplorerPage): 12/12 pass.
+- Fix pass: `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs` (covers the page in a browser): 6/6 pass.
+- Fix pass browser check (Playwright against `./bin/dev run`): Enter during a 5.9 s load of this repository was ignored, the map is this repository, and the path box kept `/tmp/typed-during-load`.
 - `./bin/dev deps check`: not run. This repository's dev CLI has no `deps` command (`./bin/dev --capabilities`).
 - `./bin/dev test` (full): not run, per the walk rules. CI runs it.
 
@@ -122,12 +131,20 @@ Evidence (see [evidence/readme.md](evidence/readme.md)):
 - [evidence/devtools-tokens.png](evidence/devtools-tokens.png)
 - [evidence/repo-explorer-page.png](evidence/repo-explorer-page.png)
 - [evidence/imports.png](evidence/imports.png)
+- [evidence/repo-explorer-typed-during-load.png](evidence/repo-explorer-typed-during-load.png)
 
 ## Session
 
 - Created: b65fc23f-b8b9-40a1-9c9e-f246f9e62cb6 (2026-12-11)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5b2b3be7-434c-4da0-a576-04b5e2b25052, max-turns 500, Done — 2026-12-11T07:23:46Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 76b848f7-a1df-4d2f-acd0-aadb844131c6, max-turns 500, Done — 2026-12-11T07:26:18Z
+- Review oracle: round 1 by general (grok, session 01a263fe-e6c4-7af3-b48e-6cb86bdc06c3), effort 3, roster general, max-turns 200, 2026-12-11. Open findings M1 and M2. Disposition waits on a fix pass.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a263fe-e6c4-7af3-b48e-6cb86bdc06c3, max-turns 200, artifacts general.md, merged.md — 2026-12-11T07:37:54Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+- Fix pass for round 1: M1 and M2 fixed (see `## Results`). Review round 2 follows.
 
 ## Notes
 

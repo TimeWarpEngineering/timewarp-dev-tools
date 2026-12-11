@@ -12,7 +12,8 @@
 #region Design
 // A recording loader stands in for MSBuildWorkspace: it answers every root with a message that names
 // the root, so each test sees which repository was loaded without a design-time build. The folders
-// are fixture folders and a temp path that does not exist.
+// are fixture folders and a temp path that does not exist. A gated loader holds a load open until the
+// test releases it, so two Opens overlap and the earlier one finishes last.
 #endregion
 
 #if !JARIBU_MULTI
@@ -100,6 +101,32 @@ namespace RepositoryExplorer_
       RepositoryExplorer.ExpandHome("/srv/code").ShouldBe("/srv/code");
     }
 
+    public static async Task OverlappingOpens_Should_SettleOnTheLaterChoice()
+    {
+      string sampleRepository = Fixture("sample-repository");
+      string withoutSolution = Fixture("browse", "without-solution");
+      GatedRepositoryLoader gatedRepositoryLoader = new();
+      RepositoryExplorer repositoryExplorer = new
+      (
+        Options.Create(new RepoExplorerOptions { RepositoryRoot = null }),
+        gatedRepositoryLoader,
+        NullLogger<RepositoryExplorer>.Instance
+      );
+
+      Task<RepositoryExplorerResult> earlier = repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(sampleRepository));
+      Task<RepositoryExplorerResult> later = repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(withoutSolution));
+      gatedRepositoryLoader.Release(withoutSolution);
+      RepositoryExplorerResult laterRepositoryExplorerResult = await later.WaitAsync(TimeSpan.FromSeconds(10));
+      earlier.IsCompleted.ShouldBeFalse();
+      gatedRepositoryLoader.Release(sampleRepository);
+      RepositoryExplorerResult earlierRepositoryExplorerResult = await earlier.WaitAsync(TimeSpan.FromSeconds(10));
+
+      laterRepositoryExplorerResult.RepositoryRoot.ShouldBe(withoutSolution);
+      earlierRepositoryExplorerResult.ShouldBeSameAs(laterRepositoryExplorerResult);
+      (await repositoryExplorer.GetAsync()).RepositoryRoot.ShouldBe(withoutSolution);
+      repositoryExplorer.RepositoryRoot.ShouldBe(withoutSolution);
+    }
+
     private static RepositoryExplorer Create(string? repositoryRoot, out RecordingRepositoryLoader recordingRepositoryLoader)
     {
       recordingRepositoryLoader = new RecordingRepositoryLoader();
@@ -153,6 +180,34 @@ namespace RepositoryExplorer_
       }
 
       return Task.FromResult(RepositoryLoad.FromMessage(MessageFor(repositoryRoot)));
+    }
+  }
+
+  internal sealed class GatedRepositoryLoader : IRepositoryLoader
+  {
+    private readonly Lock GatesLock = new();
+    private readonly Dictionary<string, TaskCompletionSource> Gates = new(StringComparer.Ordinal);
+
+    public void Release(string repositoryRoot) => Gate(repositoryRoot).TrySetResult();
+
+    public async Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
+    {
+      await Gate(repositoryRoot).Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+      return RepositoryLoad.FromMessage(RecordingRepositoryLoader.MessageFor(repositoryRoot));
+    }
+
+    private TaskCompletionSource Gate(string repositoryRoot)
+    {
+      lock (GatesLock)
+      {
+        if (!Gates.TryGetValue(repositoryRoot, out TaskCompletionSource? taskCompletionSource))
+        {
+          taskCompletionSource = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+          Gates[repositoryRoot] = taskCompletionSource;
+        }
+
+        return taskCompletionSource;
+      }
     }
   }
 }

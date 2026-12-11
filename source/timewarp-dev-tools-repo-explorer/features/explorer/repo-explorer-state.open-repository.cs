@@ -6,6 +6,7 @@
 // RepositoryExplorer keeps the choice in memory for the running host; nothing is written to a
 // settings file. A path that does not exist, cannot be read, or has no .slnx at its root comes
 // back as a result message, so the page keeps its chooser. Picking closes the browse control.
+// LatestAsync keeps an earlier, slower Open from writing its result over a later choice.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -30,7 +31,7 @@ partial class RepoExplorerState
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        RepoExplorerState.RepositoryExplorerResult = await repositoryExplorer.OpenAsync(action.RepositoryRoot);
+        RepoExplorerState.RepositoryExplorerResult = await repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(action.RepositoryRoot));
         RepoExplorerState.Loading = false;
         RepoExplorerState.FolderListing = null;
       }
