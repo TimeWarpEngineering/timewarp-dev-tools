@@ -2,21 +2,22 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1968
-- Effort: 3
+- Lines changed: 154
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Framework — task 003
 
 **Date:** 2026-12-11
 **Host task:** kanban/in-progress/003-repo-explorer-plugin-slice-1-c-solution-map-with-routes-linked-to-handlers/
-**Diff scope:** branch `task/003-repo-explorer-plugin-slice-1-c-solution-map-with` vs merge-base `583921c` (48e9fa9 move, 61f384b plugin, d024298 evidence, 226f8cc land). The branch is one commit behind `master` (`1e2df7e` land kanban 003). That commit is the host land, not part of this diff.
+**Diff scope (round 1):** branch `task/003-repo-explorer-plugin-slice-1-c-solution-map-with` vs merge-base `583921c` (48e9fa9 move, 61f384b plugin, d024298 evidence, 226f8cc land). The branch was one commit behind `master` (`1e2df7e` land kanban 003). That commit is the host land, not part of this diff.
+**Diff scope (round 2):** `226f8cc..HEAD` — `677aeec` (Platform only for the whole `Applications` id; drop `evidence/repo-explorer.png`) and `da1d772` (kitchen land). The budget header above is this round: 154 lines, effort 1, turn cap 80.
 **Plan / brief:** `TimeWarp.DevTools.RepoExplorer` (plugin id `repo-explorer`) loads the `.slnx` at one repository root through Roslyn's MSBuild workspace and renders projects, TWA0009 slices, types, and `[ApiRoute]` routes linked to `IRequestHandler<TRequest, TResponse>`.
-**Effort:** 3 (by-diff budget)
+**Effort:** round 1 was 3 (by-diff, 1968 lines, turn cap 200). Round 2 is 1 (general only).
 **Reviewer roster:** general
-**Session IDs:** reviewer grok 01a26336-6bd7-77d3-b036-0f31c605b158 (ganda task work review oracle, headless, max-turns 200)
+**Session IDs:** round 1 reviewer grok 01a26336-6bd7-77d3-b036-0f31c605b158 (ganda task work review oracle, headless, max-turns 200). Round 2 reviewer grok 01a26342-c832-76c0-a66f-06ea13c45427 (ganda task work review oracle, headless, max-turns 80).
 
 ## Ground rules
 

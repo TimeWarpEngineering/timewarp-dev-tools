@@ -78,6 +78,7 @@ Done means:
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7), session 01a26336-6bd7-77d3-b036-0f31c605b158, max-turns 200, artifacts review/round-1/general.md, review/round-1/merged.md — 2026-12-11T03:57:39Z
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26336-6bd7-77d3-b036-0f31c605b158, max-turns 200, artifacts general.md, merged.md — 2026-12-11T03:58:59Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8f906e81-e0a2-4601-a5a8-220732733ba6, max-turns 500, Done — 2026-12-11T04:00:50Z
+- Review oracle: review-2 by reviewer-grok (grok, vendor xai, model grok-4.7), session 01a26342-c832-76c0-a66f-06ea13c45427, max-turns 80, artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — 2026-12-11T04:04:08Z
 
 ## Results
 
@@ -131,10 +132,10 @@ gains no reference, and the standalone host stays on About. Tests load a fixture
 
 ### Review
 
-Round 1 (effort 3, roster general) is open. There is no disposition yet. The fix pass stays on this task id. The Goal restatement matches the original task. No misread.
+Round 1 (effort 3, roster general) raised two findings. The Goal restatement matches the original task. No misread.
 
 - Ledger: [review/round-1/merged.md](review/round-1/merged.md). Framework: [review/review-framework.md](review/review-framework.md).
-- Counts: bug 1 open, nit 1 open, 0 fixed, 0 wontfix.
+- Counts at the end of round 1: bug 1 open, nit 1 open, 0 fixed, 0 wontfix.
 - M1: `SliceRule.Assign` treats any namespace under `Applications` as Platform. TWA0009 is Platform only when the slice id is exactly `Applications`.
 - M2: `evidence/repo-explorer.png` was an older capture (2,465 ms, pre-region line numbers). The other two shots match the current page.
 
@@ -151,6 +152,14 @@ Fix pass (implement-fix-2) for round 1:
   `dotnet run --file tests/timewarp-dev-tools-tests/slice-rule.assign.cs` 7/7 passed;
   `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs` 11/11 passed
   (covers `SliceRule` through the fixture). `./bin/dev test` takes no file argument, so each ran alone.
+
+Round 2 (effort 1, roster general) re-checked that fix and the two evidence pages. Disposition is clean. No new findings.
+
+- Ledger: [review/round-2/merged.md](review/round-2/merged.md). Disposition: [review/disposition.md](review/disposition.md).
+- Final counts: bug 1 fixed, nit 1 fixed, 0 open, 0 wontfix.
+- M1 fixed: whole slice id compared to `Applications`.
+- M2 fixed: stale screenshot removed; the two remaining shots still match the fixture page.
+- Gates were not re-run. The fix-pass record above covers the delta.
 
 ### How to validate
 
@@ -179,7 +188,7 @@ Smoke:
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Filed by Amina on Steven's approval, 2026-11-22.
