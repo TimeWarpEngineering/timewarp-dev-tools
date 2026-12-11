@@ -15,7 +15,8 @@
 
 #region Design
 // Invalid manifest entries are skipped. The response body is how many were stored. A missing
-// SchemaVersion and 0 mean version 1. The publisher that lives in timewarp-state is not this plugin.
+// SchemaVersion, 0, and the Export package's IngestSchema.CurrentVersion are accepted; CurrentVersion + 1
+// is 400. The publisher that lives in timewarp-state is not this plugin.
 #endregion
 
 #if !JARIBU_MULTI
@@ -140,9 +141,16 @@ namespace ManifestIngestEndpoint_
       httpStatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    public static async Task CurrentSchemaVersion_Should_Accept()
+    {
+      HttpStatusCode httpStatusCode = await PostStatusAsync($$"""{"SchemaVersion":{{IngestSchema.CurrentVersion}},"Manifests":[]}""");
+
+      httpStatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     public static async Task RejectedSchemaVersion_Should_Answer400()
     {
-      int rejected = IngestSchemaAcceptance.CurrentVersion + 1;
+      int rejected = IngestSchema.CurrentVersion + 1;
       (WebApplication webApplication, HttpClient sourceHttpClient) = await ManifestHost.StartAsync();
       await using WebApplication startedWebApplication = webApplication;
       using HttpClient httpClient = sourceHttpClient;

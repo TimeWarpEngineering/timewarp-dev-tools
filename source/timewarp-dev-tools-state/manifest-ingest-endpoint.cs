@@ -11,7 +11,7 @@
 
 // Route that accepts manifests. CORS is required on this route only when the policy is enabled.
 // Maximum length in characters of one manifest document. Longer entries are skipped.
-// SchemaVersion is checked with the same rule as the span route. One store call per request, so
+// SchemaVersion is checked with IngestSchema.IsAccepted, as on the span route. One store call per request, so
 // the inspector raises Changed once rather than once per manifest.
 #endregion
 
@@ -60,7 +60,12 @@ public static class ManifestIngestEndpoint
       return Results.BadRequest();
     }
 
-    IReadOnlyList<string?>? manifests = manifestIngestDocument?.Manifests;
+    if (manifestIngestDocument is null || !IngestSchema.IsAccepted(manifestIngestDocument.SchemaVersion))
+    {
+      return Results.BadRequest();
+    }
+
+    IReadOnlyList<string?>? manifests = manifestIngestDocument.Manifests;
     if (manifests is null)
     {
       return Results.BadRequest();

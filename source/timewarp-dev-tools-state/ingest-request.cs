@@ -1,13 +1,13 @@
 #region Purpose
-// Reads one untrusted ingest body and applies the shared status codes and schema rule.
+// Reads one untrusted ingest body and applies the shared content-type and size status codes.
 #endregion
 
 #region Design
 // Both ingest routes use this so the limits cannot drift. A non-JSON content type is 415. A declared
 // Content-Length over the cap, a chunked body over the cap, and Kestrel's body-size rejection are
-// 413. Malformed JSON, a non-object, and a SchemaVersion outside the accepted set are 400.
-// The returned bytes are deserialized with the Export package's JsonSerializerContext, which ignores
-// fields it does not declare.
+// 413. The returned bytes are deserialized by the caller with the Export package's
+// JsonSerializerContext, which ignores fields it does not declare; malformed JSON, a non-object, and
+// a SchemaVersion that IngestSchema.IsAccepted refuses are 400 there.
 #endregion
 
 namespace TimeWarp.DevTools.State;
@@ -61,21 +61,7 @@ internal static class IngestRequest
         memoryStream.Write(buffer.AsSpan(0, read));
       }
 
-      byte[] json = memoryStream.ToArray();
-      try
-      {
-        using JsonDocument jsonDocument = JsonDocument.Parse(json);
-        if (!IngestSchemaAcceptance.TryAccept(jsonDocument.RootElement))
-        {
-          return (Results.BadRequest(), null);
-        }
-      }
-      catch (JsonException)
-      {
-        return (Results.BadRequest(), null);
-      }
-
-      return (null, json);
+      return (null, memoryStream.ToArray());
     }
     catch (BadHttpRequestException badHttpRequestException) when (badHttpRequestException.StatusCode == StatusCodes.Status413PayloadTooLarge)
     {
