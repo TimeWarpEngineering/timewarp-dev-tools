@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Title>TimeWarp.DevTools.RepoExplorer</Title>
+    <Description>Repo explorer plugin for TimeWarp DevTools: a map of a local repository's projects, slices, types and endpoint routes, each route linked to its Mediator handler. Dev-only.</Description>
+    <PackageId>TimeWarp.DevTools.RepoExplorer</PackageId>
+    <AssemblyName>TimeWarp.DevTools.RepoExplorer</AssemblyName>
+    <RootNamespace>TimeWarp.DevTools.RepoExplorer</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageTags>TimeWarp; DevTools; Blazor; Roslyn</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\timewarp-dev-tools-abstractions\timewarp-dev-tools-abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <!-- PrivateAssets none: the package's contentFiles carry the out-of-process BuildHost, and a host
+         that references this plugin needs that folder in its own output. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" PrivateAssets="none" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="readme.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

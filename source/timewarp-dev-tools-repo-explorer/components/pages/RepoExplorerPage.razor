@@ -1,0 +1,131 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components.Pages
+
+@code {
+  [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
+
+  [Inject] private RepositoryExplorer RepositoryExplorer { get; set; } = null!;
+
+  private RepositoryExplorerResult? Result;
+
+  private bool Loading;
+
+  protected override async Task OnInitializedAsync()
+  {
+    Loading = true;
+    Result = await RepositoryExplorer.GetAsync();
+    Loading = false;
+  }
+
+  private async Task ReloadAsync()
+  {
+    Loading = true;
+    Result = await RepositoryExplorer.ReloadAsync();
+    Loading = false;
+  }
+
+  private string HandlerHref(TypeMap handlerTypeMap) =>
+    (CascadedDevToolsPluginContext?.Link(CascadedDevToolsPluginContext.SubPath) ?? "/" + RepoExplorerPlugin.PluginId) + "#" + handlerTypeMap.Anchor;
+
+  private static string Milliseconds(TimeSpan timeSpan) =>
+    timeSpan.TotalMilliseconds.ToString("N0", CultureInfo.InvariantCulture) + " ms";
+}
+
+<section class="repo-explorer" data-qa="repo-explorer">
+  <header class="explorer-header">
+    <h1 class="explorer-title">Repo explorer</h1>
+    <span class="explorer-root" data-qa="repo-explorer-root">@Result?.RepositoryRoot</span>
+    <button type="button" class="reload" data-qa="repo-explorer-reload" disabled="@Loading" @onclick="ReloadAsync">Reload</button>
+  </header>
+
+  @if (Result is null || Loading)
+  {
+    <p class="message" role="status" data-qa="repo-explorer-loading">Loading the repository...</p>
+  }
+  else if (Result.RepositoryMap is not RepositoryMap repositoryMap)
+  {
+    <p class="message" role="status" data-qa="repo-explorer-message">@Result.Message</p>
+  }
+  else
+  {
+    <p class="summary" data-qa="repo-explorer-summary">
+      <span data-qa="repo-explorer-source">@repositoryMap.Source</span>:
+      @repositoryMap.Projects.Length projects, @repositoryMap.TypeCount types, @repositoryMap.Routes.Count() routes,
+      loaded in <span data-qa="repo-explorer-load-time">@Milliseconds(repositoryMap.LoadTime)</span>.
+    </p>
+
+    @if (repositoryMap.Diagnostics.Length > 0)
+    {
+      <details class="diagnostics" data-qa="repo-explorer-diagnostics">
+        <summary>@repositoryMap.Diagnostics.Length workspace diagnostics</summary>
+        <ul>
+          @foreach (string diagnostic in repositoryMap.Diagnostics)
+          {
+            <li>@diagnostic</li>
+          }
+        </ul>
+      </details>
+    }
+
+    <h2 class="section-title">Routes</h2>
+    @if (!repositoryMap.Routes.Any())
+    {
+      <p class="message" data-qa="repo-explorer-no-routes">No [ApiRoute] routes found.</p>
+    }
+    else
+    {
+      <table class="routes" data-qa="repo-explorer-routes">
+        <thead>
+          <tr><th>Verb</th><th>Route</th><th>Request</th><th>Handler</th></tr>
+        </thead>
+        <tbody>
+          @foreach (RouteMap routeMap in repositoryMap.Routes.OrderBy(route => route.Template, StringComparer.Ordinal).ThenBy(route => route.Verb, StringComparer.Ordinal))
+          {
+            <tr data-qa="repo-explorer-route" data-route="@routeMap.Verb @routeMap.Template">
+              <td class="verb">@routeMap.Verb</td>
+              <td class="mono">@routeMap.Template</td>
+              <td class="mono" title="@routeMap.RequestTypeMap.FullName">@routeMap.RequestTypeMap.Name</td>
+              <td class="mono">
+                @if (routeMap.HandlerTypeMap is TypeMap handlerTypeMap)
+                {
+                  <a href="@HandlerHref(handlerTypeMap)" title="@handlerTypeMap.Location" data-qa="repo-explorer-handler-link">@handlerTypeMap.FullName</a>
+                }
+                else
+                {
+                  <span class="missing" data-qa="repo-explorer-no-handler">No handler</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <h2 class="section-title">Projects</h2>
+    @foreach (ProjectMap projectMap in repositoryMap.Projects)
+    {
+      <details class="project" open data-qa="repo-explorer-project" data-project="@projectMap.Name">
+        <summary>
+          <span class="project-name">@projectMap.Name</span>
+          <span class="muted mono">@projectMap.RelativePath</span>
+          <span class="muted">@projectMap.TypeCount types, slice root @projectMap.SliceRoot</span>
+        </summary>
+        @foreach (SliceMap sliceMap in projectMap.Slices)
+        {
+          <div class="slice" data-qa="repo-explorer-slice" data-slice="@sliceMap.Label" data-tier="@sliceMap.SliceTier">
+            <h3 class="slice-title">@sliceMap.Label <span class="tier">@sliceMap.SliceTier</span></h3>
+            <ul class="types">
+              @foreach (TypeMap typeMap in sliceMap.Types)
+              {
+                <li id="@typeMap.Anchor" class="type" data-qa="repo-explorer-type" data-type="@typeMap.FullName">
+                  <span class="kind">@typeMap.Kind</span>
+                  <span class="mono">@typeMap.Name</span>
+                  <span class="muted mono">@typeMap.Location</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </details>
+    }
+  }
+</section>

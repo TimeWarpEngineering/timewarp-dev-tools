@@ -1,0 +1,117 @@
+.repo-explorer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-m, 0.75rem);
+  padding: var(--devtools-space-l, 1rem);
+  color: var(--devtools-ink, inherit);
+  overflow: auto;
+}
+
+.explorer-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--devtools-space-m, 0.75rem);
+}
+
+.explorer-title {
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--devtools-font-size-title, 1.25rem);
+}
+
+.explorer-root,
+.mono {
+  font-family: var(--devtools-font-mono, monospace);
+}
+
+.explorer-root,
+.muted {
+  color: var(--devtools-ink-muted, gray);
+}
+
+.explorer-root {
+  overflow-wrap: anywhere;
+}
+
+.reload {
+  margin-left: auto;
+}
+
+.message,
+.summary {
+  margin: 0;
+}
+
+.section-title {
+  margin: var(--devtools-space-s, 0.5rem) 0 0;
+  font-size: 1rem;
+}
+
+.routes {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.routes th,
+.routes td {
+  text-align: left;
+  padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
+  border-bottom: 1px solid var(--devtools-border, #ccc);
+}
+
+.verb {
+  font-weight: 600;
+}
+
+.missing {
+  color: var(--devtools-danger-border, firebrick);
+}
+
+.project {
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
+  background: var(--devtools-surface, transparent);
+}
+
+.project > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--devtools-space-m, 0.75rem);
+  cursor: pointer;
+}
+
+.project-name {
+  font-weight: 600;
+}
+
+.slice-title {
+  margin: var(--devtools-space-s, 0.5rem) 0 var(--devtools-space-xs, 0.25rem);
+  font-size: 0.95rem;
+}
+
+.tier {
+  font-weight: 400;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.types {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--devtools-space-m, 0.75rem);
+}
+
+.type {
+  display: flex;
+  gap: var(--devtools-space-s, 0.5rem);
+  padding: 1px 0;
+}
+
+.type:target {
+  background: var(--devtools-selected, #ffeeaa);
+}
+
+.kind {
+  min-width: 6rem;
+  color: var(--devtools-ink-muted, gray);
+}

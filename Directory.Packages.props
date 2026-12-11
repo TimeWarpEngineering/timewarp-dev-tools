@@ -17,6 +17,12 @@
     <PackageVersion Include="Microsoft.FluentUI.AspNetCore.Components.Icons" Version="5.1.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Repo explorer">
+    <!-- Roslyn's MSBuild workspace opens the repository's .slnx. Roslynk ships only as a tool, not a library. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.12.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Aspire">
     <PackageVersion Include="Aspire.Hosting" Version="17.0.1" />
     <!-- Aspire 17 moved AddProject(name, path) to AddDotnetProject in this package. -->
