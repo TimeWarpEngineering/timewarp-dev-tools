@@ -21,7 +21,8 @@
 // check that registration. SetupOnce restores the fixture (no package, so no network) and fetches
 // the prerendered page once: a workspace load takes seconds and every assertion reads the same map.
 // Prerender awaits the load, so the HTML is the map. An error boundary would show data-qa=plugin-error, so the message tests
-// assert that marker is absent.
+// assert that marker is absent. Every page, the map and each message, renders the repository chooser;
+// the browser flows (typing a path, browsing folders) are in standalone-host.browser.cs.
 #endregion
 
 #if !JARIBU_MULTI
@@ -83,6 +84,17 @@ namespace RepoExplorerPlugin_
       FixtureHtml.ShouldContain("aria-current=\"page\" data-plugin-id=\"repo-explorer\"");
       FixtureHtml.ShouldNotContain("data-qa=\"repo-explorer-message\"");
       FixtureHtml.ShouldNotContain("data-qa=\"plugin-error\"");
+      await Task.CompletedTask;
+    }
+
+    public static async Task FixturePage_Should_ShowTheChooserWithTheConfiguredPath()
+    {
+      FixtureHtml.ShouldContain("data-qa=\"repo-explorer-chooser\"");
+      FixtureHtml.ShouldContain("data-qa=\"repo-explorer-browse\"");
+      FixtureHtml.ShouldContain("data-qa=\"repo-explorer-open\"");
+      string input = RepoExplorerHost.Element(FixtureHtml, "data-qa=\"repo-explorer-path\"");
+      input.ShouldContain($"value=\"{RepoExplorerHost.FixtureRoot()}\"");
+      FixtureHtml.ShouldNotContain("data-qa=\"repo-explorer-browser\"");
       await Task.CompletedTask;
     }
 
@@ -165,6 +177,7 @@ namespace RepoExplorerPlugin_
 
       html.ShouldContain("data-qa=\"repo-explorer-message\"");
       html.ShouldContain("does not exist");
+      html.ShouldContain("data-qa=\"repo-explorer-chooser\"");
       html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
 
@@ -174,6 +187,7 @@ namespace RepoExplorerPlugin_
 
       html.ShouldContain("data-qa=\"repo-explorer-message\"");
       html.ShouldContain("No .slnx file at the repository root");
+      html.ShouldContain("data-qa=\"repo-explorer-chooser\"");
       html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
 
@@ -221,6 +235,15 @@ namespace RepoExplorerPlugin_
       start.ShouldBeGreaterThanOrEqualTo(0, $"No project {projectName} in the page.");
       int end = html.IndexOf("</details>", start, StringComparison.Ordinal);
       return html[start..end];
+    }
+
+    public static string Element(string html, string marker)
+    {
+      int markerIndex = html.IndexOf(marker, StringComparison.Ordinal);
+      markerIndex.ShouldBeGreaterThanOrEqualTo(0, $"No element with {marker} in the page.");
+      int start = html.LastIndexOf('<', markerIndex);
+      int end = html.IndexOf('>', markerIndex);
+      return html[start..(end + 1)];
     }
 
     public static string RouteRow(string html, string route)

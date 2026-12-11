@@ -7,6 +7,7 @@
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
+#:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -17,6 +18,10 @@
 // The policy is read when the host starts. Tests clear TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS so the
 // machine cannot widen it, and set TimeWarp:State:DevTools:CorsOrigins. Allow headers belong on
 // POST /ingest/spans and POST /ingest/manifest only. A post with no Origin still succeeds.
+// The collection project references every plugin. Its mediator registers every MediatorAssembly
+// handler, and Development validates that graph when the host builds. Load, Open, and Reload take
+// RepositoryExplorer, so this host calls AddRepoExplorer. State stays the first plugin, so "/" is
+// the inspector.
 #endregion
 
 #if !JARIBU_MULTI
@@ -34,6 +39,7 @@ namespace DevToolsIngestCors_
   using Microsoft.Extensions.Configuration;
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.Hosting;
+  using TimeWarp.DevTools.RepoExplorer;
   using TimeWarp.DevTools.Shell;
   using TimeWarp.DevTools.State;
   using TimeWarp.Mediator.Generated;
@@ -204,7 +210,7 @@ namespace DevToolsIngestCors_
         });
       }
 
-      webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddState());
+      webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddState().AddRepoExplorer());
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       WebApplication webApplication = webApplicationBuilder.Build();

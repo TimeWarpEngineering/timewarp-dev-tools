@@ -1,11 +1,15 @@
+/* FluentUI's default-fuib.css sets body { height: 100dvh; overflow: hidden }, so the page itself
+   never scrolls. The shell takes exactly the viewport and the content area is the scroll container:
+   the header and the navigation stay in place and every plugin page scrolls without its own rule. */
 .devtools-shell {
   display: grid;
-  grid-template-columns: var(--devtools-nav-width) 1fr;
-  grid-template-rows: var(--devtools-header-height) 1fr;
+  grid-template-columns: var(--devtools-nav-width) minmax(0, 1fr);
+  grid-template-rows: var(--devtools-header-height) minmax(0, 1fr);
   grid-template-areas:
     "header header"
     "nav content";
-  min-height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--devtools-surface);
   color: var(--devtools-ink);
 }
@@ -29,6 +33,8 @@
 
 .devtools-content {
   grid-area: content;
+  min-height: 0;
   padding: var(--devtools-space-l);
   overflow: auto;
+  scrollbar-color: var(--devtools-scrollbar-thumb) var(--devtools-scrollbar-track);
 }
