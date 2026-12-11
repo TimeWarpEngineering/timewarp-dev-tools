@@ -140,6 +140,7 @@ Evidence (see [evidence/readme.md](evidence/readme.md)):
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 76b848f7-a1df-4d2f-acd0-aadb844131c6, max-turns 500, Done — 2026-12-11T07:26:18Z
 - Review oracle: round 1 by general (grok, session 01a263fe-e6c4-7af3-b48e-6cb86bdc06c3), effort 3, roster general, max-turns 200, 2026-12-11. Open findings M1 and M2. Disposition waits on a fix pass.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a263fe-e6c4-7af3-b48e-6cb86bdc06c3, max-turns 200, artifacts general.md, merged.md — 2026-12-11T07:37:54Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 924e6dc4-bedd-44e5-82be-f8ae2e7975da, max-turns 500, Done — 2026-12-11T07:42:00Z
 
 ## Review
 
