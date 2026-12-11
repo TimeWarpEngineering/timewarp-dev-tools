@@ -79,6 +79,8 @@ The Repo Explorer page did not scroll because FluentUI Blazor 5.1.0 adopts `css/
 
 Review round 1 fix pass: overlapping loads now settle on the latest choice. `RepositoryExplorer.LatestAsync` awaits a started load and then follows the singleton's current load until the one it awaited is still current, and the Load, Open, and Reload handlers write `RepositoryExplorerResult` only through it, so a slower earlier Open can no longer paint the old repository over a later choice (M1). The page ignores Enter, Open, and Reload while a load runs, and a finished load writes the path box only when the box still holds the text it had when that load started, so text typed during a load is kept. The folder-name button in the browse list is now titled "List the folders inside {name}" (M2).
 
+Review round 2 (general, effort 2, session `01a2640d-42b7-74c0-9d30-3b1b1f7e4ef3`): M1 and M2 are fixed, and the round raised no new findings. Disposition is clean. Final counts: bug 0 open, 1 fixed, 0 wontfix; suggestion 0; nit 0 open, 1 fixed, 0 wontfix. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Build, test, and audit were not re-run; the fix-pass record above covers the delta.
+
 ### How to validate
 
 Smoke:
@@ -141,12 +143,13 @@ Evidence (see [evidence/readme.md](evidence/readme.md)):
 - Review oracle: round 1 by general (grok, session 01a263fe-e6c4-7af3-b48e-6cb86bdc06c3), effort 3, roster general, max-turns 200, 2026-12-11. Open findings M1 and M2. Disposition waits on a fix pass.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a263fe-e6c4-7af3-b48e-6cb86bdc06c3, max-turns 200, artifacts general.md, merged.md — 2026-12-11T07:37:54Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 924e6dc4-bedd-44e5-82be-f8ae2e7975da, max-turns 500, Done — 2026-12-11T07:42:00Z
+- Review oracle: round 2 by general (grok, session 01a2640d-42b7-74c0-9d30-3b1b1f7e4ef3), effort 2, roster general, max-turns 120, 2026-12-11. M1 and M2 fixed. No new findings. Disposition clean.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Fix pass for round 1: M1 and M2 fixed (see `## Results`). Review round 2 follows.
-
+- Round 2: Done
 ## Notes
 
 - Origin: Steven 2026-12-11, with a screenshot: "no scroll bar showing up so can't see below. And if only takes a folder input why not let me choose one?"
