@@ -144,6 +144,7 @@ Evidence (see [evidence/readme.md](evidence/readme.md)):
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a263fe-e6c4-7af3-b48e-6cb86bdc06c3, max-turns 200, artifacts general.md, merged.md — 2026-12-11T07:37:54Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 924e6dc4-bedd-44e5-82be-f8ae2e7975da, max-turns 500, Done — 2026-12-11T07:42:00Z
 - Review oracle: round 2 by general (grok, session 01a2640d-42b7-74c0-9d30-3b1b1f7e4ef3), effort 2, roster general, max-turns 120, 2026-12-11. M1 and M2 fixed. No new findings. Disposition clean.
+- Installed ganda changed during this walk: was 12288 bytes c4209af9cb4654e09c2226424bb33bad3b59a25fb513052d10a40daef3c63990; now 12288 bytes d182007203eb13c48d807702edf766048ffefde4d4ca63d12876e7c2ea8affa9
 
 ## Review
 
