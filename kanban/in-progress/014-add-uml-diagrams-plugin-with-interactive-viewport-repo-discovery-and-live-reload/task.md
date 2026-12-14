@@ -113,6 +113,8 @@ Review round 1 fixes: a live edit that removes a reader's marker (an unclosed ed
 
 Follow-up (not changed here): the Repo Explorer handlers (`repo-explorer-state.load-repository.cs`, `open-repository`, `reload-repository`, `browse-folder`) assign to `RepoExplorerState.X = await ...`. That reads the receiver before the await too, which is the same latent race.
 
+CI run 49186359034 failed the seven `Prerender_Given_` tests in `diagrams-plugin.render.cs` before any assertion. The collection test project references every plugin, so its generated mediator registers the State handlers. That host adds only Diagrams and validates services in Development, and the handlers could not be constructed without `InspectorLog`. The host registers `InspectorLog` and does not add the State plugin, so the plugin list stays diagrams then about.
+
 ### Gates
 
 - `./bin/dev build`: pass (0 warnings, 0 errors)
@@ -138,6 +140,12 @@ Host audit fix pass (region-annotations):
 - `source/timewarp-dev-tools-diagrams/wwwroot/diagrams-viewport.js`: the header comment now uses `// #region Purpose` and `// #region Design` blocks. Comment-only change.
 - `./bin/dev build`: pass (0 errors)
 - No test file covers a JS comment, so no test file was run.
+
+CI fix (run 49186359034, the seven `Prerender_Given_` failures):
+
+- `./bin/dev build`: pass (0 warnings, 0 errors)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs`: pass 12/12
+- `dotnet tests/timewarp-dev-tools-tests/bin/Release/net11.0/timewarp-dev-tools-tests.dll --filter-class DiagramsPlugin_`: pass 12/12 (Release collection assembly, the host CI runs)
 
 ### Evidence
 

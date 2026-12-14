@@ -9,6 +9,7 @@
 #:package TimeWarp.Amuru
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj
+#:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -20,8 +21,11 @@
 #region Design
 // Prerender_Given_ starts a TestServer host in Development with only AddDiagrams, so the host's
 // service validation covers every handler the generated mediator registers, the Repo Explorer's
-// included (the plugin references that assembly; task 012's lesson). SetupOnce restores the fixture
-// (no package, so no network) because MSBuildWorkspace reads the restore output.
+// included (the plugin references that assembly; task 012's lesson). The State assembly is
+// referenced too: the collection project references every plugin, and a standalone run of this
+// file follows that graph. Those handlers take InspectorLog. This host does not add the State
+// plugin (the plugin list stays diagrams, about), so it registers that log itself. SetupOnce
+// restores the fixture (no package, so no network) because MSBuildWorkspace reads the restore output.
 // Page_Given_ renders DiagramsPage with bUnit: the services AddTimeWarpDevTools registers, copied
 // into bUnit without the server Razor component services, plus the generated mediator, an
 // interactive renderer and loose JS interop (the viewport script does not run here; the browser
@@ -53,6 +57,7 @@ namespace DiagramsPlugin_
   using TimeWarp.DevTools.Diagrams.Components.Pages;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.Shell;
+  using TimeWarp.DevTools.State;
   using TimeWarp.Mediator.Generated;
   using TimeWarp.State;
 
@@ -283,6 +288,7 @@ namespace DiagramsPlugin_
       webApplicationBuilder.WebHost.UseTestServer();
       webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams(repositoryRoot));
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
+      webApplicationBuilder.Services.AddSingleton<InspectorLog>();
 
       WebApplication webApplication = webApplicationBuilder.Build();
       webApplication.MapTimeWarpDevTools();
