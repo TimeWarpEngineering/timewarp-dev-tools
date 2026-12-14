@@ -5,7 +5,8 @@
 #region Design
 // Immutable. DiagramWorkspace swaps in a new catalog after each load or live reload, and Version
 // grows by one each time, so the page can tell a newer catalog from the one it shows.
-// HasRamaniModels drives the empty state: the observed package diagram is always there for a .slnx.
+// HasModelDiagrams drives the empty state: it is true when any entry was read from a C# file, not
+// from the solution. Groups orders the kinds by DiagramKind.Order, then Slug.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Catalog;
@@ -24,13 +25,14 @@ public sealed record DiagramCatalog
 
   public string? LiveReloadMessage { get; init; }
 
-  public bool HasRamaniModels => Entries.Any(diagramEntry => DiagramKinds.IsRamani(diagramEntry.DiagramKind));
+  public bool HasModelDiagrams => Entries.Any(diagramEntry => !diagramEntry.IsSolutionDiagram);
 
   public DiagramEntry? Find(string? id) =>
     id is null ? null : Entries.FirstOrDefault(diagramEntry => string.Equals(diagramEntry.Id, id, StringComparison.Ordinal));
 
   public IEnumerable<IGrouping<DiagramKind, DiagramEntry>> Groups() =>
-    Entries.OrderBy(diagramEntry => diagramEntry.DiagramKind)
+    Entries.OrderBy(diagramEntry => diagramEntry.DiagramKind.Order)
+      .ThenBy(diagramEntry => diagramEntry.DiagramKind.Slug, StringComparer.Ordinal)
       .ThenBy(diagramEntry => diagramEntry.Name, StringComparer.Ordinal)
       .GroupBy(diagramEntry => diagramEntry.DiagramKind);
 }

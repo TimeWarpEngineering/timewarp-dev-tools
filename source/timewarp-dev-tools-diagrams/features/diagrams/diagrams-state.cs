@@ -8,8 +8,8 @@
 // Per circuit. Which repository the host draws is DiagramWorkspace's (a singleton), so every circuit
 // and a browser reload see the same choice; this state holds what this page shows of it.
 // SelectedId survives a live reload because entry ids are stable. Adopt picks a selection when the
-// current one is gone: the first Ramani model outside test code, else the first Ramani model, else
-// the observed package diagram.
+// current one is gone: the first model outside test code, else the first model, else the first
+// solution diagram (DiagramEntry.IsSolutionDiagram).
 // FolderListing is null while the browse control is closed.
 // Filter, HideTestModels and CollapsedKinds only change what the sidebar lists (DiagramListView);
 // they never change the selection. HideTestModels starts on so test models do not flood a large
@@ -62,9 +62,9 @@ public sealed partial class DiagramsState : State<DiagramsState>
       return;
     }
 
-    DiagramEntry[] ramaniDiagramEntries = [.. diagramCatalog.Groups().SelectMany(group => group).Where(diagramEntry => DiagramKinds.IsRamani(diagramEntry.DiagramKind))];
-    SelectedId = (ramaniDiagramEntries.FirstOrDefault(diagramEntry => !diagramEntry.IsTestModel)
-      ?? ramaniDiagramEntries.FirstOrDefault()
-      ?? diagramCatalog.Entries.FirstOrDefault())?.Id;
+    DiagramEntry[] modelDiagramEntries = [.. diagramCatalog.Groups().SelectMany(group => group).Where(diagramEntry => !diagramEntry.IsSolutionDiagram)];
+    SelectedId = (modelDiagramEntries.FirstOrDefault(diagramEntry => !diagramEntry.IsTestModel)
+      ?? modelDiagramEntries.FirstOrDefault()
+      ?? diagramCatalog.Groups().SelectMany(group => group).FirstOrDefault())?.Id;
   }
 }

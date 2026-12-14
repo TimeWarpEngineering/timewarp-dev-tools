@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>TimeWarp.DevTools.Diagrams.TestProviders</RootNamespace>
+    <AssemblyName>TimeWarp.DevTools.Diagrams.TestProviders</AssemblyName>
+    <Description>Fake diagram providers for the Diagrams tests. Test doubles, not a package.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The tests-wide global usings name test packages this library does not reference. -->
+    <Using Remove="Shouldly" />
+    <Using Remove="TimeWarp.Jaribu" />
+    <Using Remove="TimeWarp.Jaribu.TestRunner" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\source\timewarp-dev-tools-diagrams\timewarp-dev-tools-diagrams.csproj" />
+  </ItemGroup>
+</Project>

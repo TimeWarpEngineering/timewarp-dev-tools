@@ -1,10 +1,11 @@
 #region Purpose
-// What a reader returns for one model chain: its name, line, drawing, and diagnostics.
+// What a reader returns for one model: its kind, name, line, drawing, and diagnostics.
 #endregion
 
 #region Design
 // A reading with an error diagnostic has no Svg: the catalog then keeps the last good drawing.
-// Elements maps names drawn in the SVG (states, classes) to their click-to-copy reference.
+// Elements maps names drawn in the SVG (states, classes, projects) to their click-to-copy reference;
+// DiagramReferences.Format builds one. The viewport matches an SVG element's data-id against it.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Reading;

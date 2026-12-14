@@ -43,5 +43,6 @@
     <ProjectReference Include="..\..\source\timewarp-dev-tools-hosting\timewarp-dev-tools-hosting.csproj" />
     <ProjectReference Include="..\..\source\timewarp-dev-tools-repo-explorer\timewarp-dev-tools-repo-explorer.csproj" />
     <ProjectReference Include="..\..\source\timewarp-dev-tools-diagrams\timewarp-dev-tools-diagrams.csproj" />
+    <ProjectReference Include="..\timewarp-dev-tools-diagrams-test-providers\timewarp-dev-tools-diagrams-test-providers.csproj" />
   </ItemGroup>
 </Project>
