@@ -1,0 +1,312 @@
+@namespace TimeWarp.DevTools.Diagrams.Components.Pages
+@inherits TimeWarpStateComponent
+@inject DiagramWorkspace DiagramWorkspace
+@inject IJSRuntime JSRuntime
+
+@code {
+  // Purpose: the Diagrams page: a repository chooser, the diagrams grouped by kind, the selected
+  // diagram in a pan/zoom viewport, and its read-only source; redrawn live as files change on disk.
+  // Design: every interaction is a DiagramsState action. Live reload: DiagramWorkspace raises
+  // CatalogChanged on its timer thread; once interactive, the page marshals it with InvokeAsync and
+  // dispatches RefreshCatalog, so the update reaches this circuit as a state change. The page never
+  // edits a file: it is a one-way viewer (no editor, no chat box, no layout editing).
+  // A selected diagram with errors shows a banner of its diagnostics above the viewport; when an
+  // earlier drawing exists the viewport keeps it, dimmed (DiagramEntry.IsStale).
+  [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
+
+  // Text in the path box: component-local draft, written from a finished load only when the box
+  // still holds the text it had when that load started.
+  private string PathDraft = "";
+  private ElementReference PageElementReference;
+  private bool Subscribed;
+
+  private DiagramsState DiagramsState => GetState<DiagramsState>();
+
+  private bool IsLoading => DiagramsState.DiagramCatalogResult is null || DiagramsState.Loading;
+
+  protected override async Task OnInitializedAsync()
+  {
+    await base.OnInitializedAsync();
+    string startingPathDraft = PathDraft;
+    await DiagramsState.LoadRepository();
+    SetPathDraftFromResult(startingPathDraft, PathDraft);
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (!firstRender || !RendererInfo.IsInteractive)
+    {
+      return;
+    }
+
+    DiagramWorkspace.CatalogChanged += OnCatalogChanged;
+    Subscribed = true;
+    await DiagramsState.RefreshCatalog();
+    try
+    {
+      await using IJSObjectReference moduleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", DiagramViewport.ModulePath);
+      await moduleJSObjectReference.InvokeVoidAsync("attachCopy", PageElementReference);
+    }
+    catch (JSDisconnectedException)
+    {
+    }
+  }
+
+  public override void Dispose()
+  {
+    if (Subscribed)
+    {
+      DiagramWorkspace.CatalogChanged -= OnCatalogChanged;
+      Subscribed = false;
+    }
+
+    base.Dispose();
+    GC.SuppressFinalize(this);
+  }
+
+  private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult) =>
+    _ = InvokeAsync(() => DiagramsState.RefreshCatalog());
+
+  private async Task OpenAsync(string repositoryRoot)
+  {
+    if (IsLoading)
+    {
+      return;
+    }
+
+    string startingPathDraft = PathDraft;
+    await DiagramsState.StartLoading();
+    await DiagramsState.OpenRepository(repositoryRoot);
+    SetPathDraftFromResult(startingPathDraft, repositoryRoot);
+  }
+
+  private void SetPathDraftFromResult(string startingPathDraft, string fallback)
+  {
+    if (PathDraft == startingPathDraft)
+    {
+      PathDraft = DiagramsState.DiagramCatalogResult?.RepositoryRoot ?? fallback;
+    }
+  }
+
+  private Task OpenTypedPathAsync() => OpenAsync(PathDraft);
+
+  private async Task OnPathKeyDownAsync(KeyboardEventArgs keyboardEventArgs)
+  {
+    if (keyboardEventArgs.Key == "Enter" && !IsLoading)
+    {
+      await OpenTypedPathAsync();
+    }
+  }
+
+  private async Task ReloadAsync()
+  {
+    if (IsLoading)
+    {
+      return;
+    }
+
+    await DiagramsState.StartLoading();
+    await DiagramsState.ReloadRepository();
+  }
+
+  private Task BrowseAsync() =>
+    DiagramsState.BrowseFolder(string.IsNullOrWhiteSpace(PathDraft) ? DiagramsState.DiagramCatalogResult?.RepositoryRoot ?? "" : PathDraft);
+
+  private Task BrowseIntoAsync(string folderPath) => DiagramsState.BrowseFolder(folderPath);
+
+  private Task CloseBrowserAsync() => DiagramsState.CloseFolderBrowser();
+
+  private Task SelectAsync(string diagramId) => DiagramsState.SelectDiagram(diagramId);
+
+  private Task ToggleSourceAsync() => DiagramsState.ToggleSource();
+
+  private static string Milliseconds(TimeSpan timeSpan) =>
+    timeSpan.TotalMilliseconds.ToString("N0", CultureInfo.InvariantCulture) + " ms";
+
+  private static string DownloadName(DiagramEntry diagramEntry) => $"{DiagramKinds.Slug(diagramEntry.DiagramKind)}-{diagramEntry.Name}";
+}
+
+<section class="diagrams" data-qa="diagrams" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")" @ref="PageElementReference">
+  @{
+    DiagramCatalogResult? diagramCatalogResult = DiagramsState.DiagramCatalogResult;
+    bool loading = IsLoading;
+  }
+  <header class="diagrams-header">
+    <h1 class="diagrams-title">Diagrams</h1>
+    <span class="diagrams-root mono" data-qa="diagrams-root">@diagramCatalogResult?.RepositoryRoot</span>
+    @if (diagramCatalogResult?.DiagramCatalog is { LiveReloadMessage: null })
+    {
+      <span class="live" data-qa="diagrams-live" title="Changes to .cs files redraw the diagrams">Live</span>
+    }
+    <button type="button" class="reload" data-qa="diagrams-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
+  </header>
+
+  <div class="chooser" data-qa="diagrams-chooser">
+    <label class="chooser-label" for="diagrams-path">Repository</label>
+    <input id="diagrams-path" class="chooser-path mono" type="text" spellcheck="false" autocomplete="off"
+           placeholder="/path/to/repository" data-qa="diagrams-path"
+           @bind="PathDraft" @bind:event="oninput" @onkeydown="OnPathKeyDownAsync" />
+    <button type="button" data-qa="diagrams-open" disabled="@loading" @onclick="OpenTypedPathAsync">Open</button>
+    <button type="button" data-qa="diagrams-browse" @onclick="BrowseAsync">Browse...</button>
+  </div>
+
+  @if (DiagramsState.FolderListing is FolderListing folderListing)
+  {
+    <div class="browser" data-qa="diagrams-browser" data-folder="@folderListing.FolderPath">
+      <div class="browser-bar">
+        <button type="button" data-qa="diagrams-browse-up" disabled="@(folderListing.ParentPath is null)"
+                @onclick="() => BrowseIntoAsync(folderListing.ParentPath ?? folderListing.FolderPath)">Up</button>
+        <span class="browser-path mono" data-qa="diagrams-browse-path">@folderListing.FolderPath</span>
+        @if (folderListing.HasSolution)
+        {
+          <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
+        }
+        <button type="button" data-qa="diagrams-pick" disabled="@loading" @onclick="() => OpenAsync(folderListing.FolderPath)">Open this folder</button>
+        <button type="button" data-qa="diagrams-browse-close" @onclick="CloseBrowserAsync">Close</button>
+      </div>
+      @if (folderListing.Message is not null)
+      {
+        <p class="message" role="status" data-qa="diagrams-browse-message">@folderListing.Message</p>
+      }
+      else if (folderListing.Folders.IsEmpty)
+      {
+        <p class="message muted" data-qa="diagrams-browse-empty">No folders here.</p>
+      }
+      else
+      {
+        <ul class="folders">
+          @foreach (FolderEntry folderEntry in folderListing.Folders)
+          {
+            <li class="folder" data-qa="diagrams-folder" data-folder="@folderEntry.Name" data-slnx="@(folderEntry.HasSolution ? "true" : "false")">
+              <button type="button" class="folder-name mono" title="List the folders inside @folderEntry.Name"
+                      @onclick="() => BrowseIntoAsync(folderEntry.FullPath)">@folderEntry.Name/</button>
+              @if (folderEntry.HasSolution)
+              {
+                <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
+                <button type="button" data-qa="diagrams-pick-folder" disabled="@loading" @onclick="() => OpenAsync(folderEntry.FullPath)">Open</button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  @if (loading)
+  {
+    <p class="message" role="status" data-qa="diagrams-loading">Loading the repository...</p>
+  }
+  else if (diagramCatalogResult?.DiagramCatalog is not DiagramCatalog diagramCatalog)
+  {
+    <p class="message" role="status" data-qa="diagrams-message">@diagramCatalogResult?.Message</p>
+  }
+  else
+  {
+    DiagramEntry? selectedDiagramEntry = DiagramsState.SelectedDiagramEntry;
+    <p class="summary" data-qa="diagrams-summary" data-version="@diagramCatalog.Version">
+      <span class="mono" data-qa="diagrams-source">@Path.GetFileName(diagramCatalog.Source)</span>:
+      @diagramCatalog.Entries.Length diagrams, read in @Milliseconds(diagramCatalog.LoadTime).
+    </p>
+    @if (diagramCatalog.LiveReloadMessage is string liveReloadMessage)
+    {
+      <p class="message" role="status" data-qa="diagrams-live-message">@liveReloadMessage</p>
+    }
+
+    @if (diagramCatalog.WorkspaceDiagnostics.Length > 0)
+    {
+      <details class="workspace-diagnostics" data-qa="diagrams-workspace-diagnostics">
+        <summary>@diagramCatalog.WorkspaceDiagnostics.Length workspace diagnostics</summary>
+        <ul>
+          @foreach (string diagnostic in diagramCatalog.WorkspaceDiagnostics)
+          {
+            <li>@diagnostic</li>
+          }
+        </ul>
+      </details>
+    }
+
+    <div class="diagrams-body">
+      <nav class="diagram-list" data-qa="diagrams-sidebar" aria-label="Diagrams">
+        @foreach (IGrouping<DiagramKind, DiagramEntry> group in diagramCatalog.Groups())
+        {
+          <h2 class="kind-title" data-qa="diagrams-kind" data-kind="@DiagramKinds.Slug(group.Key)">@DiagramKinds.Title(group.Key)</h2>
+          <ul class="kind-items">
+            @foreach (DiagramEntry diagramEntry in group)
+            {
+              bool selected = diagramEntry.Id == selectedDiagramEntry?.Id;
+              <li>
+                <button type="button" class="diagram-item @(selected ? "selected" : "")" data-qa="diagrams-item"
+                        data-diagram-id="@diagramEntry.Id" data-kind="@DiagramKinds.Slug(diagramEntry.DiagramKind)" data-name="@diagramEntry.Name"
+                        aria-current="@(selected ? "true" : "false")" @onclick="() => SelectAsync(diagramEntry.Id)">
+                  <span class="item-name">@diagramEntry.Name</span>
+                  @if (diagramEntry.HasErrors)
+                  {
+                    <span class="item-error" data-qa="diagrams-item-error" title="This model has errors">!</span>
+                  }
+                  <span class="item-path mono">@diagramEntry.RelativePath</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @if (!diagramCatalog.HasRamaniModels)
+        {
+          <p class="empty" data-qa="diagrams-empty">
+            No Ramani models found. A state machine (<code>Machine.Named&lt;S, C&gt;(...)...Build()</code>) or a class model
+            (<code>ClassModel.Named(...)...Build()</code>) in this repository's C# shows up here when it is saved.
+          </p>
+        }
+      </nav>
+
+      <div class="diagram-main">
+        @if (selectedDiagramEntry is DiagramEntry diagramEntryShown)
+        {
+          <div class="diagram-heading">
+            <h2 class="diagram-name" data-qa="diagrams-selected-name">@diagramEntryShown.Name</h2>
+            <button type="button" class="reference mono" data-qa="diagrams-reference" data-copy="@diagramEntryShown.Reference" title="Copy a reference to this model">@diagramEntryShown.Reference</button>
+            <button type="button" class="toggle-source" data-qa="diagrams-toggle-source" aria-pressed="@(DiagramsState.ShowSource ? "true" : "false")" @onclick="ToggleSourceAsync">
+              @(DiagramsState.ShowSource ? "Hide source" : "Show source")
+            </button>
+          </div>
+
+          @if (diagramEntryShown.HasErrors)
+          {
+            <div class="diagnostics-banner" role="alert" data-qa="diagrams-error-banner">
+              <p class="banner-title">
+                @(diagramEntryShown.IsStale ? "The latest edit does not draw. The last good diagram is shown dimmed." : "This model does not draw.")
+              </p>
+              <ul>
+                @foreach (DiagramDiagnostic diagramDiagnostic in diagramEntryShown.Diagnostics.Where(diagramDiagnostic => diagramDiagnostic.IsError))
+                {
+                  <li>
+                    <button type="button" class="banner-diagnostic" data-qa="diagrams-banner-diagnostic" data-copy="@diagramDiagnostic.Reference" title="Copy a reference to this diagnostic">@diagramDiagnostic.Reference</button>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <div class="diagram-panes @(DiagramsState.ShowSource ? "with-source" : "")">
+            @if (diagramEntryShown.Svg is string svg)
+            {
+              <DiagramViewport DiagramId="@diagramEntryShown.Id" Svg="@svg" IsStale="@diagramEntryShown.IsStale"
+                               Elements="@diagramEntryShown.Elements" Mermaid="@diagramEntryShown.Mermaid" DownloadName="@DownloadName(diagramEntryShown)" />
+            }
+            else
+            {
+              <p class="message" data-qa="diagrams-no-drawing">No drawing yet: fix the errors above and save.</p>
+            }
+
+            @if (DiagramsState.ShowSource)
+            {
+              <DiagramSourcePane DiagramEntry="@diagramEntryShown" />
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <p class="copy-status" data-qa="diagrams-copy-status" data-copy-status aria-live="polite"></p>
+</section>

@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <Title>TimeWarp.DevTools.Diagrams</Title>
+    <Description>Diagrams plugin for TimeWarp DevTools: a one-way, live-reloading viewer for a local repository's observed package diagram and its Ramani UML models, read statically with Roslyn and drawn with TimeWarp.Pele. Dev-only.</Description>
+    <PackageId>TimeWarp.DevTools.Diagrams</PackageId>
+    <AssemblyName>TimeWarp.DevTools.Diagrams</AssemblyName>
+    <RootNamespace>TimeWarp.DevTools.Diagrams</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageTags>TimeWarp; DevTools; Blazor; Roslyn; UML; Ramani; Pele</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\timewarp-dev-tools-abstractions\timewarp-dev-tools-abstractions.csproj" />
+    <!-- Reuses the Repo Explorer's repository chooser pieces: the .slnx loader (MSBuildWorkspace),
+         the folder browser, and the ~ expansion. -->
+    <ProjectReference Include="..\timewarp-dev-tools-repo-explorer\timewarp-dev-tools-repo-explorer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <!-- The page's actions are TimeWarp.State actions. Same pins as the shell. -->
+    <PackageReference Include="TimeWarp.Mediator" />
+    <PackageReference Include="TimeWarp.State" />
+    <PackageReference Include="TimeWarp.State.Blazor" />
+    <PackageReference Include="TimeWarp.Pele" />
+    <PackageReference Include="TimeWarp.Ramani" />
+    <PackageReference Include="TimeWarp.Ramani.Pele" />
+    <PackageReference Include="TimeWarp.Ramani.Classes" />
+    <PackageReference Include="TimeWarp.Ramani.Classes.Pele" />
+    <PackageReference Include="TimeWarp.Muundo" />
+    <PackageReference Include="TimeWarp.Muundo.Pele" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="readme.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

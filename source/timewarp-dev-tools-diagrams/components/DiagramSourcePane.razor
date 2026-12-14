@@ -1,0 +1,53 @@
+@namespace TimeWarp.DevTools.Diagrams.Components
+
+@code {
+  // Purpose: the read-only C# source and diagnostics of one diagram, with copy helpers for an agent.
+  // Design: plain markup, no editor. Each line is numbered; the model's line and each diagnostic's line
+  // are marked. A line number, a diagnostic and Copy source carry data-copy / data-copy-from, which the
+  // page's copy script (diagrams-viewport.js attachCopy) turns into a clipboard write, so a copy needs
+  // no server round trip. The source is the file as last read, so it follows a live reload.
+  [Parameter, EditorRequired] public DiagramEntry DiagramEntry { get; set; } = default!;
+
+  private string[] Lines => (DiagramEntry.Source ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+
+  private HashSet<int> DiagnosticLines => [.. DiagramEntry.Diagnostics.Select(diagramDiagnostic => diagramDiagnostic.Line)];
+
+  private static string SeverityClass(DiagramDiagnostic diagramDiagnostic) => diagramDiagnostic.DiagramDiagnosticSeverity.ToString().ToLowerInvariant();
+}
+
+<section class="source-pane" data-qa="diagrams-source-pane" id="diagrams-source-pane">
+  <header class="source-header">
+    <span class="source-path mono" data-qa="diagrams-source-path">@DiagramEntry.RelativePath</span>
+    <button type="button" data-qa="diagrams-copy-source" data-copy-from="#diagrams-source-lines" data-copy-label="source">Copy source</button>
+  </header>
+  @if (DiagramEntry.Diagnostics.Length > 0)
+  {
+    <ul class="source-diagnostics" data-qa="diagrams-source-diagnostics">
+      @foreach (DiagramDiagnostic diagramDiagnostic in DiagramEntry.Diagnostics)
+      {
+        <li>
+          <button type="button" class="diagnostic @SeverityClass(diagramDiagnostic)" data-qa="diagrams-diagnostic"
+                  data-severity="@SeverityClass(diagramDiagnostic)" data-copy="@diagramDiagnostic.Reference"
+                  title="Copy a reference to this diagnostic">
+            <span class="severity">@diagramDiagnostic.DiagramDiagnosticSeverity</span>
+            <span class="mono">@(diagramDiagnostic.Line > 0 ? diagramDiagnostic.Line.ToString(CultureInfo.InvariantCulture) : "")</span>
+            <span>@diagramDiagnostic.Message</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  <ol class="source-lines mono" id="diagrams-source-lines" data-qa="diagrams-source-lines">
+    @{
+      string[] lines = Lines;
+      HashSet<int> diagnosticLines = DiagnosticLines;
+    }
+    @for (int index = 0; index < lines.Length; index++)
+    {
+      int lineNumber = index + 1;
+      <li class="source-line @(lineNumber == DiagramEntry.Line ? "model-line" : "") @(diagnosticLines.Contains(lineNumber) ? "diagnostic-line" : "")" data-line="@lineNumber">
+        <span class="line-number" data-copy="@DiagramReferences.Format(DiagramEntry.RelativePath, lineNumber, DiagramEntry.Name)" title="Copy a reference to this line">@lineNumber</span><span class="line-text" data-line-text>@lines[index]</span>
+      </li>
+    }
+  </ol>
+</section>

@@ -43,6 +43,7 @@ repository registers the run-graph plugin there. `TimeWarp.State.DevTools.App` a
 | `TimeWarp.DevTools.Hosting` | Aspire AppHost extension: `AddTimeWarpDevTools<TProject>()` adds a DevTools host in run mode only. |
 | `TimeWarp.DevTools.State` | State inspector plugin: action log, state, diff, manifest, and `POST /ingest/spans` and `POST /ingest/manifest`. |
 | `TimeWarp.DevTools.RepoExplorer` | Repo explorer plugin: opens the `.slnx` at a local repository root with Roslyn and maps its projects, slices, types and `[ApiRoute]` routes, each linked to its Mediator handler. |
+| `TimeWarp.DevTools.Diagrams` | Diagrams plugin: a one-way, live-reloading viewer of a repository's observed package diagram (Muundo) and its Ramani state machines and class models, read statically with Roslyn and drawn with Pele in a pan/zoom viewport. |
 
 `source/timewarp-dev-tools-host` is the standalone host. It is not packed.
 
@@ -54,8 +55,10 @@ repository registers the run-graph plugin there. `TimeWarp.State.DevTools.App` a
 ```
 
 It builds and starts the host in the foreground, from any directory in the repo, and stops on
-Ctrl+C. The host listens on http://localhost:5290 and shows the Repo Explorer, then About; `/`
-opens the Repo Explorer. The optional path names the repository the Repo Explorer maps. A
+Ctrl+C. The host listens on http://localhost:5290 and shows the Repo Explorer, Diagrams, then
+About; `/` opens the Repo Explorer. The optional path names the repository the Repo Explorer maps
+and the Diagrams page draws (`/diagrams`: its package diagram and Ramani models, redrawn live as
+files change). A
 relative path resolves against the directory you run the command from. With no path it maps this
 repository. The command prints the URL and the repository it maps. The page's path box and
 **Browse...** control switch to another repository while the host runs; the choice lasts until the

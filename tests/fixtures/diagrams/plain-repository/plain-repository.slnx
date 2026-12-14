@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/source/">
+    <Project Path="source/plain-library/plain-library.csproj" />
+  </Folder>
+</Solution>

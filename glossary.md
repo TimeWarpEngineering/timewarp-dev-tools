@@ -13,7 +13,8 @@ When an agent or reviewer has to ask what a term or acronym means, or sees one u
 | shell | The DevTools chrome (header, plugin navigation, theme switch) and the routing that renders a plugin at `/{plugin-id}`. |
 | host | A web app that composes the shell and picks its plugins with `AddTimeWarpDevTools`. The app owns that project. The standalone host is `source/timewarp-dev-tools-host`. |
 | emitter | A package that posts DevTools data and does not render it. The State emitters are `TimeWarp.State.DevTools.Export` and `TimeWarp.State.DevTools.Wasm` in timewarp-state. |
-| viewer | A DevTools plugin that renders published data. The State inspector viewer is `TimeWarp.DevTools.State`, owned by this repository. |
+| viewer | A DevTools plugin that renders data an emitter published to its ingest endpoints. The State inspector viewer is `TimeWarp.DevTools.State`, owned by this repository. |
+| Diagrams viewer | The `TimeWarp.DevTools.Diagrams` plugin at `/diagrams`. It reads a local repository on disk and draws its models one way. It takes no ingest, so it is not a viewer in the published-data sense above. |
 | SchemaVersion | Integer property on the State ingest envelopes (`POST /ingest/spans` and `POST /ingest/manifest`). The viewer accepts the current value and the previous one. A missing value, and 0, mean version 1. |
 
 ## Acronyms
