@@ -47,23 +47,106 @@ Fix the layout so the diagram list and diagram stage scroll independently inside
 
 ## Acceptance criteria
 
-- [ ] On a 30+ diagram repository, `.diagram-list` scrolls independently on the left and `.diagram-main` stays fixed in view on the right; clicking the bottom-most diagram requires zero page scroll-back.
-- [ ] **Show source** renders stacked full-width below the diagram viewport (not in a narrow right column), and a toggle collapses/expands the sidebar list.
-- [ ] The sidebar has a working name/path filter, collapsible kind groups with counts, a toggle for `tests/` models, and compact single-line path truncation with full path on hover.
-- [ ] A Playwright test with a long diagram list verifies `.diagram-list` independent scrolling and that selecting the bottom item keeps the SVG viewport visible in the browser viewport.
-- [ ] `./bin/dev build` and the `Diagrams`, `RepoExplorer`, `State`, and standalone host Jaribu runfile tests pass.
+- [x] On a 30+ diagram repository, `.diagram-list` scrolls independently on the left and `.diagram-main` stays fixed in view on the right; clicking the bottom-most diagram requires zero page scroll-back.
+- [x] **Show source** renders stacked full-width below the diagram viewport (not in a narrow right column), and a toggle collapses/expands the sidebar list.
+- [x] The sidebar has a working name/path filter, collapsible kind groups with counts, a toggle for `tests/` models, and compact single-line path truncation with full path on hover.
+- [x] A Playwright test with a long diagram list verifies `.diagram-list` independent scrolling and that selecting the bottom item keeps the SVG viewport visible in the browser viewport.
+- [x] `./bin/dev build` and the `Diagrams`, `RepoExplorer`, `State`, and standalone host Jaribu runfile tests pass.
+
+## Goal (implementer restatement)
+
+Make `/diagrams` usable on a repository with dozens of models. The page must fit the shell's content
+height: the sidebar list scrolls on its own and the selected diagram (heading, toolbar, SVG stage)
+stays on screen whichever item is clicked, with no page scroll-back. Show source stacks the source
+pane under the diagram at full width instead of a thin right column, and a Hide list / Show list
+button collapses the sidebar. The sidebar gets a name/path filter with a match count, collapsible
+kind groups with item counts, a Hide test models toggle (with a count of what it hides), and compact
+one-line names and ellipsised paths with the full path on hover. Every interaction is a
+`DiagramsState` action.
+
+Done when: bUnit tests cover the filter (name and path), group counts and collapse, and the test-model
+toggle; a Playwright test against the standalone host on a 40+ model fixture asserts the list scrolls
+while `.devtools-content` does not, the last item's diagram stays inside the browser viewport, the
+source pane sits below the diagram at full width, and hiding the list widens `.diagram-main`; dark
+and light evidence screenshots exist; `./bin/dev build` and the Diagrams test files pass. No version
+bump, no release.
 
 ## Checklist
 
-- [ ] Lock `.diagrams` / `.diagrams-body` to shell viewport height with independent `.diagram-list` and `.diagram-main` scrolling
-- [ ] Stack **Show source** full-width below the diagram viewport and add a sidebar collapse/expand toggle
-- [ ] Add sidebar search filter, collapsible kind groups with counts, `tests/` models toggle, and compact single-line path truncation
-- [ ] Add bUnit tests for filtering, counts, and test-model toggle
-- [ ] Add Playwright test + dark/light evidence screenshots with a 30+ diagram list confirming no scroll-back bug
+- [x] Lock `.diagrams` / `.diagrams-body` to shell viewport height with independent `.diagram-list` and `.diagram-main` scrolling
+- [x] Stack **Show source** full-width below the diagram viewport and add a sidebar collapse/expand toggle
+- [x] Add sidebar search filter, collapsible kind groups with counts, `tests/` models toggle, and compact single-line path truncation
+- [x] Add bUnit tests for filtering, counts, and test-model toggle
+- [x] Add Playwright test + dark/light evidence screenshots with a 30+ diagram list confirming no scroll-back bug
 
 ## Session
 
 - Created: 264285 (2026-12-14)
+
+## Results
+
+The Diagrams page now fits the shell's content height and never grows the page: the sidebar list
+scrolls on its own, and the selected diagram (heading, toolbar, SVG stage) stays in view whichever
+item is clicked, so a click at the bottom of a 40-model list needs no scroll-back. **Show source**
+stacks the source pane under the diagram at the column's full width, with the two sharing the height
+and each scrolling on its own. A **Hide list / Show list** button collapses the sidebar. The sidebar
+has a sticky name/path filter with an "N of M" count and a Clear button, collapsible kind groups with
+item counts (`<details>` whose summary click dispatches a state action), a **Hide test models** toggle
+(on by default, printing "N test models hidden"), and compact rows: the name and path are one line
+each, the path is cut with an ellipsis, and the button's title holds the full path. The selected
+diagram's heading stays on one line too (the reference gives way with an ellipsis). Every interaction
+is a `DiagramsState` action (`SetFilter`, `ToggleTestModels`, `ToggleKindGroup`, `ToggleList`), and the
+sidebar contents come from a pure `DiagramListView`. The first selection now prefers a model outside
+`tests/`. One shell change was needed: `PluginHost.razor.css` gives `.plugin-host` the content area's
+height, so a page can bound itself with `height: 100%`. Pages taller than that (Repo Explorer, State)
+still overflow into `.devtools-content` and scroll as before; their tests pass. A new fixture,
+`tests/fixtures/diagrams/many-repository`, has 26 state machines and 10 class models under `source/` plus
+8 models under `tests/`. No version bump and no release.
+
+Evidence (see `evidence/readme.md`):
+[long list, dark](evidence/diagrams-long-list-dark.png),
+[long list, light](evidence/diagrams-long-list-light.png),
+[show source, dark](evidence/diagrams-show-source-dark.png),
+[show source, light](evidence/diagrams-show-source-light.png).
+
+Gates (each run once on the final tree; `./bin/dev test` has no file parameter, so each file ran with
+`dotnet run --file`, one after another):
+
+- `./bin/dev build`: pass (0 warnings, 0 errors; includes the multi-file test project)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs`: pass 5/5 (new; bUnit filter, counts, collapse, test-model toggle, list toggle)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-layout.browser.cs`: pass 3/3 (new; Playwright, many-repository, dark and light)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs`: pass 12/12 (covers DiagramsPage)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-host.browser.cs`: pass 7/7 (covers DiagramsPage, viewport)
+- `dotnet run --file tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs`: pass 3/3 (covers PluginHost)
+- `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs`: pass 6/6 (shell, Repo Explorer, State in the browser)
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs`: pass 12/12
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs`: pass 4/4
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-ingest-cors.cs`: pass 8/8
+- `./bin/dev deps check`: not run (no package reference changed; the dev CLI has no such command)
+
+### How to validate
+
+Smoke:
+
+1. `./bin/dev run tests/fixtures/diagrams/many-repository` (restore the fixture first with
+   `dotnet restore tests/fixtures/diagrams/many-repository/many-repository.slnx`), then open
+   `http://localhost:5290/diagrams` in a window about 1280 x 800.
+2. Scroll the sidebar to the bottom and click **vehicle-registry**.
+3. Type `routing` in the filter, then click **Clear**. Uncheck **Hide test models**. Click the
+   **State machines** group heading twice.
+4. Click **Show source**, then **Hide list**, then **Show list**. Switch the theme to dark and light.
+
+Expect:
+
+- Step 2: only the list scrolls; the page does not, and the vehicle-registry drawing is fully on
+  screen beside the list.
+- Step 3: the filter shows 4 routing machines and "4 of 45", and Clear restores "37 of 45". With test
+  models shown the count is "45 of 45" and the "8 test models hidden" line goes away. The group
+  collapses and expands, and its "(26)" count stays.
+- Step 4: the source pane sits under the diagram at the same width, and each scrolls on its own.
+  Hide list removes the sidebar and widens the diagram. Both themes colour the list scrollbar.
+- Automated: `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-layout.browser.cs` and
+  `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` pass.
 
 ## Notes
 

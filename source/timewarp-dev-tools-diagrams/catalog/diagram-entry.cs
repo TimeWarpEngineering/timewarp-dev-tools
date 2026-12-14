@@ -11,6 +11,8 @@
 // Source is the model's whole file as read, for the read-only source pane.
 // Elements maps a drawn element's name (a state, a class, a project) to its click-to-copy reference.
 // Mermaid is set for the kinds that have a Mermaid emitter (state machines).
+// IsTestModel: the model's file is under a tests folder (the relative path starts with tests/ or holds
+// /tests/), so the sidebar can hide test models.
 // KeepDrawingOf: a failed read keeps the previous drawing, dimmed, with the new diagnostics and source.
 #endregion
 
@@ -45,6 +47,14 @@ public sealed record DiagramEntry
   public bool HasErrors => Diagnostics.Any(diagramDiagnostic => diagramDiagnostic.IsError);
 
   public string Reference => DiagramReferences.Format(RelativePath, Line, Name);
+
+  public bool IsTestModel => IsTestPath(RelativePath);
+
+  public static bool IsTestPath(string? relativePath)
+  {
+    string path = (relativePath ?? "").Replace('\\', '/');
+    return path.StartsWith("tests/", StringComparison.OrdinalIgnoreCase) || path.Contains("/tests/", StringComparison.OrdinalIgnoreCase);
+  }
 
   public static string IdFor(DiagramKind diagramKind, string? relativePath, string name) =>
     $"{DiagramKinds.Slug(diagramKind)}:{relativePath}:{name}";

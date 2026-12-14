@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/source/">
+    <Project Path="source/fleet-domain/fleet-domain.csproj" />
+    <Project Path="source/fleet-workflows/fleet-workflows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/fleet-workflows-tests/fleet-workflows-tests.csproj" />
+  </Folder>
+</Solution>

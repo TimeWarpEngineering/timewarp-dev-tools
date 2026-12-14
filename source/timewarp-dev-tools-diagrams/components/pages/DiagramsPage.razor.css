@@ -1,9 +1,20 @@
+/* The page takes exactly the shell's content height and never grows it: the header, chooser and
+   summary keep their height and .diagrams-body gets the rest. Inside the body the list and the
+   diagram column scroll on their own, so picking an item low in a long list never moves the diagram
+   out of view (task 015). The shell's content area already pads the page, so the page adds none. */
 .diagrams {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--devtools-space-m, 0.75rem);
-  padding: var(--devtools-space-l, 1rem);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   color: var(--devtools-ink, inherit);
+}
+
+.diagrams > * {
+  flex: 0 0 auto;
 }
 
 .diagrams-header {
@@ -125,25 +136,117 @@
   color: var(--devtools-ink-muted, gray);
 }
 
+.diagrams > .diagrams-body {
+  flex: 1 1 auto;
+}
+
 .diagrams-body {
   display: grid;
-  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
   gap: var(--devtools-space-m, 0.75rem);
-  align-items: start;
+  align-items: stretch;
+  min-height: 0;
+}
+
+.diagrams-body.list-hidden {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .diagram-list {
   display: flex;
   flex-direction: column;
   gap: var(--devtools-space-xs, 0.25rem);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: var(--devtools-space-xs, 0.25rem);
+  scrollbar-color: var(--devtools-scrollbar-thumb, gray) var(--devtools-scrollbar-track, transparent);
+}
+
+/* The filter stays at the top of the list while it scrolls. */
+.list-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-xs, 0.25rem);
+  padding-bottom: var(--devtools-space-xs, 0.25rem);
+  border-bottom: 1px solid var(--devtools-border, #ccc);
+  background: var(--devtools-surface, Canvas);
+}
+
+.filter-row,
+.list-status {
+  display: flex;
+  align-items: center;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.filter {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-surface, transparent);
+  color: var(--devtools-ink, inherit);
+}
+
+.list-status {
+  justify-content: space-between;
+  font-size: 0.85em;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.test-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--devtools-space-xs, 0.25rem);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hidden-tests {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.kind-group {
+  margin-top: var(--devtools-space-s, 0.5rem);
 }
 
 .kind-title {
-  margin: var(--devtools-space-s, 0.5rem) 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--devtools-space-xs, 0.25rem);
+  list-style: none;
+  cursor: pointer;
   font-size: 0.8rem;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--devtools-ink-muted, gray);
+}
+
+.kind-title::before {
+  content: "\25B8";
+  display: inline-block;
+  width: 0.8em;
+  transition: transform 0.1s;
+}
+
+.kind-group[open] > .kind-title::before {
+  transform: rotate(90deg);
+}
+
+.kind-title::-webkit-details-marker {
+  display: none;
+}
+
+.kind-count {
+  font-weight: 400;
 }
 
 .kind-items {
@@ -152,9 +255,11 @@
   padding: 0;
 }
 
+/* Compact rows: the name and the path each take one line; the path is cut with an ellipsis and the
+   button's title holds the whole path. */
 .diagram-item {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 0 var(--devtools-space-s, 0.5rem);
   width: 100%;
@@ -176,6 +281,9 @@
 }
 
 .item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
 
@@ -185,9 +293,11 @@
 }
 
 .item-path {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.8em;
-  overflow-wrap: anywhere;
 }
 
 .empty {
@@ -200,27 +310,48 @@
   flex-direction: column;
   gap: var(--devtools-space-s, 0.5rem);
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
+.diagram-main > * {
+  flex: 0 0 auto;
+}
+
+/* One line: the reference gives way first and is cut with an ellipsis, so the drawing keeps the
+   height; the button's title holds the whole reference. */
 .diagram-heading {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--devtools-space-m, 0.75rem);
+  min-width: 0;
+}
+
+.diagram-heading > button {
+  flex: 0 0 auto;
 }
 
 .diagram-name {
+  flex: 0 0 auto;
+  max-width: 40%;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 1.05rem;
 }
 
-.reference {
+.diagram-heading > .reference {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   border: none;
   background: none;
   color: var(--devtools-ink-muted, gray);
   cursor: pointer;
   padding: 0;
-  overflow-wrap: anywhere;
   text-align: left;
 }
 
@@ -233,6 +364,8 @@
 }
 
 .diagnostics-banner {
+  max-height: 8rem;
+  overflow-y: auto;
   border: 1px solid var(--devtools-danger-border, firebrick);
   border-radius: var(--devtools-radius, 4px);
   background: var(--devtools-danger-tint, #fdf3f4);
@@ -259,14 +392,31 @@
   text-align: left;
 }
 
-.diagram-panes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--devtools-space-m, 0.75rem);
+/* The diagram fills the rest of the column. With the source shown, the source pane sits under the
+   diagram at the column's full width; the two share the height and each scrolls on its own. */
+.diagram-main > .diagram-panes {
+  flex: 1 1 auto;
 }
 
-.diagram-panes.with-source {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+.diagram-panes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-m, 0.75rem);
+  min-height: 0;
+}
+
+.diagram-panes ::deep .diagram-viewport {
+  flex: 1 1 0;
+  min-height: 12rem;
+}
+
+.diagram-panes.with-source ::deep .diagram-viewport {
+  flex: 3 1 0;
+}
+
+.diagram-panes ::deep .source-pane {
+  flex: 2 1 0;
+  min-height: 8rem;
 }
 
 .workspace-diagnostics ul {
