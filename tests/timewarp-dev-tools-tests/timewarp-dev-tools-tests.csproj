@@ -1,9 +1,12 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk;Microsoft.NET.Sdk.StaticWebAssets">
   <!--
     Collection project: every *.cs here is also a standalone Jaribu runfile (dotnet run with the file option).
     JARIBU_MULTI stops each file's top-level RunAllTests so the files share one Microsoft Testing
     Platform host for dotnet test. FileBasedProgram lets the compiler accept the #! and #: lines.
     The #:project and #:package lines are inert here; the references below are what resolve types.
+    Static web assets (Root) so MapStaticAssets in the collection host finds
+    timewarp-dev-tools-tests.staticwebassets.endpoints.json. A standalone runfile is Microsoft.NET.Sdk.Web
+    and writes that manifest itself; this project is not, and CI runs the collection.
   -->
   <PropertyGroup>
     <IsTestProject>true</IsTestProject>
@@ -11,6 +14,8 @@
     <DefineConstants>$(DefineConstants);JARIBU_MULTI</DefineConstants>
     <Features>$(Features);FileBasedProgram</Features>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <StaticWebAssetProjectMode>Root</StaticWebAssetProjectMode>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
   </PropertyGroup>
 
   <ItemGroup>
