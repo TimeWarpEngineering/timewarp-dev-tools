@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 6342
-- Effort: 3
+- Lines changed: 557
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -27,3 +27,11 @@
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
 - Judge the evidence screenshots as product pages (title, placement, copy), and name each viewed file under `## Evidence` in `merged.md`
+
+## Round 2
+
+**Date:** 2026-12-14
+**Diff scope:** commit `e3306f4` (M1 catalog re-read, M2 glossary) against the round-1 tree. The whole-branch scope above stays the round-1 record.
+**Effort:** 2 (general only)
+**Reviewer roster:** general
+**Session IDs:** review oracle (grok), 2026-12-14

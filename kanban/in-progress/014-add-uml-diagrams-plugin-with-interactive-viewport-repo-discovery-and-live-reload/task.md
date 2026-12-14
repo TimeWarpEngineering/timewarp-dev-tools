@@ -165,11 +165,15 @@ Expect:
 
 ### Review
 
-Round 1 (general, effort 3): findings in `review/round-1/merged.md`. Both were fixed in the implement-fix-2 pass. M1 (bug): `DiagramCatalogBuilder.Reread` parses a file with no reader marker when it had models, and a failed read is an error diagnostic, so both keep the file's models stale. Covered by `BrokenNamedLine_Should_KeepTheLastGoodDrawingStale` and `UnreadableFile_Should_KeepTheLastGoodDrawingStale`. M2 (nit): `glossary.md` has a Diagrams viewer row. Round 2 runs next.
+Round 1 (general, effort 3): findings in `review/round-1/merged.md`. Both were fixed in the implement-fix-2 pass. M1 (bug): `DiagramCatalogBuilder.Reread` parses a file with no reader marker when it had models, and a failed read is an error diagnostic, so both keep the file's models stale. Covered by `BrokenNamedLine_Should_KeepTheLastGoodDrawingStale` and `UnreadableFile_Should_KeepTheLastGoodDrawingStale`. M2 (nit): `glossary.md` has a Diagrams viewer row.
+
+Round 2 (general, effort 2): `review/round-2/merged.md`. M1 and M2 are fixed. No new findings. Final counts: bug 0 open / 1 fixed / 0 wontfix, suggestion 0, nit 0 open / 1 fixed / 0 wontfix. Disposition: clean (`review/disposition.md`). Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Learnings
 
 Compared `## Goal (implementer restatement)` with `## Requirements` and `## Acceptance criteria`. The restatement matches the task: a read-only `/diagrams` plugin, the Repo Explorer chooser, `MSBuildWorkspace` without a disk build or running target code, sidebar kinds with an empty Ramani state that still shows the package diagram, the viewport (wheel zoom, pan, Fit, 100%, theme, exports), debounced live reload that keeps pan and zoom and dims the last good SVG, the source pane, and click-to-copy. No misread.
+
+Review round 2 compared the restatement with the requirements and acceptance criteria again. They still match. No misread.
 
 ## Session
 
@@ -180,11 +184,12 @@ Compared `## Goal (implementer restatement)` with `## Requirements` and `## Acce
 - Review round 1: general reviewer (grok), effort 3, 2026-12-14. Open findings in `review/round-1/merged.md`.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a271de-c14a-7ed2-8c94-654079b4f386, max-turns 200, artifacts general.md, merged.md — 2026-12-14T00:25:12Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8b61e59a-164a-41ec-adad-5c1d4dd6d316, max-turns 500, Done — 2026-12-14T00:28:46Z
+- Review round 2: general reviewer (grok), effort 2, 2026-12-14. No open findings. Disposition clean in `review/disposition.md`.
 
 ## Review
 
-- Round 1: Blocked — open M1, M2
-
+- Round 1: M1 and M2, fixed in the implement-fix-2 pass
+- Round 2: Done
 ## Notes
 
 - Origin: Steven 2026-12-14 — requested a convenient way to view Ramani/Pele UML diagrams in DevTools, choosing a one-way reactive companion (no Monaco editor, no embedded chat box) over an in-browser editor.
