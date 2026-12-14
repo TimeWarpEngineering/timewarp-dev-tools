@@ -82,6 +82,7 @@ bump, no release.
 ## Session
 
 - Created: 264285 (2026-12-14)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 07b0797f-2e77-437f-8ac9-5519a5e92912, max-turns 500, Done — 2026-12-14T02:50:49Z
 
 ## Results
 
@@ -108,6 +109,12 @@ Evidence (see `evidence/readme.md`):
 [long list, light](evidence/diagrams-long-list-light.png),
 [show source, dark](evidence/diagrams-show-source-dark.png),
 [show source, light](evidence/diagrams-show-source-light.png).
+Per touched page or component, captured with `playwright-cli` from `./bin/dev run` on the
+many-repository fixture:
+[DiagramsPage](evidence/diagrams-page.png),
+[DiagramViewport](evidence/diagram-viewport.png),
+[DiagramSourcePane](evidence/diagram-source-pane.png),
+[PluginHost on /repo-explorer](evidence/plugin-host.png).
 
 Gates (each run once on the final tree; `./bin/dev test` has no file parameter, so each file ran with
 `dotnet run --file`, one after another):
