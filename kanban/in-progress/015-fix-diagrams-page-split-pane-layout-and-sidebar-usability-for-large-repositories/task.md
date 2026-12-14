@@ -138,7 +138,7 @@ Gates (each run once on the final tree; `./bin/dev test` has no file parameter, 
 Review round 1 (effort 3, roster general) is `review/round-1/merged.md`; framework `review/review-framework.md`. Both bugs are fixed in the fix pass:
 M1 (long source lines clipped): `.source-lines` gets `min-width: 0`, so the list keeps the pane's width and scrolls sideways.
 M2 (Show source left the drawing at the fit for the taller stage): the viewport script refits on a stage ResizeObserver while the view is still the automatic fit; a zoom, pan or Reset makes it manual and a resize leaves it alone.
-Fix-pass evidence: [DiagramSourcePane](evidence/diagram-source-pane.png), [DiagramSourcePane scrolled to the line end](evidence/diagram-source-pane-scrolled.png), and the retaken [show source, dark](evidence/diagrams-show-source-dark.png) / [light](evidence/diagrams-show-source-light.png).
+Fix-pass evidence: [diagrams-viewport.js refit after Show source](evidence/diagrams-viewport.png), [DiagramSourcePane](evidence/diagram-source-pane.png), [DiagramSourcePane scrolled to the line end](evidence/diagram-source-pane-scrolled.png), and the retaken [show source, dark](evidence/diagrams-show-source-dark.png) / [light](evidence/diagrams-show-source-light.png).
 
 Fix-pass gates (review round 1; `./bin/dev test` has no file parameter):
 
