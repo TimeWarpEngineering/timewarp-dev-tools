@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
     <Title>TimeWarp.DevTools.Diagrams</Title>
-    <Description>Diagrams plugin for TimeWarp DevTools: a one-way, live-reloading viewer for a local repository's observed package diagram and its Ramani UML models, read statically with Roslyn and drawn with TimeWarp.Pele. Dev-only.</Description>
+    <Description>Diagrams plugin for TimeWarp DevTools: a one-way, live-reloading pan/zoom viewport for a local repository's diagrams. Provider packages register the readers that draw them (IDiagramModelReader, ISolutionDiagramReader); this package references no domain. Dev-only.</Description>
     <PackageId>TimeWarp.DevTools.Diagrams</PackageId>
     <AssemblyName>TimeWarp.DevTools.Diagrams</AssemblyName>
     <RootNamespace>TimeWarp.DevTools.Diagrams</RootNamespace>
     <IsPackable>true</IsPackable>
-    <PackageTags>TimeWarp; DevTools; Blazor; Roslyn; UML; Ramani; Pele</PackageTags>
+    <PackageTags>TimeWarp; DevTools; Blazor; Roslyn; Diagrams</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,13 +26,6 @@
     <PackageReference Include="TimeWarp.Mediator" />
     <PackageReference Include="TimeWarp.State" />
     <PackageReference Include="TimeWarp.State.Blazor" />
-    <PackageReference Include="TimeWarp.Pele" />
-    <PackageReference Include="TimeWarp.Ramani" />
-    <PackageReference Include="TimeWarp.Ramani.Pele" />
-    <PackageReference Include="TimeWarp.Ramani.Classes" />
-    <PackageReference Include="TimeWarp.Ramani.Classes.Pele" />
-    <PackageReference Include="TimeWarp.Muundo" />
-    <PackageReference Include="TimeWarp.Muundo.Pele" />
   </ItemGroup>
 
   <ItemGroup>

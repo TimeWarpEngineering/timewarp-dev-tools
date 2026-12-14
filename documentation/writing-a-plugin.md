@@ -6,17 +6,39 @@ The plugin brings everything else, including its own data.
 
 ## 1. Choose the repository, then reference the contract
 
-A plugin lives in this repository when every input it reads is a published package or a local
-file the plugin opens itself. It lives in the domain repository when it needs a project
-reference or a non-public type.
+Dependencies between repositories point one way, down through three layers (task 017):
 
-- State splits on that line. `timewarp-state` keeps the emitters
-  (`TimeWarp.State.DevTools.Export` and `TimeWarp.State.DevTools.Wasm`) and does not reference
-  this repository. This repository owns the State inspector viewer, package
-  `TimeWarp.DevTools.State` (task 007). The viewer references the emitters as NuGet.
-- A domain-coupled plugin stays in its domain repository. The ganda board plugin stays in
-  `timewarp-ganda` because it references ganda projects that are not packages.
-- The Repo Explorer (task 003) lives here: a C# solution map has no other domain repository.
+1. **Foundations:** Pele, State, Mediator.
+2. **Platform:** this repository. The plugin contract, the shell, hosting, and the plugins that
+   need no domain.
+3. **Domains:** Ramani, Muundo, Taratibu, ganda, and any app.
+
+The platform references foundations and never a domain. A domain references the platform's
+contract and owns its emitters, its adapters, and its DevTools viewer or provider. A plugin lives
+here only when it references no domain package.
+
+- A foundation's viewer lives here, because the platform is built on that foundation. The State
+  inspector viewer, package `TimeWarp.DevTools.State` (task 007), lives here.
+  `timewarp-state` keeps the emitters (`TimeWarp.State.DevTools.Export` and
+  `TimeWarp.State.DevTools.Wasm`) and does not reference this repository.
+- A plugin that reads only the repository on disk lives here. The Repo Explorer (task 003) maps
+  any C# solution.
+- A domain's viewer lives in the domain. The Taratibu run graph (`TimeWarp.Taratibu.DevTools`)
+  lives in `timewarp-taratibu`. The ganda board and intake plugins live in `timewarp-ganda`.
+- A generic viewer that draws domain data lives here behind a provider contract, and each domain
+  ships its provider. Diagrams (`TimeWarp.DevTools.Diagrams`) keeps the viewport, the catalog, and
+  live reload here. The Ramani provider lives in `timewarp-ramani` (task 049 there), on
+  `TimeWarp.Ramani.Roslyn`. The Muundo package diagram provider lives in `timewarp-muundo`
+  (task 014 there).
+- An adapter between two domains lives in the domain that drives it. `TimeWarp.Ramani.Taratibu`
+  journals Ramani machines into a Taratibu journal, so it lives in `timewarp-ramani`.
+
+The check is `ganda task wave`. It orders whole repositories, so a ring between repositories means
+a reference points the wrong way. Fix the reference. Do not split the wave.
+
+Do not use "every input is a published package" as the test. That test only says a plugin can
+build here. It does not say which way the dependency points, and it let Diagrams take Ramani and
+Muundo references that closed a ring through `timewarp-taratibu`.
 
 Reference `TimeWarp.DevTools.Abstractions`. That package depends on ASP.NET Core and does not
 reference `TimeWarp.State`. A Razor class library (`Microsoft.NET.Sdk.Razor`) is the usual

@@ -17,7 +17,7 @@
 #region Design
 // SetupOnce copies tests/fixtures/diagrams/many-repository (45 catalog entries, 8 of them test models
 // the sidebar hides by default) to a temporary folder, restores it (no package, so no network),
-// builds the standalone host (Release), and starts it on a free loopback port with
+// builds the Diagrams test host (Release; the standalone host no longer adds Diagrams), and starts it on a free loopback port with
 // Diagrams__RepositoryRoot set to the copy. RepoExplorer__RepositoryRoot is empty so the Repo
 // Explorer reads nothing. Chromium runs headless at 1280 x 800, a laptop window with vertical tabs,
 // so the list is far taller than the page. Geometry is read with getBoundingClientRect in one
@@ -72,8 +72,8 @@ namespace DiagramsLayout_
         .CaptureAsync();
       restoreCommandOutput.Success.ShouldBeTrue(restoreCommandOutput.Combined);
 
-      string hostDirectory = Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host");
-      string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-host.csproj");
+      string hostDirectory = Path.Combine(RepoRoot(), "tests", "timewarp-dev-tools-diagrams-test-host");
+      string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-diagrams-test-host.csproj");
       CommandOutput commandOutput = await DotNet.Build()
         .WithProject(hostProject)
         .WithConfiguration("Release")
@@ -358,7 +358,7 @@ namespace DiagramsLayout_
         if (HostRun!.IsCompleted)
         {
           CommandOutput commandOutput = await HostRun;
-          throw new InvalidOperationException($"The standalone host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
+          throw new InvalidOperationException($"The Diagrams test host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
         }
 
         try
@@ -379,7 +379,7 @@ namespace DiagramsLayout_
         await Task.Delay(500);
       }
 
-      throw new TimeoutException($"The standalone host did not answer on {BaseUri} within 60 seconds.");
+      throw new TimeoutException($"The Diagrams test host did not answer on {BaseUri} within 60 seconds.");
     }
 
     private static int FreePort()

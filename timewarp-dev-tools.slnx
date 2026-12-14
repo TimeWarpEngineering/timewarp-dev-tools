@@ -9,6 +9,8 @@
     <Project Path="source/timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/timewarp-dev-tools-diagrams-test-host/timewarp-dev-tools-diagrams-test-host.csproj" />
+    <Project Path="tests/timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj" />
     <Project Path="tests/timewarp-dev-tools-tests/timewarp-dev-tools-tests.csproj" />
   </Folder>
 </Solution>

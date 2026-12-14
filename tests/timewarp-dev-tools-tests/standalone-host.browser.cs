@@ -8,7 +8,7 @@
 
 #region Purpose
 // Closed-box check: the standalone host starts with no AppHost, serves GET /_devtools/plugins with
-// the Repo Explorer, Diagrams, then About, and the shell loads in a real browser and goes interactive.
+// the Repo Explorer then About (no Diagrams: its drawings come from domain providers), and the shell loads in a real browser and goes interactive.
 #endregion
 
 #region Design
@@ -136,7 +136,7 @@ namespace StandaloneHost_
       }
     }
 
-    public static async Task PluginsEndpoint_Should_ListRepoExplorerDiagramsThenAbout()
+    public static async Task PluginsEndpoint_Should_ListRepoExplorerThenAbout()
     {
       using HttpClient httpClient = new() { BaseAddress = BaseUri };
 
@@ -144,7 +144,7 @@ namespace StandaloneHost_
       using JsonDocument jsonDocument = JsonDocument.Parse(json);
       string?[] ids = [.. jsonDocument.RootElement.GetProperty("plugins").EnumerateArray().Select(plugin => plugin.GetProperty("id").GetString())];
 
-      ids.ShouldBe(["repo-explorer", "diagrams", "about"]);
+      ids.ShouldBe(["repo-explorer", "about"]);
       json.ShouldContain("\"shellVersion\"");
     }
 
@@ -174,7 +174,7 @@ namespace StandaloneHost_
 
         (await page.Locator("[data-qa=product-name]").TextContentAsync()).ShouldBe("TimeWarp DevTools");
         (await page.Locator("[data-qa=plugin-nav] a[data-plugin-id=repo-explorer]").CountAsync()).ShouldBe(1);
-        (await page.Locator("[data-qa=plugin-nav] a[data-plugin-id=diagrams]").CountAsync()).ShouldBe(1);
+        (await page.Locator("[data-qa=plugin-nav] a[data-plugin-id=diagrams]").CountAsync()).ShouldBe(0);
         (await page.Locator("[data-qa=plugin-nav] a[data-plugin-id=about]").CountAsync()).ShouldBe(1);
         (await page.Locator("[data-qa=about-plugins] tr[data-plugin-id=repo-explorer]").CountAsync()).ShouldBe(1);
         (await page.Locator("[data-qa=about-plugins] tr[data-plugin-id=about]").CountAsync()).ShouldBe(1);

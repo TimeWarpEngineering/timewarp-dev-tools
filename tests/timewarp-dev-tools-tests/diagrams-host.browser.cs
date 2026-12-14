@@ -7,7 +7,7 @@
 #:property PublishAot=false
 
 #region Purpose
-// Closed-box check of the Diagrams page in a real browser against the standalone host: theme
+// Closed-box check of the Diagrams page in a real browser against the Diagrams test host (the shell, the Repo Explorer and Diagrams with fake providers, tests/timewarp-dev-tools-diagrams-test-host; the product's standalone host does not add Diagrams): theme
 // colours, pan and zoom, exports, click-to-copy, live reload that keeps the view, and the dimmed last
 // good drawing under the diagnostics banner after an invalid edit.
 #endregion
@@ -72,8 +72,8 @@ namespace DiagramsHost_
         .CaptureAsync();
       restoreCommandOutput.Success.ShouldBeTrue(restoreCommandOutput.Combined);
 
-      string hostDirectory = Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host");
-      string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-host.csproj");
+      string hostDirectory = Path.Combine(RepoRoot(), "tests", "timewarp-dev-tools-diagrams-test-host");
+      string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-diagrams-test-host.csproj");
       CommandOutput commandOutput = await DotNet.Build()
         .WithProject(hostProject)
         .WithConfiguration("Release")
@@ -405,7 +405,7 @@ namespace DiagramsHost_
         if (HostRun!.IsCompleted)
         {
           CommandOutput commandOutput = await HostRun;
-          throw new InvalidOperationException($"The standalone host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
+          throw new InvalidOperationException($"The Diagrams test host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
         }
 
         try
@@ -426,7 +426,7 @@ namespace DiagramsHost_
         await Task.Delay(500);
       }
 
-      throw new TimeoutException($"The standalone host did not answer on {BaseUri} within 60 seconds.");
+      throw new TimeoutException($"The Diagrams test host did not answer on {BaseUri} within 60 seconds.");
     }
 
     private static int FreePort()

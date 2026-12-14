@@ -11,7 +11,7 @@
 // Live reload: after a load, one FileSystemWatcher watches the repository root (subfolders
 // included). Events are debounced (DiagramsOptions.DebounceMilliseconds): the timer restarts on
 // each event and, when it fires, the changed .cs files are re-read one by one (DiagramCatalogBuilder.
-// Reread) and a project, solution or props change redraws the observed package diagram. Editors
+// Reread) and a project, solution or props change redraws the solution diagrams. Editors
 // that save through a temp file and a rename raise Renamed, which counts as a change of the target.
 // The new catalog replaces Snapshot and CatalogChanged fires on the timer thread; the page marshals
 // it onto its circuit and dispatches a TimeWarp.State action. Start, StopWatching and StartWatching run with

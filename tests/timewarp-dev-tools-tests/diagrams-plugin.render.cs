@@ -10,15 +10,20 @@
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj
 #:property PublishAot=false
 
 #region Purpose
 // The Diagrams plugin registers as id diagrams, prerenders the fixture repository's diagrams through
 // the real MSBuildWorkspace loader, and its page selects, shows source, and keeps the last good
-// drawing dimmed when a live edit breaks a model.
+// drawing dimmed when a live edit breaks a model. The plugin ships no reader, so the diagrams come
+// from fake providers; with none registered the page shows its empty state, and the standalone host
+// does not add the plugin.
 #endregion
 
 #region Design
+// The readers are the fake providers in tests/timewarp-dev-tools-diagrams-test-providers (a domain's
+// real providers live in its own repository), registered with AddFakeDiagramProviders.
 // Prerender_Given_ starts a TestServer host in Development with only AddDiagrams, so the host's
 // service validation covers every handler the generated mediator registers, the Repo Explorer's
 // included (the plugin references that assembly; task 012's lesson). The State assembly is
@@ -55,6 +60,7 @@ namespace DiagramsPlugin_
   using TimeWarp.Amuru;
   using TimeWarp.DevTools.Diagrams;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
+  using TimeWarp.DevTools.Diagrams.TestProviders;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.Shell;
   using TimeWarp.DevTools.State;
@@ -131,7 +137,7 @@ namespace DiagramsPlugin_
       string html = await DiagramsHost.GetPageAsync(DiagramsHost.Fixture("plain-repository"));
 
       html.ShouldContain("data-qa=\"diagrams-empty\"");
-      html.ShouldContain("No Ramani models found.");
+      html.ShouldContain("No models found.");
       html.ShouldContain("data-kind=\"observed-package\"");
       html.ShouldNotContain("data-kind=\"state-machine\"");
       html.ShouldContain("data-qa=\"diagram-viewport\"");
@@ -150,14 +156,24 @@ namespace DiagramsPlugin_
       html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
 
-    public static async Task StandaloneHost_Should_RegisterTheDiagramsPlugin()
+    public static async Task NoProviders_Should_ShowTheEmptyStateAndNoDiagrams()
+    {
+      string html = await DiagramsHost.GetPageAsync(DiagramsHost.Fixture("sample-repository"), withProviders: false);
+
+      html.ShouldContain("data-qa=\"diagrams-empty\"");
+      html.ShouldNotContain("data-qa=\"diagrams-kind\"");
+      html.ShouldNotContain("data-qa=\"diagram-viewport\"");
+      html.ShouldNotContain("data-qa=\"plugin-error\"");
+    }
+
+    public static async Task StandaloneHost_Should_NotRegisterTheDiagramsPlugin()
     {
       string program = await File.ReadAllTextAsync(DiagramsHost.RepoFile("source", "timewarp-dev-tools-host", "program.cs"));
       string project = await File.ReadAllTextAsync(DiagramsHost.RepoFile("source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"));
       string solution = await File.ReadAllTextAsync(DiagramsHost.RepoFile("timewarp-dev-tools.slnx"));
 
-      program.ShouldContain(".AddDiagrams()");
-      project.ShouldContain("timewarp-dev-tools-diagrams.csproj");
+      program.ShouldNotContain("AddDiagrams");
+      project.ShouldNotContain("timewarp-dev-tools-diagrams.csproj");
       solution.ShouldContain("source/timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj");
     }
 
@@ -282,11 +298,16 @@ namespace DiagramsPlugin_
 
   file static class DiagramsHost
   {
-    public static async Task<(WebApplication HostWebApplication, HttpClient SessionHttpClient)> StartAsync(string repositoryRoot)
+    public static async Task<(WebApplication HostWebApplication, HttpClient SessionHttpClient)> StartAsync(string repositoryRoot, bool withProviders = true)
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
       webApplicationBuilder.WebHost.UseTestServer();
       webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams(repositoryRoot));
+      if (withProviders)
+      {
+        webApplicationBuilder.Services.AddFakeDiagramProviders();
+      }
+
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
       webApplicationBuilder.Services.AddSingleton<InspectorLog>();
 
@@ -296,9 +317,9 @@ namespace DiagramsPlugin_
       return (webApplication, webApplication.GetTestClient());
     }
 
-    public static async Task<string> GetPageAsync(string repositoryRoot)
+    public static async Task<string> GetPageAsync(string repositoryRoot, bool withProviders = true)
     {
-      (WebApplication webApplication, HttpClient sourceHttpClient) = await StartAsync(repositoryRoot);
+      (WebApplication webApplication, HttpClient sourceHttpClient) = await StartAsync(repositoryRoot, withProviders);
       await using WebApplication startedWebApplication = webApplication;
       using HttpClient httpClient = sourceHttpClient;
       return await httpClient.GetStringAsync(new Uri("/diagrams", UriKind.Relative));
@@ -310,6 +331,7 @@ namespace DiagramsPlugin_
       hostApplicationBuilder.Services.AddSingleton<IRepositoryLoader, FolderRepositoryLoader>();
       hostApplicationBuilder.Services.Configure<DiagramsOptions>(diagramsOptions => diagramsOptions.DebounceMilliseconds = 50);
       hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams(repositoryRoot));
+      hostApplicationBuilder.Services.AddFakeDiagramProviders();
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       ServiceCollection serviceCollection = new();

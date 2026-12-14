@@ -142,7 +142,7 @@
   private static string Milliseconds(TimeSpan timeSpan) =>
     timeSpan.TotalMilliseconds.ToString("N0", CultureInfo.InvariantCulture) + " ms";
 
-  private static string DownloadName(DiagramEntry diagramEntry) => $"{DiagramKinds.Slug(diagramEntry.DiagramKind)}-{diagramEntry.Name}";
+  private static string DownloadName(DiagramEntry diagramEntry) => $"{diagramEntry.DiagramKind.Slug}-{diagramEntry.Name}";
 }
 
 <section class="diagrams" data-qa="diagrams" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")" @ref="PageElementReference">
@@ -277,9 +277,9 @@
           {
             DiagramKind diagramKind = diagramListGroup.DiagramKind;
             bool expanded = !DiagramsState.CollapsedKinds.Contains(diagramKind);
-            <details class="kind-group" open="@expanded" data-qa="diagrams-kind-group" data-kind="@DiagramKinds.Slug(diagramKind)" data-open="@(expanded ? "true" : "false")">
+            <details class="kind-group" open="@expanded" data-qa="diagrams-kind-group" data-kind="@diagramKind.Slug" data-open="@(expanded ? "true" : "false")">
               <summary class="kind-title" data-qa="diagrams-kind-summary" @onclick="() => ToggleKindGroupAsync(diagramKind)" @onclick:preventDefault>
-                <span data-qa="diagrams-kind" data-kind="@DiagramKinds.Slug(diagramKind)">@DiagramKinds.Title(diagramKind)</span>
+                <span data-qa="diagrams-kind" data-kind="@diagramKind.Slug">@diagramKind.Title</span>
                 <span class="kind-count" data-qa="diagrams-kind-count" data-count="@diagramListGroup.Entries.Length">(@diagramListGroup.Entries.Length)</span>
               </summary>
               <ul class="kind-items">
@@ -288,7 +288,7 @@
                   bool selected = diagramEntry.Id == selectedDiagramEntry?.Id;
                   <li>
                     <button type="button" class="diagram-item @(selected ? "selected" : "")" data-qa="diagrams-item"
-                            data-diagram-id="@diagramEntry.Id" data-kind="@DiagramKinds.Slug(diagramEntry.DiagramKind)" data-name="@diagramEntry.Name"
+                            data-diagram-id="@diagramEntry.Id" data-kind="@diagramEntry.DiagramKind.Slug" data-name="@diagramEntry.Name"
                             title="@(diagramEntry.RelativePath ?? diagramEntry.Name)"
                             aria-current="@(selected ? "true" : "false")" @onclick="() => SelectAsync(diagramEntry.Id)">
                       <span class="item-name">@diagramEntry.Name</span>
@@ -307,11 +307,11 @@
           {
             <p class="empty" data-qa="diagrams-no-matches">No diagrams match the filter.</p>
           }
-          @if (!diagramCatalog.HasRamaniModels)
+          @if (!diagramCatalog.HasModelDiagrams)
           {
             <p class="empty" data-qa="diagrams-empty">
-              No Ramani models found. A state machine (<code>Machine.Named&lt;S, C&gt;(...)...Build()</code>) or a class model
-              (<code>ClassModel.Named(...)...Build()</code>) in this repository's C# shows up here when it is saved.
+              No models found. The models this page draws come from the diagram providers the host registers
+              (a domain's provider package); a model in this repository's C# that one of them reads shows up here when it is saved.
             </p>
           }
         </nav>

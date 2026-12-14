@@ -8,6 +8,7 @@
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -19,7 +20,8 @@
 #region Design
 // Renders DiagramsPage with bUnit the way diagrams-plugin.render.cs does: the services
 // AddTimeWarpDevTools registers, copied into bUnit without the server Razor component services, the
-// generated mediator, an interactive renderer and loose JS interop, and a FolderRepositoryLoader (an
+// generated mediator, an interactive renderer and loose JS interop, the fake diagram providers from
+// tests/timewarp-dev-tools-diagrams-test-providers (the plugin ships no reader), and a FolderRepositoryLoader (an
 // AdhocWorkspace over the folder's files, so no restore or design-time build). The many-repository
 // fixture has 36 models under source/ and 8 under tests/; with the observed package diagram the
 // catalog holds 45 entries. Each event is found and fired inside InvokeAsync: the page re-renders once
@@ -42,6 +44,7 @@ namespace DiagramsSidebar_
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools.Diagrams;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
+  using TimeWarp.DevTools.Diagrams.TestProviders;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.Shell;
   using TimeWarp.Mediator.Generated;
@@ -186,6 +189,7 @@ namespace DiagramsSidebar_
       hostApplicationBuilder.Services.AddSingleton<IRepositoryLoader, FolderRepositoryLoader>();
       hostApplicationBuilder.Services.Configure<DiagramsOptions>(diagramsOptions => diagramsOptions.DebounceMilliseconds = 50);
       hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams(repositoryRoot));
+      hostApplicationBuilder.Services.AddFakeDiagramProviders();
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       ServiceCollection serviceCollection = new();

@@ -1,7 +1,9 @@
 # RFC: where DevTools viewers and cross-repo adapters live
 
-Status: all six decisions resolved (2026-12-14). Decisions 3, 4, 6 by 3–0 ballot; Decisions 1, 2, 5 by Steven. Fold-in is open on this task. This file is working material. Nothing here is a rule
-until it is folded into `documentation/writing-a-plugin.md`, the readme, and the repos.
+Status: all six decisions resolved (2026-12-14). Decisions 3, 4, 6 by 3–0 ballot; Decisions 1, 2, 5 by Steven. Folded in on this task (2026-12-14): the rule is now
+`documentation/writing-a-plugin.md` section 1 and the readme; Diagrams is the generic viewport with
+a provider contract; provider tasks are timewarp-ramani 049 and timewarp-muundo 014, and the
+composed host is timewarp-ganda 837. This file stays as the decision record.
 
 ## Why this exists
 

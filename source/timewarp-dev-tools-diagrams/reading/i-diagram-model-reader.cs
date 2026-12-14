@@ -1,13 +1,16 @@
 #region Purpose
-// The seam one Ramani model kind plugs into: find its chains in a C# file and draw each one.
+// The file half of the provider contract: find one kind of model in a C# file and draw each one.
 #endregion
 
 #region Design
+// The platform ships no reader. A domain ships its readers in a provider package (Ramani's state
+// machines and class models, for example) and registers them with AddDiagramModelReader, so a host
+// that adds the provider sees its kinds in the sidebar with no catalog or page change.
 // A reader works on syntax only: it never compiles or runs the repository's code. Marker is a
 // plain-text hint (`Machine.Named`, `ClassModel.Named`): a file without it is not parsed for this
-// kind, which keeps a large repository fast. A reader must not throw for a bad chain; it returns a
-// reading with error diagnostics. The plugin registers readers with TryAddEnumerable, so a reader
-// for a new kind (Ramani task 048) is one more service.
+// reader, which keeps a large repository fast. A reader must not throw for a bad model; it returns a
+// reading with error diagnostics. DiagramKind is the kind its readings usually carry; each
+// ModelReading names its own kind, so one reader may return more than one.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Reading;

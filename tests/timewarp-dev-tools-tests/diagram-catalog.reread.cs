@@ -2,18 +2,23 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:project $(SourceDirectory)timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj
 #:property PublishAot=false
 
 #region Purpose
 // DiagramCatalogBuilder.Reread and DiagramWorkspace keep the last good drawing, stale, while a live
-// edit leaves a model unreadable, and redraw it once the edit reads again.
+// edit leaves a model unreadable, and redraw it once the edit reads again. The models come from the fake
+// providers; the catalog draws nothing itself.
 #endregion
 
 #region Design
 // Fixture: tests/fixtures/diagrams/sample-repository, edited only in a temporary copy. The catalog
 // comes from FolderRepositoryLoader, an AdhocWorkspace over a folder's .cs and .csproj files, so no
 // restore or design-time build is needed. The loader and TemporaryCopy repeat the ones in
-// diagram-readers.read.cs because each runfile compiles alone.
+// diagram-catalog.build.cs because each runfile compiles alone. The readers are the fake providers in
+// tests/timewarp-dev-tools-diagrams-test-providers (a state machine and a class model reader and an
+// observed package solution reader): the platform ships no reader, and a domain package would close a
+// dependency ring.
 // The unreadable-file test holds the file with FileShare.None and, off Windows, clears its mode, so
 // the re-read throws; when the read still succeeds (root), there is no failed read to check.
 // The live-reload test runs DiagramWorkspace with a short debounce and waits for CatalogChanged.
@@ -32,8 +37,7 @@ namespace DiagramCatalog_
   using Microsoft.Extensions.Options;
   using TimeWarp.DevTools.Diagrams;
   using TimeWarp.DevTools.Diagrams.Catalog;
-  using TimeWarp.DevTools.Diagrams.Reading.ClassModels;
-  using TimeWarp.DevTools.Diagrams.Reading.StateMachines;
+  using TimeWarp.DevTools.Diagrams.TestProviders;
   using TimeWarp.DevTools.RepoExplorer.Loading;
 
   [TestTag("Diagrams")]
@@ -105,7 +109,7 @@ namespace DiagramCatalog_
 
       await File.WriteAllTextAsync(machineFile, "namespace DoorModel;\n\npublic static class DoorMachine { }\n");
       DiagramCatalog removedDiagramCatalog = diagramCatalogBuilder.Reread(brokenDiagramCatalog, machineFile, 3);
-      removedDiagramCatalog.Entries.ShouldNotContain(diagramEntry => diagramEntry.DiagramKind == DiagramKind.StateMachine);
+      removedDiagramCatalog.Entries.ShouldNotContain(diagramEntry => diagramEntry.DiagramKind == FakeStateMachineReader.StateMachineDiagramKind);
       removedDiagramCatalog.Entries.Length.ShouldBe(diagramCatalog.Entries.Length - 1);
     }
 
@@ -194,10 +198,10 @@ namespace DiagramCatalog_
     }
 
     private static DiagramEntry Machine(DiagramCatalog diagramCatalog) =>
-      diagramCatalog.Entries.Single(diagramEntry => diagramEntry.DiagramKind == DiagramKind.StateMachine);
+      diagramCatalog.Entries.Single(diagramEntry => diagramEntry.DiagramKind == FakeStateMachineReader.StateMachineDiagramKind);
 
     private static DiagramCatalogBuilder CatalogBuilder(string root) =>
-      new(new FolderRepositoryLoader(), [new StateMachineReader(), new ClassModelReader()]);
+      new(new FolderRepositoryLoader(), [new FakeStateMachineReader(), new FakeClassModelReader()], [new FakeObservedPackageReader()]);
 
     internal static string Fixture(params string[] parts) => Path.Combine([RepoRoot(), "tests", "fixtures", "diagrams", .. parts]);
 

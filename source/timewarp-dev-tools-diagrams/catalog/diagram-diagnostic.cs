@@ -6,6 +6,7 @@
 // RelativePath is relative to the repository root, with forward slashes, so a reference pasted into
 // an agent session reads the same on every machine. Line is 1-based; 0 means the whole file.
 // Reference is the click-to-copy text: `path/to/file.cs:42 — message`.
+// DiagramReferences.RelativePath makes that repository-relative, forward-slash path.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Catalog;
@@ -35,6 +36,9 @@ public sealed record DiagramDiagnostic(DiagramDiagnosticSeverity DiagramDiagnost
 
 public static class DiagramReferences
 {
+  public static string RelativePath(string repositoryRoot, string path) =>
+    Path.GetRelativePath(repositoryRoot, path).Replace('\\', '/');
+
   public static string Format(string? relativePath, int line, string name)
   {
     string place = relativePath is null ? "" : line > 0 ? $"{relativePath}:{line.ToString(CultureInfo.InvariantCulture)}" : relativePath;
