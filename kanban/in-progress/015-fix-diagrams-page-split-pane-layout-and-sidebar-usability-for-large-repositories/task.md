@@ -87,6 +87,9 @@ bump, no release.
 - Review oracle: grok, session 01a27277-6d58-72b2-92c5-abd0851684fc, effort 3, roster general, round 1 (2026-12-14)
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27277-6d58-72b2-92c5-abd0851684fc, max-turns 200, artifacts general.md, merged.md — 2026-12-14T03:02:41Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7a599c13-f140-4b01-bbeb-b93881f02e34, max-turns 500, Done — 2026-12-14T03:07:34Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b3c8718e-60d4-40e0-a918-97c84be585ff, max-turns 500, Done — 2026-12-14T03:08:45Z
+- Review oracle: grok, session 01a27286-2b01-7cb0-921e-9813a7eae4d9, effort 2, roster general, round 2 (2026-12-14)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27286-2b01-7cb0-921e-9813a7eae4d9, max-turns 120, artifacts review/round-2/general.md, review/round-2/merged.md, review/disposition.md — 2026-12-14T03:15:47Z
 
 ## Results
 
@@ -146,6 +149,8 @@ Fix-pass gates (review round 1; `./bin/dev test` has no file parameter):
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-layout.browser.cs`: pass 3/3 (edited; drawing inside the stage after Show source and Hide list, source lines scroll sideways; run with `DIAGRAMS_EVIDENCE_DIRECTORY` to retake the four themed shots)
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-host.browser.cs`: pass 7/7 (edited; invalid-edit test zooms first so its kept-view check is a manual view)
 
+Review disposition (round 2, effort 2, roster general): clean. Final counts are bug 0 open / 2 fixed, suggestion 0, nit 0. M1 and M2 stay fixed; round 2 found nothing new. Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ### How to validate
 
 Smoke:
@@ -175,8 +180,8 @@ Expect:
 
 ## Review
 
-- Round 1: M1, M2 fixed in the fix pass; round 2 pending
-
+- Round 1: M1, M2 fixed in the fix pass
+- Round 2: Done
 ## Notes
 
 - Origin: Steven 2026-12-14, testing `/diagrams` from task `014` against `timewarp-ramani` and `timewarp-architecture`: "you get overwhelmed on the left with the diagrams up at the top, so you have to click down, then scroll back up, and so forth." Also flagged that Show Source in a right-hand column is way too narrow when using vertical browser tabs + DevTools nav + Diagrams sidebar.

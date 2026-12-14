@@ -6,15 +6,15 @@
 **Plan / brief:** task.md — bound `/diagrams` to the shell viewport, scroll the sidebar on its own, stack Show source full width, and make a long list filterable
 **Effort:** 3 (by diff size; roster is general only)
 **Reviewer roster:** general
-**Session IDs:** grok review session 01a27277-6d58-72b2-92c5-abd0851684fc (2026-12-14). Implementer sessions are on task.md.
+**Session IDs:** grok review session 01a27277-6d58-72b2-92c5-abd0851684fc (round 1, 2026-12-14). Round 2: grok session 01a27286-2b01-7cb0-921e-9813a7eae4d9 (2026-12-14). Implementer sessions are on task.md.
 
 ## Budget (by-diff)
 
-- Lines changed: 3057
-- Effort: 3
+- Lines changed: 225
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -27,3 +27,10 @@
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
 - Judge the listed evidence screenshots as product pages (title, placement, copy), not only the diff
+
+## Round 2
+
+**Date:** 2026-12-14
+**Diff scope:** delta since round 1, `dc47aa4..HEAD` (fix `7f944de`, land `d07f7e6`, evidence `0dcc8f0`). Product files: `DiagramSourcePane.razor.css`, `wwwroot/diagrams-viewport.js`, `diagrams-layout.browser.cs`, `diagrams-host.browser.cs`.
+**Effort:** 2, roster general, turn cap 120 (Budget section above)
+**Re-review:** M1 and M2 from `review/round-1/merged.md`, plus new defects on that delta, plus the listed evidence screenshots
