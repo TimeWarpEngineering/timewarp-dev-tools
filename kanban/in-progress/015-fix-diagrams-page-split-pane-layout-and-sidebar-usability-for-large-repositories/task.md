@@ -84,6 +84,8 @@ bump, no release.
 - Created: 264285 (2026-12-14)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 07b0797f-2e77-437f-8ac9-5519a5e92912, max-turns 500, Done — 2026-12-14T02:50:49Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 970d8ca7-3ab3-4ada-919f-8d5f6d504c1a, max-turns 500, Done — 2026-12-14T02:52:38Z
+- Review oracle: grok, session 01a27277-6d58-72b2-92c5-abd0851684fc, effort 3, roster general, round 1 (2026-12-14)
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27277-6d58-72b2-92c5-abd0851684fc, max-turns 200, artifacts general.md, merged.md — 2026-12-14T03:02:41Z
 
 ## Results
 
@@ -132,6 +134,17 @@ Gates (each run once on the final tree; `./bin/dev test` has no file parameter, 
 - `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-ingest-cors.cs`: pass 8/8
 - `./bin/dev deps check`: not run (no package reference changed; the dev CLI has no such command)
 
+Review round 1 (effort 3, roster general) is `review/round-1/merged.md`; framework `review/review-framework.md`. Both bugs are fixed in the fix pass:
+M1 (long source lines clipped): `.source-lines` gets `min-width: 0`, so the list keeps the pane's width and scrolls sideways.
+M2 (Show source left the drawing at the fit for the taller stage): the viewport script refits on a stage ResizeObserver while the view is still the automatic fit; a zoom, pan or Reset makes it manual and a resize leaves it alone.
+Fix-pass evidence: [DiagramSourcePane](evidence/diagram-source-pane.png), [DiagramSourcePane scrolled to the line end](evidence/diagram-source-pane-scrolled.png), and the retaken [show source, dark](evidence/diagrams-show-source-dark.png) / [light](evidence/diagrams-show-source-light.png).
+
+Fix-pass gates (review round 1; `./bin/dev test` has no file parameter):
+
+- `./bin/dev build`: pass (0 warnings, 0 errors)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-layout.browser.cs`: pass 3/3 (edited; drawing inside the stage after Show source and Hide list, source lines scroll sideways; run with `DIAGRAMS_EVIDENCE_DIRECTORY` to retake the four themed shots)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-host.browser.cs`: pass 7/7 (edited; invalid-edit test zooms first so its kept-view check is a manual view)
+
 ### How to validate
 
 Smoke:
@@ -152,11 +165,22 @@ Expect:
   models shown the count is "45 of 45" and the "8 test models hidden" line goes away. The group
   collapses and expands, and its "(26)" count stays.
 - Step 4: the source pane sits under the diagram at the same width, and each scrolls on its own.
+  The drawing refits to the shorter stage when Show source opens (nothing cut at its bottom edge),
+  and a long source line scrolls sideways to its end instead of being clipped. After a zoom or pan,
+  Show source keeps that view.
   Hide list removes the sidebar and widens the diagram. Both themes colour the list scrollbar.
 - Automated: `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-layout.browser.cs` and
   `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` pass.
+
+## Review
+
+- Round 1: M1, M2 fixed in the fix pass; round 2 pending
 
 ## Notes
 
 - Origin: Steven 2026-12-14, testing `/diagrams` from task `014` against `timewarp-ramani` and `timewarp-architecture`: "you get overwhelmed on the left with the diagrams up at the top, so you have to click down, then scroll back up, and so forth." Also flagged that Show Source in a right-hand column is way too narrow when using vertical browser tabs + DevTools nav + Diagrams sidebar.
 - Check `DiagramViewport.razor.css` too so the SVG canvas uses the available vertical height cleanly inside the bounded `.diagram-main` pane instead of leaving dead space or clipping the toolbar.
+
+## Learnings
+
+- Misread: the Goal restatement's done-when sentence requires `./bin/dev build` and the Diagrams test files. The task's acceptance criteria also require the Repo Explorer, State, and standalone host Jaribu tests, and the requirements keep the ingest CORS tests green. The restatement also skips themed scrollbars, which the task asks for. The recorded Results still list those runs, and the list and source panes set `scrollbar-color`, so the narrower sentence did not drop the work.

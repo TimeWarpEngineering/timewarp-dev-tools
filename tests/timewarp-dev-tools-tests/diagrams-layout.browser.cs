@@ -10,7 +10,8 @@
 // Closed-box check of the Diagrams page layout in a real browser on a repository with many models
 // (task 015): the sidebar list scrolls on its own while the shell content does not, a click on the
 // last item keeps the drawing inside the browser viewport with no scroll-back, Show source stacks
-// the source under the diagram at full width, and Hide list widens the diagram column. Both themes.
+// the source under the diagram at full width, the drawing refits to the smaller stage, a long source
+// line scrolls sideways instead of being clipped, and Hide list widens the diagram column. Both themes.
 #endregion
 
 #region Design
@@ -21,7 +22,8 @@
 // Explorer reads nothing. Chromium runs headless at 1280 x 800, a laptop window with vertical tabs,
 // so the list is far taller than the page. Geometry is read with getBoundingClientRect in one
 // evaluate per check. When DIAGRAMS_EVIDENCE_DIRECTORY is set, the dark and light runs save
-// screenshots there (the task's evidence); otherwise nothing is written. The process runs under
+// screenshots there (the task's evidence); otherwise nothing is written. The stage refits on a
+// ResizeObserver callback, so the drawing-inside-the-stage check waits for it to settle. The process runs under
 // Amuru; cancelling its token stops it in CleanUpOnce.
 #endregion
 
@@ -219,6 +221,7 @@ namespace DiagramsLayout_
         {
           await page.Locator("[data-qa=diagrams-toggle-source]").ClickAsync();
           await page.Locator("[data-qa=diagrams-source-pane]").WaitForAsync();
+          await WaitForDrawingInsideStageAsync(page, "after Show source");
 
           JsonElement metrics = await page.EvaluateAsync<JsonElement>(GeometryScript);
           JsonElement main = metrics.GetProperty("main");
@@ -231,6 +234,11 @@ namespace DiagramsLayout_
           AssertInside(source, "source pane");
           metrics.GetProperty("contentScrollTop").GetDouble().ShouldBe(0);
           metrics.GetProperty("sourceLinesOverflow").GetString().ShouldBe("auto");
+          JsonElement sourceLines = metrics.GetProperty("sourceLines");
+          sourceLines.GetProperty("right").GetDouble().ShouldBeLessThanOrEqualTo(source.GetProperty("right").GetDouble() + 1, "the source lines are wider than the source pane");
+          sourceLines.GetProperty("scrollWidth").GetDouble().ShouldBeGreaterThan(sourceLines.GetProperty("clientWidth").GetDouble(), "the long fixture comment does not scroll sideways");
+          double scrolled = await page.Locator("[data-qa=diagrams-source-lines]").EvaluateAsync<double>("list => { list.scrollLeft = list.scrollWidth; return list.scrollLeft; }");
+          scrolled.ShouldBeGreaterThan(0, "the source lines cannot be scrolled sideways");
           await SaveEvidenceAsync(page, $"diagrams-show-source-{name}.png");
 
           double mainWidth = main.GetProperty("width").GetDouble();
@@ -238,6 +246,7 @@ namespace DiagramsLayout_
           await page.Locator("[data-qa=diagrams-sidebar]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
           JsonElement collapsed = await page.EvaluateAsync<JsonElement>(GeometryScript);
           collapsed.GetProperty("main").GetProperty("width").GetDouble().ShouldBeGreaterThan(mainWidth + 150);
+          await WaitForDrawingInsideStageAsync(page, "after Hide list");
           collapsed.GetProperty("source").GetProperty("width").GetDouble().ShouldBe(collapsed.GetProperty("main").GetProperty("width").GetDouble(), 2);
           (await page.Locator("[data-qa=diagrams-toggle-list]").TextContentAsync() ?? "").Trim().ShouldBe("Show list");
 
@@ -271,10 +280,39 @@ namespace DiagramsLayout_
           stage: box('[data-qa=viewport-stage]'),
           source: box('[data-qa=diagrams-source-pane]'),
           item: box('[data-qa=diagrams-item][aria-current=true]'),
-          sourceLinesOverflow: sourceLines ? getComputedStyle(sourceLines).overflowY : ''
+          sourceLinesOverflow: sourceLines ? getComputedStyle(sourceLines).overflowY : '',
+          sourceLines: sourceLines
+            ? { right: sourceLines.getBoundingClientRect().right, scrollWidth: sourceLines.scrollWidth, clientWidth: sourceLines.clientWidth }
+            : null
         };
       }
       """;
+
+    private static async Task WaitForDrawingInsideStageAsync(IPage page, string when)
+    {
+      const string InsideScript = """
+        () => {
+          const stage = document.querySelector('[data-qa=viewport-stage]');
+          const svg = stage?.querySelector('svg');
+          if (!stage || !svg) { return false; }
+          const s = stage.getBoundingClientRect();
+          const d = svg.getBoundingClientRect();
+          return d.left >= s.left - 1 && d.right <= s.right + 1 && d.top >= s.top - 1 && d.bottom <= s.bottom + 1;
+        }
+        """;
+      bool inside = true;
+      try
+      {
+        await page.WaitForFunctionAsync(InsideScript, null, new PageWaitForFunctionOptions { Timeout = 5_000 });
+      }
+      catch (System.TimeoutException)
+      {
+        inside = false;
+      }
+
+      string scale = await page.Locator("[data-qa=viewport-stage]").GetAttributeAsync("data-scale") ?? "";
+      inside.ShouldBeTrue($"The drawing is not inside the stage {when} (scale {scale}).");
+    }
 
     private static void AssertInside(JsonElement box, string what)
     {

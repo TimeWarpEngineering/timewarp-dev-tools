@@ -67,6 +67,9 @@
   margin: 0;
   padding: 0;
   flex: 1 1 auto;
+  /* Without min-width: 0 the list grows to its longest line and the pane clips it; with it the
+     list takes the pane width and scrolls sideways (task 015 review M1). */
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   scrollbar-color: var(--devtools-scrollbar-thumb, gray) var(--devtools-scrollbar-track, transparent);
@@ -76,6 +79,9 @@
 
 .source-line {
   display: flex;
+  /* A long line keeps its highlight across the full scrolled width. */
+  width: max-content;
+  min-width: 100%;
 }
 
 .source-line.model-line {
