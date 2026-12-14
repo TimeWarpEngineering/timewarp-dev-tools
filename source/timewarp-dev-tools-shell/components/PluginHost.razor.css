@@ -1,0 +1,7 @@
+/* The host takes the content area's height, so a plugin page can bound itself with height: 100% and
+   scroll its own panes (the Diagrams page, task 015). A page taller than this still overflows into
+   .devtools-content, which keeps scrolling it as before. */
+.plugin-host {
+  height: 100%;
+  min-height: 0;
+}

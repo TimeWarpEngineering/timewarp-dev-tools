@@ -8,6 +8,9 @@
 // old view, restore or fit the new one). The stage carries data-scale, data-x and data-y so a
 // browser test can read the view. A copy writes the clipboard when it can and always records the
 // text on the status element (data-copied), so the page and a test can both see what was copied.
+// A ResizeObserver on the stage refits the drawing when the stage changes size (Show source, Hide
+// list, an error banner, a window resize) while the view is still the automatic fit. A zoom, pan or
+// Reset makes the view manual, and a resize leaves a manual view alone; Fit makes it automatic again.
 // #endregion
 
 const states = new WeakMap();
@@ -21,7 +24,7 @@ export function attach(root) {
     return;
   }
 
-  const state = { scale: 1, x: 0, y: 0, diagramId: root.dataset.diagramId, views: new Map(), drag: null, rawSvg: '', observer: null, listeners: [] };
+  const state = { scale: 1, x: 0, y: 0, autoFit: true, diagramId: root.dataset.diagramId, views: new Map(), drag: null, rawSvg: '', observer: null, resizeObserver: null, stageSize: null, listeners: [] };
   states.set(root, state);
 
   const on = (target, type, handler, options) => {
@@ -39,6 +42,13 @@ export function attach(root) {
   state.observer = new MutationObserver(mutations => onMutations(root, state, mutations));
   state.observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-diagram-id'] });
 
+  const stageElement = stage(root);
+  if (stageElement && typeof ResizeObserver === 'function') {
+    state.stageSize = { width: stageElement.clientWidth, height: stageElement.clientHeight };
+    state.resizeObserver = new ResizeObserver(() => onStageResize(root, state));
+    state.resizeObserver.observe(stageElement);
+  }
+
   normalize(root, state);
   fit(root, state);
 }
@@ -50,6 +60,7 @@ export function detach(root) {
   }
 
   state.observer?.disconnect();
+  state.resizeObserver?.disconnect();
   state.listeners.forEach(remove => remove());
   states.delete(root);
 }
@@ -96,10 +107,10 @@ function onMutations(root, state, mutations) {
   }
 
   if (idChanged && root.dataset.diagramId !== state.diagramId) {
-    state.views.set(state.diagramId, { scale: state.scale, x: state.x, y: state.y });
+    state.views.set(state.diagramId, { scale: state.scale, x: state.x, y: state.y, autoFit: state.autoFit });
     state.diagramId = root.dataset.diagramId;
     const view = state.views.get(state.diagramId);
-    if (view) {
+    if (view && !view.autoFit) {
       Object.assign(state, view);
       apply(root, state);
     } else {
@@ -107,6 +118,25 @@ function onMutations(root, state, mutations) {
     }
   } else if (svgChanged) {
     apply(root, state);
+  }
+}
+
+// The stage is sized by flex, so it changes with Show source, Hide list, a banner or the window.
+function onStageResize(root, state) {
+  const stageElement = stage(root);
+  if (!stageElement) {
+    return;
+  }
+
+  const size = { width: stageElement.clientWidth, height: stageElement.clientHeight };
+  const previous = state.stageSize;
+  state.stageSize = size;
+  if (previous && previous.width === size.width && previous.height === size.height) {
+    return;
+  }
+
+  if (state.autoFit && !state.drag) {
+    fit(root, state);
   }
 }
 
@@ -153,6 +183,7 @@ function apply(root, state) {
 }
 
 function fit(root, state) {
+  state.autoFit = true;
   const svg = svgOf(root);
   const stageElement = stage(root);
   if (!svg || !stageElement) {
@@ -173,6 +204,7 @@ function fit(root, state) {
 function reset(root, state) {
   const svg = svgOf(root);
   const stageElement = stage(root);
+  state.autoFit = false;
   state.scale = 1;
   if (svg && stageElement) {
     const size = naturalSize(svg);
@@ -195,6 +227,7 @@ function zoomAt(root, state, factor, clientX, clientY) {
   const rect = stageElement.getBoundingClientRect();
   const pointX = clientX === undefined ? rect.width / 2 : clientX - rect.left;
   const pointY = clientY === undefined ? rect.height / 2 : clientY - rect.top;
+  state.autoFit = false;
   const scale = clamp(state.scale * factor);
   const ratio = scale / state.scale;
   state.x = pointX - (pointX - state.x) * ratio;
@@ -240,6 +273,7 @@ function onPointerMove(root, state, event) {
   }
 
   drag.moved = true;
+  state.autoFit = false;
   stage(root)?.classList.add('dragging');
   state.x = drag.x + dx;
   state.y = drag.y + dy;

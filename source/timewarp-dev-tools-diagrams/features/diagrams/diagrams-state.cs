@@ -1,14 +1,19 @@
 #region Purpose
 // The Diagrams page's state: the catalog it shows, the selected diagram, the source pane toggle,
-// whether a load is running, and the open folder listing.
+// whether a load is running, the open folder listing, and how the sidebar list is narrowed and laid
+// out (filter, hidden test models, collapsed kind groups, hidden list).
 #endregion
 
 #region Design
 // Per circuit. Which repository the host draws is DiagramWorkspace's (a singleton), so every circuit
 // and a browser reload see the same choice; this state holds what this page shows of it.
 // SelectedId survives a live reload because entry ids are stable. Adopt picks a selection when the
-// current one is gone: the first Ramani model, else the observed package diagram.
+// current one is gone: the first Ramani model outside test code, else the first Ramani model, else
+// the observed package diagram.
 // FolderListing is null while the browse control is closed.
+// Filter, HideTestModels and CollapsedKinds only change what the sidebar lists (DiagramListView);
+// they never change the selection. HideTestModels starts on so test models do not flood a large
+// repository's list. ListHidden collapses the whole sidebar.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Features.Diagrams;
@@ -25,6 +30,14 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   public bool ShowSource { get; private set; }
 
+  public string Filter { get; private set; } = "";
+
+  public bool HideTestModels { get; private set; } = true;
+
+  public ImmutableHashSet<DiagramKind> CollapsedKinds { get; private set; } = [];
+
+  public bool ListHidden { get; private set; }
+
   public DiagramEntry? SelectedDiagramEntry => DiagramCatalogResult?.DiagramCatalog?.Find(SelectedId);
 
   public override void Initialize()
@@ -34,6 +47,10 @@ public sealed partial class DiagramsState : State<DiagramsState>
     FolderListing = null;
     SelectedId = null;
     ShowSource = false;
+    Filter = "";
+    HideTestModels = true;
+    CollapsedKinds = [];
+    ListHidden = false;
   }
 
   private void Adopt(DiagramCatalogResult diagramCatalogResult)
@@ -45,7 +62,9 @@ public sealed partial class DiagramsState : State<DiagramsState>
       return;
     }
 
-    SelectedId = (diagramCatalog.Groups().SelectMany(group => group).FirstOrDefault(diagramEntry => DiagramKinds.IsRamani(diagramEntry.DiagramKind))
+    DiagramEntry[] ramaniDiagramEntries = [.. diagramCatalog.Groups().SelectMany(group => group).Where(diagramEntry => DiagramKinds.IsRamani(diagramEntry.DiagramKind))];
+    SelectedId = (ramaniDiagramEntries.FirstOrDefault(diagramEntry => !diagramEntry.IsTestModel)
+      ?? ramaniDiagramEntries.FirstOrDefault()
       ?? diagramCatalog.Entries.FirstOrDefault())?.Id;
   }
 }

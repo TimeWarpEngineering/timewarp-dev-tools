@@ -56,11 +56,12 @@ body[data-theme="dark"] .diagram-viewport {
   max-width: 32rem;
 }
 
+/* The stage takes the height the page gives the viewport (the Diagrams page bounds it). */
 .viewport-stage {
   position: relative;
+  flex: 1 1 auto;
   overflow: hidden;
-  height: 60vh;
-  min-height: 18rem;
+  min-height: 8rem;
   cursor: grab;
   touch-action: none;
   user-select: none;

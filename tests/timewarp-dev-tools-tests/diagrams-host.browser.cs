@@ -20,7 +20,8 @@
 // Chromium runs headless. Jaribu runs the tests in declaration order and the host keeps one catalog,
 // so the edits come last and each edit test writes the text it needs. The viewport script exposes
 // its view on the stage (data-scale, data-x, data-y) and every copy on a status element
-// (data-copied), so the tests need no clipboard permission. The process runs under Amuru; cancelling
+// (data-copied), so the tests need no clipboard permission. The invalid-edit test zooms first: a
+// manual view is kept when the error banner shrinks the stage, while an automatic fit would refit. The process runs under Amuru; cancelling
 // its token stops it in CleanUpOnce.
 #endregion
 
@@ -324,6 +325,7 @@ namespace DiagramsHost_
       IPage page = await OpenAsync(ColorScheme.Light);
       try
       {
+        await page.Locator("[data-qa=viewport-zoom-in]").ClickAsync();
         string goodSvg = await page.Locator("[data-qa=viewport-stage] svg").InnerHTMLAsync();
         double scale = await Scale(page);
 

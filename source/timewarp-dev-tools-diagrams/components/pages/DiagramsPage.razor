@@ -12,6 +12,11 @@
   // edits a file: it is a one-way viewer (no editor, no chat box, no layout editing).
   // A selected diagram with errors shows a banner of its diagnostics above the viewport; when an
   // earlier drawing exists the viewport keeps it, dimmed (DiagramEntry.IsStale).
+  // Layout: the page fills the shell's content height and never grows it; the sidebar list and the
+  // diagram column scroll on their own, so a click low in a long list keeps the diagram in view.
+  // Show source stacks the source under the diagram at full width. The sidebar lists
+  // DiagramListView of the catalog: the filter, the test-model toggle and the collapsed kind groups are
+  // state actions; each group is a details element whose summary click dispatches the toggle.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft, written from a finished load only when the box
@@ -121,6 +126,19 @@
 
   private Task ToggleSourceAsync() => DiagramsState.ToggleSource();
 
+  private Task ToggleListAsync() => DiagramsState.ToggleList();
+
+  private Task FilterAsync(ChangeEventArgs changeEventArgs) => DiagramsState.SetFilter(changeEventArgs.Value as string ?? "");
+
+  private Task ClearFilterAsync() => DiagramsState.SetFilter("");
+
+  private Task ToggleTestModelsAsync() => DiagramsState.ToggleTestModels();
+
+  private Task ToggleKindGroupAsync(DiagramKind diagramKind) => DiagramsState.ToggleKindGroup(diagramKind);
+
+  private static string Count(int count, string one, string many) =>
+    count.ToString(CultureInfo.InvariantCulture) + " " + (count == 1 ? one : many);
+
   private static string Milliseconds(TimeSpan timeSpan) =>
     timeSpan.TotalMilliseconds.ToString("N0", CultureInfo.InvariantCulture) + " ms";
 
@@ -226,45 +244,89 @@
       </details>
     }
 
-    <div class="diagrams-body">
-      <nav class="diagram-list" data-qa="diagrams-sidebar" aria-label="Diagrams">
-        @foreach (IGrouping<DiagramKind, DiagramEntry> group in diagramCatalog.Groups())
-        {
-          <h2 class="kind-title" data-qa="diagrams-kind" data-kind="@DiagramKinds.Slug(group.Key)">@DiagramKinds.Title(group.Key)</h2>
-          <ul class="kind-items">
-            @foreach (DiagramEntry diagramEntry in group)
+    DiagramListView diagramListView = DiagramListView.Of(diagramCatalog, DiagramsState.Filter, DiagramsState.HideTestModels);
+    <div class="diagrams-body @(DiagramsState.ListHidden ? "list-hidden" : "")" data-qa="diagrams-body">
+      @if (!DiagramsState.ListHidden)
+      {
+        <nav class="diagram-list" id="diagrams-list" data-qa="diagrams-sidebar" aria-label="Diagrams">
+          <div class="list-tools">
+            <div class="filter-row">
+              <input type="search" class="filter" placeholder="Filter by name or path" aria-label="Filter diagrams by name or path"
+                     spellcheck="false" autocomplete="off" data-qa="diagrams-filter"
+                     value="@DiagramsState.Filter" @oninput="FilterAsync" />
+              @if (DiagramsState.Filter.Length > 0)
+              {
+                <button type="button" class="filter-clear" data-qa="diagrams-filter-clear" title="Clear the filter" @onclick="ClearFilterAsync">Clear</button>
+              }
+            </div>
+            <div class="list-status">
+              <span class="match-count" data-qa="diagrams-match-count" data-shown="@diagramListView.ShownCount" data-total="@diagramListView.TotalCount">
+                @diagramListView.ShownCount of @diagramListView.TotalCount
+              </span>
+              <label class="test-toggle" title="Models under a tests/ folder">
+                <input type="checkbox" data-qa="diagrams-hide-tests" checked="@DiagramsState.HideTestModels" @onchange="ToggleTestModelsAsync" />
+                Hide test models
+              </label>
+            </div>
+            @if (DiagramsState.HideTestModels && diagramListView.HiddenTestCount > 0)
             {
-              bool selected = diagramEntry.Id == selectedDiagramEntry?.Id;
-              <li>
-                <button type="button" class="diagram-item @(selected ? "selected" : "")" data-qa="diagrams-item"
-                        data-diagram-id="@diagramEntry.Id" data-kind="@DiagramKinds.Slug(diagramEntry.DiagramKind)" data-name="@diagramEntry.Name"
-                        aria-current="@(selected ? "true" : "false")" @onclick="() => SelectAsync(diagramEntry.Id)">
-                  <span class="item-name">@diagramEntry.Name</span>
-                  @if (diagramEntry.HasErrors)
-                  {
-                    <span class="item-error" data-qa="diagrams-item-error" title="This model has errors">!</span>
-                  }
-                  <span class="item-path mono">@diagramEntry.RelativePath</span>
-                </button>
-              </li>
+              <p class="hidden-tests" data-qa="diagrams-hidden-tests" data-count="@diagramListView.HiddenTestCount">@Count(diagramListView.HiddenTestCount, "test model", "test models") hidden</p>
             }
-          </ul>
-        }
-        @if (!diagramCatalog.HasRamaniModels)
-        {
-          <p class="empty" data-qa="diagrams-empty">
-            No Ramani models found. A state machine (<code>Machine.Named&lt;S, C&gt;(...)...Build()</code>) or a class model
-            (<code>ClassModel.Named(...)...Build()</code>) in this repository's C# shows up here when it is saved.
-          </p>
-        }
-      </nav>
+          </div>
+          @foreach (DiagramListGroup diagramListGroup in diagramListView.Groups)
+          {
+            DiagramKind diagramKind = diagramListGroup.DiagramKind;
+            bool expanded = !DiagramsState.CollapsedKinds.Contains(diagramKind);
+            <details class="kind-group" open="@expanded" data-qa="diagrams-kind-group" data-kind="@DiagramKinds.Slug(diagramKind)" data-open="@(expanded ? "true" : "false")">
+              <summary class="kind-title" data-qa="diagrams-kind-summary" @onclick="() => ToggleKindGroupAsync(diagramKind)" @onclick:preventDefault>
+                <span data-qa="diagrams-kind" data-kind="@DiagramKinds.Slug(diagramKind)">@DiagramKinds.Title(diagramKind)</span>
+                <span class="kind-count" data-qa="diagrams-kind-count" data-count="@diagramListGroup.Entries.Length">(@diagramListGroup.Entries.Length)</span>
+              </summary>
+              <ul class="kind-items">
+                @foreach (DiagramEntry diagramEntry in diagramListGroup.Entries)
+                {
+                  bool selected = diagramEntry.Id == selectedDiagramEntry?.Id;
+                  <li>
+                    <button type="button" class="diagram-item @(selected ? "selected" : "")" data-qa="diagrams-item"
+                            data-diagram-id="@diagramEntry.Id" data-kind="@DiagramKinds.Slug(diagramEntry.DiagramKind)" data-name="@diagramEntry.Name"
+                            title="@(diagramEntry.RelativePath ?? diagramEntry.Name)"
+                            aria-current="@(selected ? "true" : "false")" @onclick="() => SelectAsync(diagramEntry.Id)">
+                      <span class="item-name">@diagramEntry.Name</span>
+                      @if (diagramEntry.HasErrors)
+                      {
+                        <span class="item-error" data-qa="diagrams-item-error" title="This model has errors">!</span>
+                      }
+                      <span class="item-path mono" data-qa="diagrams-item-path">@diagramEntry.RelativePath</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+          @if (diagramListView.ShownCount == 0 && diagramListView.TotalCount > 0)
+          {
+            <p class="empty" data-qa="diagrams-no-matches">No diagrams match the filter.</p>
+          }
+          @if (!diagramCatalog.HasRamaniModels)
+          {
+            <p class="empty" data-qa="diagrams-empty">
+              No Ramani models found. A state machine (<code>Machine.Named&lt;S, C&gt;(...)...Build()</code>) or a class model
+              (<code>ClassModel.Named(...)...Build()</code>) in this repository's C# shows up here when it is saved.
+            </p>
+          }
+        </nav>
+      }
 
-      <div class="diagram-main">
+      <div class="diagram-main" data-qa="diagrams-main">
         @if (selectedDiagramEntry is DiagramEntry diagramEntryShown)
         {
           <div class="diagram-heading">
+            <button type="button" class="toggle-list" data-qa="diagrams-toggle-list" aria-controls="diagrams-list"
+                    aria-expanded="@(DiagramsState.ListHidden ? "false" : "true")" @onclick="ToggleListAsync">
+              @(DiagramsState.ListHidden ? "Show list" : "Hide list")
+            </button>
             <h2 class="diagram-name" data-qa="diagrams-selected-name">@diagramEntryShown.Name</h2>
-            <button type="button" class="reference mono" data-qa="diagrams-reference" data-copy="@diagramEntryShown.Reference" title="Copy a reference to this model">@diagramEntryShown.Reference</button>
+            <button type="button" class="reference mono" data-qa="diagrams-reference" data-copy="@diagramEntryShown.Reference" title="Copy a reference to this model: @diagramEntryShown.Reference">@diagramEntryShown.Reference</button>
             <button type="button" class="toggle-source" data-qa="diagrams-toggle-source" aria-pressed="@(DiagramsState.ShowSource ? "true" : "false")" @onclick="ToggleSourceAsync">
               @(DiagramsState.ShowSource ? "Hide source" : "Show source")
             </button>
@@ -287,7 +349,7 @@
             </div>
           }
 
-          <div class="diagram-panes @(DiagramsState.ShowSource ? "with-source" : "")">
+          <div class="diagram-panes @(DiagramsState.ShowSource ? "with-source" : "")" data-qa="diagrams-panes">
             @if (diagramEntryShown.Svg is string svg)
             {
               <DiagramViewport DiagramId="@diagramEntryShown.Id" Svg="@svg" IsStale="@diagramEntryShown.IsStale"

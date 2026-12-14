@@ -1,0 +1,9 @@
+<Project>
+  <!-- Stops the search for the timewarp-dev-tools props: this fixture is its own repository. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>
