@@ -1,0 +1,41 @@
+#region Purpose
+// Draws the repository at a path the user typed or picked in the browse control.
+#endregion
+
+#region Design
+// DiagramWorkspace keeps the choice in memory for the running host and moves its file watcher there. A path that does not exist or has no .slnx at its root comes back as a message, so the page keeps its chooser. Picking closes the browse control.
+// The awaited result is read into a local before DiagramsState is read: the store state can be
+// replaced by another action (a clone) during the await, and a receiver read before it would write
+// into the replaced instance.
+#endregion
+
+namespace TimeWarp.DevTools.Diagrams.Features.Diagrams;
+
+partial class DiagramsState
+{
+  public static class OpenRepositoryActionSet
+  {
+    public sealed class Action : IAction
+    {
+      public Action(string repositoryRoot)
+      {
+        RepositoryRoot = repositoryRoot ?? "";
+      }
+
+      public string RepositoryRoot { get; }
+    }
+
+    public sealed class Handler(IStore store, DiagramWorkspace diagramWorkspace) : StateActionHandler<Action>(store)
+    {
+      private DiagramsState DiagramsState => Store.GetState<DiagramsState>();
+
+      public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
+      {
+        DiagramCatalogResult diagramCatalogResult = await diagramWorkspace.LatestAsync(diagramWorkspace.OpenAsync(action.RepositoryRoot));
+        DiagramsState.Adopt(diagramCatalogResult);
+        DiagramsState.Loading = false;
+        DiagramsState.FolderListing = null;
+      }
+    }
+  }
+}

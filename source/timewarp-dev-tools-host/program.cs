@@ -4,9 +4,11 @@
 
 #region Design
 // The software-factory view watches the machine, not one app, so DevTools must run on its own:
-// `dotnet run --project source/timewarp-dev-tools-host`. The host registers the Repo Explorer,
-// then the shell's built-in About plugin, so `/` opens the Repo Explorer. AddRepoExplorer() takes
-// no path: the plugin reads RepoExplorer:RepositoryRoot from configuration. `dev run [path]` sets
+// `dotnet run --project source/timewarp-dev-tools-host`. The host registers the Repo Explorer and
+// the Diagrams plugin, then the shell's built-in About plugin, so `/` opens the Repo Explorer.
+// AddRepoExplorer() takes no path: the plugin reads RepoExplorer:RepositoryRoot from configuration.
+// AddDiagrams() takes no path either: it reads Diagrams:RepositoryRoot, then the same
+// RepoExplorer:RepositoryRoot, so `dev run [path]` opens one repository in both. `dev run [path]` sets
 // it through the environment variable RepoExplorer__RepositoryRoot; with no value the page shows
 // the plugin's missing-path message and its repository chooser, and the host still serves About. State is not registered: it
 // needs an app that posts to it. A host that wants more plugins references their packages and adds
@@ -25,7 +27,7 @@ public static class Program
   {
     WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
     webApplicationBuilder.WebHost.UseStaticWebAssets();
-    webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer());
+    webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer().AddDiagrams());
     webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
     WebApplication webApplication = webApplicationBuilder.Build();

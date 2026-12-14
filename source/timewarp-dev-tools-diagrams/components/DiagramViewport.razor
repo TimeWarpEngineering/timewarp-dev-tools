@@ -1,0 +1,93 @@
+@namespace TimeWarp.DevTools.Diagrams.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+
+@code {
+  // Purpose: a reusable pan/zoom viewport for one Pele SVG, with its toolbar and exports.
+  // Design: the SVG is server-rendered markup, so prerender shows it with no script. Once interactive,
+  // diagrams-viewport.js attaches to the root once and owns pan, zoom, Fit, Reset, the exports and
+  // click-to-copy; Blazor never renders the canvas style, so a re-render (a live reload of the same
+  // DiagramId) swaps the SVG and keeps the transform. A new DiagramId fits the new drawing (or
+  // restores the view that diagram had). Elements, the Mermaid text and the reference ride on data
+  // attributes the script reads at click time, so a copy needs no round trip to the server.
+  // Theme: the scoped CSS maps Pele's --pele-* variables to the DevTools tokens, which follow
+  // body[data-theme]; the exports inline the resolved values so a downloaded file keeps the colours.
+  public const string ModulePath = "./_content/TimeWarp.DevTools.Diagrams/diagrams-viewport.js";
+
+  private ElementReference RootElementReference;
+  private IJSObjectReference? ModuleJSObjectReference;
+
+  [Parameter, EditorRequired] public string DiagramId { get; set; } = "";
+
+  [Parameter, EditorRequired] public string Svg { get; set; } = "";
+
+  [Parameter] public bool IsStale { get; set; }
+
+  [Parameter] public IReadOnlyDictionary<string, string>? Elements { get; set; }
+
+  [Parameter] public string? Mermaid { get; set; }
+
+  [Parameter] public string DownloadName { get; set; } = "diagram";
+
+  private string ElementsJson => JsonSerializer.Serialize(Elements ?? new Dictionary<string, string>());
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (firstRender && RendererInfo.IsInteractive)
+    {
+      try
+      {
+        ModuleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
+        if (ModuleJSObjectReference is not null)
+        {
+          await ModuleJSObjectReference.InvokeVoidAsync("attach", RootElementReference);
+        }
+      }
+      catch (JSDisconnectedException)
+      {
+      }
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (ModuleJSObjectReference is null)
+    {
+      return;
+    }
+
+    try
+    {
+      await ModuleJSObjectReference.InvokeVoidAsync("detach", RootElementReference);
+      await ModuleJSObjectReference.DisposeAsync();
+    }
+    catch (JSDisconnectedException)
+    {
+    }
+  }
+}
+
+<div class="diagram-viewport @(IsStale ? "stale" : "")" data-qa="diagram-viewport" @ref="RootElementReference"
+     data-diagram-id="@DiagramId" data-stale="@(IsStale ? "true" : "false")" data-element-refs="@ElementsJson"
+     data-mermaid="@Mermaid" data-download-name="@DownloadName">
+  <div class="viewport-toolbar" role="toolbar" aria-label="Diagram view">
+    <button type="button" data-viewport-action="zoom-out" data-qa="viewport-zoom-out" title="Zoom out">−</button>
+    <span class="viewport-zoom" data-qa="viewport-zoom">100%</span>
+    <button type="button" data-viewport-action="zoom-in" data-qa="viewport-zoom-in" title="Zoom in">+</button>
+    <button type="button" data-viewport-action="fit" data-qa="viewport-fit" title="Fit the diagram in the view">Fit</button>
+    <button type="button" data-viewport-action="reset" data-qa="viewport-reset" title="Actual size">100%</button>
+    <span class="viewport-separator"></span>
+    <button type="button" data-viewport-action="copy-svg" data-qa="viewport-copy-svg">Copy SVG</button>
+    <button type="button" data-viewport-action="download-svg" data-qa="viewport-download-svg">Download .svg</button>
+    <button type="button" data-viewport-action="download-png" data-qa="viewport-download-png">Download .png</button>
+    @if (Mermaid is not null)
+    {
+      <button type="button" data-viewport-action="copy-mermaid" data-qa="viewport-copy-mermaid">Copy Mermaid</button>
+    }
+    <span class="viewport-status" data-qa="viewport-status" data-viewport-status aria-live="polite"></span>
+  </div>
+  <div class="viewport-stage" data-viewport-stage data-qa="viewport-stage">
+    <div class="viewport-canvas" data-viewport-canvas>@((MarkupString)Svg)</div>
+  </div>
+</div>

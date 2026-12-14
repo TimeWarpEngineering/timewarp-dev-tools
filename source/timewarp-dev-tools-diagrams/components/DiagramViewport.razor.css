@@ -1,0 +1,92 @@
+/* Pele reads --pele-* from its root element's ancestors. Map them to the DevTools tokens, which
+   devtools-tokens.css switches on body[data-theme], so the drawing follows the active theme. */
+.diagram-viewport {
+  --pele-bg: var(--devtools-surface, #ffffff);
+  --pele-fg: var(--devtools-ink, #1b1b1f);
+  --pele-muted: var(--devtools-ink-muted, #5c5c66);
+  --pele-line: var(--devtools-ink, #1b1b1f);
+  --pele-surface: var(--devtools-chrome, #f5f5f5);
+  --pele-surface-alt: var(--devtools-hover, #e8e8ec);
+  --pele-border: var(--devtools-ink-muted, #8a8a8a);
+  --pele-accent: #5b7bd5;
+  --pele-critical: var(--devtools-danger-border, #c50f1f);
+  --pele-font: Arial, 'Liberation Sans', sans-serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--pele-bg);
+  color: var(--pele-fg);
+}
+
+body[data-theme="dark"] .diagram-viewport {
+  --pele-accent: #8aa4f0;
+}
+
+.viewport-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--devtools-space-xs, 2px) var(--devtools-space-s, 6px);
+  padding: var(--devtools-space-xs, 2px) var(--devtools-space-s, 6px);
+  border-bottom: 1px solid var(--devtools-border, #ccc);
+  background: var(--devtools-chrome, transparent);
+  color: var(--devtools-ink, inherit);
+}
+
+.viewport-zoom {
+  min-width: 3.5rem;
+  text-align: center;
+  font-family: var(--devtools-font-mono, monospace);
+}
+
+.viewport-separator {
+  width: 1px;
+  align-self: stretch;
+  background: var(--devtools-border, #ccc);
+}
+
+.viewport-status {
+  margin-left: auto;
+  color: var(--devtools-ink-muted, gray);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 32rem;
+}
+
+.viewport-stage {
+  position: relative;
+  overflow: hidden;
+  height: 60vh;
+  min-height: 18rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.viewport-stage.dragging {
+  cursor: grabbing;
+}
+
+.viewport-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.viewport-canvas ::deep svg {
+  display: block;
+  max-width: none;
+}
+
+.viewport-canvas ::deep [data-id] {
+  cursor: pointer;
+}
+
+.stale .viewport-stage {
+  opacity: 0.4;
+  filter: grayscale(0.6);
+}

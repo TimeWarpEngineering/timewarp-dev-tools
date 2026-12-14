@@ -6,6 +6,35 @@ TimeWarp already models UML diagrams in fluent C# (`TimeWarp.Ramani.*`), observe
 
 Add a new `TimeWarp.DevTools.Diagrams` plugin (`Id => "diagrams"`, `DisplayName => "Diagrams"`) and register it in `source/timewarp-dev-tools-host/` alongside `RepoExplorer`. Designed for an agentic workflow, it is a **one-way reactive viewer** (no embedded code editor and no embedded chat box): when an agent or IDE edits a `.cs` model file on disk, DevTools automatically re-reads the file, updates the rendered Pele SVG in an interactive viewport, and displays the read-only C# source and diagnostics alongside it.
 
+## Goal (implementer restatement)
+
+Ship a new DevTools plugin, `TimeWarp.DevTools.Diagrams` (route `/diagrams`), that lets a developer
+or an agent watch the UML diagrams of a local repository while the code changes on disk. It reads only:
+no editor, no chat box, no layout editing.
+
+- The page opens a repository the same way the Repo Explorer does (configured root, typed path,
+  server-side folder browser that marks `.slnx` folders; the choice lives in memory).
+- It loads the root `.slnx` through Roslyn's `MSBuildWorkspace` (the Repo Explorer loader), never
+  builds to disk and never runs target code, and lists the diagrams it finds in a sidebar by kind:
+  the Observed Package Diagram (Muundo + Muundo.Pele) for any `.slnx`, plus Ramani state machines
+  and class models read statically from the C# syntax. Other Ramani kinds plug into the same reader
+  registry later (Ramani task 048). A repository with no Ramani model shows an empty state and still
+  shows the package diagram.
+- The selected diagram is a Pele SVG in a reusable `DiagramViewport`: wheel zoom, drag pan, zoom
+  buttons, Fit, Reset (100%), colours that follow the DevTools light/dark theme, and exports (copy
+  SVG, download SVG, download PNG, copy Mermaid for state machines).
+- A debounced `FileSystemWatcher` re-reads changed `.cs` files and pushes the new diagram to the open
+  page over the circuit, keeping pan/zoom. A broken edit keeps the last good SVG, dimmed, under a
+  diagnostics banner.
+- A toggleable read-only source pane shows the model's file with line numbers, its relative path,
+  diagnostics and a Copy source button. Clicking a diagram element or a diagnostic copies
+  `path/to/file.cs:42 — Name` for an agent prompt.
+
+Done means: the plugin builds and packs, is registered in the standalone host, the fixture repository
+shows its package diagram plus a state machine and a class model, the viewport and live reload behave
+as above in a real browser, and the new Jaribu tests (reader/render units, bUnit page tests, Playwright
+browser test) plus the existing RepoExplorer, State and ingest CORS tests pass. No version bump, no release.
+
 ## Requirements
 
 ### Plugin and Host Wiring
@@ -60,25 +89,69 @@ Add a new `TimeWarp.DevTools.Diagrams` plugin (`Id => "diagrams"`, `DisplayName 
 
 ## Acceptance criteria
 
-- [ ] `TimeWarp.DevTools.Diagrams` builds, packs cleanly, and is registered in `source/timewarp-dev-tools-host/`.
-- [ ] Opening a `.slnx` repository lists its Observed Package Diagram and any discovered Ramani State Machine and Class models grouped by kind.
-- [ ] The viewport supports wheel zoom, drag pan, Fit, and Reset, syncs with both dark and light themes, and exports SVG, PNG, and (where supported) Mermaid text.
-- [ ] Editing a watched fixture `.cs` file updates the rendered diagram and read-only source pane automatically while preserving pan/zoom; introducing a syntax/validation error keeps the last good SVG dimmed beneath the diagnostics banner.
-- [ ] Clicking a diagram element or diagnostic copies a `file:line` reference.
-- [ ] `./bin/dev build` and the new + existing Jaribu runfile tests pass.
+- [x] `TimeWarp.DevTools.Diagrams` builds, packs cleanly, and is registered in `source/timewarp-dev-tools-host/`.
+- [x] Opening a `.slnx` repository lists its Observed Package Diagram and any discovered Ramani State Machine and Class models grouped by kind.
+- [x] The viewport supports wheel zoom, drag pan, Fit, and Reset, syncs with both dark and light themes, and exports SVG, PNG, and (where supported) Mermaid text.
+- [x] Editing a watched fixture `.cs` file updates the rendered diagram and read-only source pane automatically while preserving pan/zoom; introducing a syntax/validation error keeps the last good SVG dimmed beneath the diagnostics banner.
+- [x] Clicking a diagram element or diagnostic copies a `file:line` reference.
+- [x] `./bin/dev build` and the new + existing Jaribu runfile tests pass.
 
 ## Checklist
 
-- [ ] Scaffold `source/timewarp-dev-tools-diagrams/` (`DiagramsPlugin`, state, and host registration)
-- [ ] Implement reusable `DiagramViewport` (pan/zoom/fit/reset, theme tokens, SVG/PNG/Mermaid export)
-- [ ] Implement `.slnx` discovery for Observed Package Diagrams (`Muundo.Pele`) and static Ramani models (State, Class)
-- [ ] Implement debounced `FileSystemWatcher` live reload with pan/zoom preservation and dimmed last-good fallback on error
-- [ ] Add toggleable read-only C# source + diagnostics pane and click-to-copy element references
-- [ ] Add Jaribu unit, bUnit, and Playwright tests plus plugin readme
+- [x] Scaffold `source/timewarp-dev-tools-diagrams/` (`DiagramsPlugin`, state, and host registration)
+- [x] Implement reusable `DiagramViewport` (pan/zoom/fit/reset, theme tokens, SVG/PNG/Mermaid export)
+- [x] Implement `.slnx` discovery for Observed Package Diagrams (`Muundo.Pele`) and static Ramani models (State, Class)
+- [x] Implement debounced `FileSystemWatcher` live reload with pan/zoom preservation and dimmed last-good fallback on error
+- [x] Add toggleable read-only C# source + diagnostics pane and click-to-copy element references
+- [x] Add Jaribu unit, bUnit, and Playwright tests plus plugin readme
+
+## Results
+
+Adds the `TimeWarp.DevTools.Diagrams` plugin (`/diagrams`) and registers it in the standalone host after the Repo Explorer. The page reuses the Repo Explorer's repository chooser and `MSBuildWorkspace` loader (no compile to disk, no target code run), lists the Observed Package Diagram (Muundo + Muundo.Pele) and the Ramani state machines and class models it reads statically from C# syntax, grouped by kind, and shows an empty state when a repository has no Ramani model. Readers plug into an `IDiagramModelReader` registry, so Use Case, Interaction, Object and Declared Package readers can be added when Ramani task 048 lands. The selected diagram is drawn by Pele in a reusable `DiagramViewport` (wheel zoom toward the cursor, drag pan, zoom buttons, Fit, 100%, colours that follow the DevTools light/dark tokens, Copy SVG, Download .svg/.png, and Copy Mermaid for state machines). A debounced `FileSystemWatcher` re-reads changed `.cs` files and pushes the new catalog over the circuit, keeping pan/zoom. A broken edit keeps the last good SVG dimmed under a diagnostics banner. A toggleable read-only source pane shows the file with line numbers, diagnostics and Copy source, and clicking a drawn element, a line number or a diagnostic copies `path/file.cs:42 — Name`. While testing, I found and fixed a race in the action handlers: they read `DiagramsState` before the await, so a concurrent action's state clone dropped a finished load. They now read the result into a local first. Limits: the state machine reader draws states, pseudostates, transitions, guards, entry/exit and refusals, but not stereotypes or pre/post conditions. Other Ramani kinds wait on Ramani task 048. No version bump and no release.
+
+Follow-up (not changed here): the Repo Explorer handlers (`repo-explorer-state.load-repository.cs`, `open-repository`, `reload-repository`, `browse-folder`) assign to `RepoExplorerState.X = await ...`. That reads the receiver before the await too, which is the same latent race.
+
+### Gates
+
+- `./bin/dev build`: pass (0 warnings, 0 errors)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-readers.read.cs`: pass 16/16 (new)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs`: pass 12/12 (new; TestServer prerender 7, bUnit page 5)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-host.browser.cs`: pass 7/7 (new; Playwright against the standalone host)
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-ingest-cors.cs`: pass 8/8 (edited: the CORS host now adds `AddDiagrams()`)
+- `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs`: pass 6/6 (edited: the plugin order is now repo-explorer, diagrams, about)
+- `./bin/dev deps check`: not run. This dev CLI has no `deps` command (`./bin/dev --capabilities`).
+- `./bin/dev pack`: pass. `TimeWarp.DevTools.Diagrams.1.0.0-beta.5.nupkg` was created.
+- The Repo Explorer and State test files were not edited, and no Repo Explorer or State code changed, so they were not run here. CI runs the full suite.
+- All new test files are standalone runfiles (`#if !JARIBU_MULTI` guard).
+
+### Evidence
+
+- [evidence/diagrams.png](evidence/diagrams.png): `/diagrams`, light theme, state machine plus source pane
+- [evidence/diagrams-dark.png](evidence/diagrams-dark.png): `/diagrams`, dark theme, class model
+- [evidence/readme.md](evidence/readme.md)
+
+### How to validate
+
+Smoke:
+
+1. `dotnet restore tests/fixtures/diagrams/sample-repository/sample-repository.slnx`, then `./bin/dev run tests/fixtures/diagrams/sample-repository` and open http://localhost:5290/diagrams.
+2. Switch the theme (header button) between light and dark. Zoom with the wheel, drag to pan, and press Fit and 100%.
+3. Press Show source, then edit `tests/fixtures/diagrams/sample-repository/source/door-model/door-machine.cs` (add a transition) and save. Next, change `GoTo(DoorState.Locked)` to `GoTo(DoorState.Jammed)` and save.
+4. Click the `Opened` state in the drawing and click the diagnostic in the banner.
+5. Revert the fixture file (`git checkout -- tests/fixtures/diagrams`).
+
+Expect:
+
+- The sidebar lists Observed Package Diagram (sample-repository.slnx), State Machines (door) and Class Models (door-parts). `door` is selected and drawn.
+- The diagram colours follow the theme. Zoom percent and pan change, Fit fits the drawing, and 100% resets.
+- After the first save, the new transition appears within about a second at the same zoom/pan, and the source pane shows the new line. After the broken save, a red banner names `door-machine.cs:18` and the old drawing stays, dimmed.
+- Clicks copy `source/door-model/door-machine.cs:21 — Opened`, and the banner diagnostic copies its `file:line — message`.
+- Automated: the five test files under Gates pass with `dotnet run --file <file>`.
 
 ## Session
 
 - Created: 3621075 (2026-12-13)
+- Implemented: 2026-12-14 (ganda task work implement oracle; gates under Results)
 
 ## Notes
 

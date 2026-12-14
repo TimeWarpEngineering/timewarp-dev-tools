@@ -23,6 +23,18 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.12.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Diagrams">
+    <!-- Pele draws the SVG; Ramani's Pele adapters own the font pin and the class-diagram mapping;
+         Muundo reads the observed package graph. All on nuget.org. -->
+    <PackageVersion Include="TimeWarp.Pele" Version="1.0.0-beta.7" />
+    <PackageVersion Include="TimeWarp.Ramani" Version="1.0.0-beta.30" />
+    <PackageVersion Include="TimeWarp.Ramani.Pele" Version="1.0.0-beta.30" />
+    <PackageVersion Include="TimeWarp.Ramani.Classes" Version="1.0.0-beta.30" />
+    <PackageVersion Include="TimeWarp.Ramani.Classes.Pele" Version="1.0.0-beta.30" />
+    <PackageVersion Include="TimeWarp.Muundo" Version="1.0.0-beta.7" />
+    <PackageVersion Include="TimeWarp.Muundo.Pele" Version="1.0.0-beta.7" />
+  </ItemGroup>
+
   <ItemGroup Label="Aspire">
     <PackageVersion Include="Aspire.Hosting" Version="17.0.1" />
     <!-- Aspire 17 moved AddProject(name, path) to AddDotnetProject in this package. -->
