@@ -46,7 +46,7 @@ dry run builds tiers with no cycle once this branch is on master (the wave reads
 - [x] Fold-in: Diagrams keeps only the generic viewport and a provider contract; no Ramani, Muundo, or Pele-model package reference is left in this repo
 - [x] Fold-in: the standalone host registers no domain viewer; name the downstream host that shows diagrams with one command (timewarp-ganda `source/timewarp-ganda-dev-tools-host`, composition in timewarp-ganda 837)
 - [x] Fold-in: file the provider tasks in timewarp-ramani (on `TimeWarp.Ramani.Roslyn`) and timewarp-muundo, and list their ids here: timewarp-ramani 049, timewarp-muundo 014, timewarp-ganda 837
-- [ ] `ganda task wave --reposet architecture --dry-run` builds tiers with no cycle (reads master checkouts; re-run after merge, see Results)
+- [x] `ganda task wave --reposet architecture --dry-run` builds tiers with no cycle (re-run after merge 2026-12-14: 9 tiers, dev-tools tier 5, taratibu 6, ramani 7, muundo 8)
 
 ## Results
 
