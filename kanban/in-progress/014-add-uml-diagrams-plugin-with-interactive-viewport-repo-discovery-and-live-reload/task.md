@@ -109,6 +109,8 @@ browser test) plus the existing RepoExplorer, State and ingest CORS tests pass. 
 
 Adds the `TimeWarp.DevTools.Diagrams` plugin (`/diagrams`) and registers it in the standalone host after the Repo Explorer. The page reuses the Repo Explorer's repository chooser and `MSBuildWorkspace` loader (no compile to disk, no target code run), lists the Observed Package Diagram (Muundo + Muundo.Pele) and the Ramani state machines and class models it reads statically from C# syntax, grouped by kind, and shows an empty state when a repository has no Ramani model. Readers plug into an `IDiagramModelReader` registry, so Use Case, Interaction, Object and Declared Package readers can be added when Ramani task 048 lands. The selected diagram is drawn by Pele in a reusable `DiagramViewport` (wheel zoom toward the cursor, drag pan, zoom buttons, Fit, 100%, colours that follow the DevTools light/dark tokens, Copy SVG, Download .svg/.png, and Copy Mermaid for state machines). A debounced `FileSystemWatcher` re-reads changed `.cs` files and pushes the new catalog over the circuit, keeping pan/zoom. A broken edit keeps the last good SVG dimmed under a diagnostics banner. A toggleable read-only source pane shows the file with line numbers, diagnostics and Copy source, and clicking a drawn element, a line number or a diagnostic copies `path/file.cs:42 — Name`. While testing, I found and fixed a race in the action handlers: they read `DiagramsState` before the await, so a concurrent action's state clone dropped a finished load. They now read the result into a local first. Limits: the state machine reader draws states, pseudostates, transitions, guards, entry/exit and refusals, but not stereotypes or pre/post conditions. Other Ramani kinds wait on Ramani task 048. No version bump and no release.
 
+Review round 1 fixes: a live edit that removes a reader's marker (an unclosed edit of the `Machine.Named` line) or a read that throws while an editor holds the file now keeps that file's models in the catalog, dimmed under the error, instead of dropping them. A model is removed only when its file is deleted, or the file is read, parses, and no longer holds it. The live-reload tests moved out of `diagram-readers.read.cs` (it was over the 500-line limit) into the new `diagram-catalog.reread.cs`. `glossary.md` now has a Diagrams viewer row, separate from the published-data viewer.
+
 Follow-up (not changed here): the Repo Explorer handlers (`repo-explorer-state.load-repository.cs`, `open-repository`, `reload-repository`, `browse-folder`) assign to `RepoExplorerState.X = await ...`. That reads the receiver before the await too, which is the same latent race.
 
 ### Gates
@@ -123,6 +125,13 @@ Follow-up (not changed here): the Repo Explorer handlers (`repo-explorer-state.l
 - `./bin/dev pack`: pass. `TimeWarp.DevTools.Diagrams.1.0.0-beta.5.nupkg` was created.
 - The Repo Explorer and State test files were not edited, and no Repo Explorer or State code changed, so they were not run here. CI runs the full suite.
 - All new test files are standalone runfiles (`#if !JARIBU_MULTI` guard).
+
+Review round 1 fix pass (implement-fix-2):
+
+- `./bin/dev build`: pass (0 warnings, 0 errors)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs`: pass 4/4 (new; moved BrokenEdit and FileEdit live-reload tests, plus BrokenNamedLine and UnreadableFile for M1)
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-readers.read.cs`: pass 14/14 (edited: the reread tests moved out)
+- No package reference changed, so `deps check` does not apply. No UI file changed, so no new screenshot.
 
 ### Evidence
 
@@ -151,7 +160,16 @@ Expect:
 - The diagram colours follow the theme. Zoom percent and pan change, Fit fits the drawing, and 100% resets.
 - After the first save, the new transition appears within about a second at the same zoom/pan, and the source pane shows the new line. After the broken save, a red banner names `door-machine.cs:18` and the old drawing stays, dimmed.
 - Clicks copy `source/door-model/door-machine.cs:21 — Opened`, and the banner diagnostic copies its `file:line — message`.
-- Automated: the five test files under Gates pass with `dotnet run --file <file>`.
+- Automated: the six test files under Gates pass with `dotnet run --file <file>`.
+- Live edit of the `Named` line: change `Machine.Named<DoorState, DoorLog>("door")` to `Machine.Name<DoorState, DoorLog>("door"` and save. `door` stays in the sidebar, its old drawing dimmed under the compiler errors. Revert, and it draws again.
+
+### Review
+
+Round 1 (general, effort 3): findings in `review/round-1/merged.md`. Both were fixed in the implement-fix-2 pass. M1 (bug): `DiagramCatalogBuilder.Reread` parses a file with no reader marker when it had models, and a failed read is an error diagnostic, so both keep the file's models stale. Covered by `BrokenNamedLine_Should_KeepTheLastGoodDrawingStale` and `UnreadableFile_Should_KeepTheLastGoodDrawingStale`. M2 (nit): `glossary.md` has a Diagrams viewer row. Round 2 runs next.
+
+## Learnings
+
+Compared `## Goal (implementer restatement)` with `## Requirements` and `## Acceptance criteria`. The restatement matches the task: a read-only `/diagrams` plugin, the Repo Explorer chooser, `MSBuildWorkspace` without a disk build or running target code, sidebar kinds with an empty Ramani state that still shows the package diagram, the viewport (wheel zoom, pan, Fit, 100%, theme, exports), debounced live reload that keeps pan and zoom and dims the last good SVG, the source pane, and click-to-copy. No misread.
 
 ## Session
 
@@ -159,6 +177,12 @@ Expect:
 - Implemented: 2026-12-14 (ganda task work implement oracle; gates under Results)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fb2925e5-c9e1-436f-ae53-ed51462b46b0, max-turns 500, Done — 2026-12-14T00:03:13Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 154b64b2-732e-4974-a694-5f4aa445a43d, max-turns 500, Done — 2026-12-14T00:05:52Z
+- Review round 1: general reviewer (grok), effort 3, 2026-12-14. Open findings in `review/round-1/merged.md`.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a271de-c14a-7ed2-8c94-654079b4f386, max-turns 200, artifacts general.md, merged.md — 2026-12-14T00:25:12Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 

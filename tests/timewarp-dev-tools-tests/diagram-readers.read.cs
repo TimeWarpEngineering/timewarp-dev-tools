@@ -6,15 +6,14 @@
 
 #region Purpose
 // The Diagrams readers find and draw the fixture state machine, class model and observed package
-// diagram from syntax, report what they cannot read, and keep the last goodDiagramEntry drawing on a bad edit.
+// diagram from syntax and report what they cannot read. diagram-catalog.reread.cs covers live reload.
 #endregion
 
 #region Design
 // Fixture: tests/fixtures/diagrams. The reader tests parse files and inline sources directly. The
-// catalog and live-reload tests use FolderRepositoryLoader, an AdhocWorkspace over a folder's .cs and
+// catalog tests use FolderRepositoryLoader, an AdhocWorkspace over a folder's .cs and
 // .csproj files, so they need no restore or design-time build; diagrams-plugin.render.cs covers the
-// real MSBuildWorkspace loader. Edits happen in a temporary copy of the fixture, never in the fixture.
-// The live-reload test runs DiagramWorkspace with a short debounce and waits for CatalogChanged.
+// real MSBuildWorkspace loader.
 #endregion
 
 #if !JARIBU_MULTI
@@ -26,8 +25,6 @@ namespace DiagramReaders_
   using System.Collections.Immutable;
   using Microsoft.CodeAnalysis;
   using Microsoft.CodeAnalysis.Text;
-  using Microsoft.Extensions.Logging.Abstractions;
-  using Microsoft.Extensions.Options;
   using TimeWarp.DevTools.Diagrams;
   using TimeWarp.DevTools.Diagrams.Catalog;
   using TimeWarp.DevTools.Diagrams.Reading;
@@ -278,80 +275,6 @@ namespace DiagramReaders_
       diagramCatalog.Entries.ShouldHaveSingleItem().DiagramKind.ShouldBe(DiagramKind.ObservedPackage);
     }
 
-    public static async Task BrokenEdit_Should_KeepTheLastGoodDrawingStale()
-    {
-      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
-      DiagramCatalogBuilder diagramCatalogBuilder = CatalogBuilder(temporaryCopy.Root);
-      DiagramCatalog diagramCatalog = (await diagramCatalogBuilder.BuildAsync(temporaryCopy.Root, 1, CancellationToken.None)).DiagramCatalog!;
-      DiagramEntry goodDiagramEntry = Machine(diagramCatalog);
-      string machineFile = Path.Combine(temporaryCopy.Root, MachinePath);
-      string text = await File.ReadAllTextAsync(machineFile);
-
-      await File.WriteAllTextAsync(machineFile, text.Replace(".State(DoorState.Locked)", ".State(DoorState.Locked", StringComparison.Ordinal));
-      DiagramCatalog brokenDiagramCatalog = diagramCatalogBuilder.Reread(diagramCatalog, machineFile, 2);
-      DiagramEntry brokenDiagramEntry = Machine(brokenDiagramCatalog);
-
-      brokenDiagramEntry.Id.ShouldBe(goodDiagramEntry.Id);
-      brokenDiagramEntry.IsStale.ShouldBeTrue();
-      brokenDiagramEntry.Svg.ShouldBe(goodDiagramEntry.Svg);
-      brokenDiagramEntry.HasErrors.ShouldBeTrue();
-      brokenDiagramEntry.Source.ShouldNotBe(goodDiagramEntry.Source);
-      brokenDiagramCatalog.Version.ShouldBe(2);
-      brokenDiagramCatalog.Entries.Length.ShouldBe(diagramCatalog.Entries.Length);
-
-      await File.WriteAllTextAsync(machineFile, text.Replace("GoTo(DoorState.Locked)", "GoTo(DoorState.Jammed)", StringComparison.Ordinal));
-      DiagramEntry invalidDiagramEntry = Machine(diagramCatalogBuilder.Reread(brokenDiagramCatalog, machineFile, 3));
-      invalidDiagramEntry.IsStale.ShouldBeTrue();
-      invalidDiagramEntry.Svg.ShouldBe(goodDiagramEntry.Svg);
-      invalidDiagramEntry.Diagnostics.ShouldContain(diagramDiagnostic => diagramDiagnostic.IsError && diagramDiagnostic.Message.Contains("Jammed", StringComparison.Ordinal));
-
-      await File.WriteAllTextAsync(machineFile, text.Replace(".State(DoorState.Locked)", ".State(DoorState.Locked)\n        .On<OpenDoor>().GoTo(DoorState.Opened).Done()", StringComparison.Ordinal));
-      DiagramEntry fixedDiagramEntry = Machine(diagramCatalogBuilder.Reread(brokenDiagramCatalog, machineFile, 4));
-      fixedDiagramEntry.Id.ShouldBe(goodDiagramEntry.Id);
-      fixedDiagramEntry.IsStale.ShouldBeFalse();
-      fixedDiagramEntry.HasErrors.ShouldBeFalse();
-      fixedDiagramEntry.Svg.ShouldNotBe(goodDiagramEntry.Svg);
-      fixedDiagramEntry.Mermaid.ShouldNotBeNull();
-      fixedDiagramEntry.Mermaid.ShouldContain("Locked --> Opened : OpenDoor");
-    }
-
-    public static async Task FileEdit_Should_LiveReloadThroughTheWatcher()
-    {
-      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
-      using DiagramWorkspace diagramWorkspace = new
-      (
-        Options.Create(new DiagramsOptions { RepositoryRoot = temporaryCopy.Root, DebounceMilliseconds = 50 }),
-        CatalogBuilder(temporaryCopy.Root),
-        NullLogger<DiagramWorkspace>.Instance
-      );
-      DiagramCatalogResult loadedDiagramCatalogResult = await diagramWorkspace.LatestAsync(diagramWorkspace.GetAsync());
-      diagramWorkspace.IsWatching.ShouldBeTrue();
-      DiagramEntry beforeDiagramEntry = Machine(loadedDiagramCatalogResult.DiagramCatalog!);
-      TaskCompletionSource<DiagramCatalogResult> changedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
-      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
-      {
-        if (Machine(diagramCatalogResult.DiagramCatalog!).Svg != beforeDiagramEntry.Svg)
-        {
-          changedTaskCompletionSource.TrySetResult(diagramCatalogResult);
-        }
-      };
-
-      string machineFile = Path.Combine(temporaryCopy.Root, MachinePath);
-      string text = await File.ReadAllTextAsync(machineFile);
-      await File.WriteAllTextAsync(machineFile, text.Replace("\"door\"", "\"door\"", StringComparison.Ordinal).Replace(".State(DoorState.Locked)", ".State(DoorState.Locked)\n        .On<OpenDoor>().GoTo(DoorState.Opened).Done()", StringComparison.Ordinal));
-
-      DiagramCatalogResult changedDiagramCatalogResult = await changedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
-      DiagramEntry afterDiagramEntry = Machine(changedDiagramCatalogResult.DiagramCatalog!);
-      afterDiagramEntry.Id.ShouldBe(beforeDiagramEntry.Id);
-      afterDiagramEntry.Mermaid!.ShouldContain("Locked --> Opened : OpenDoor");
-      changedDiagramCatalogResult.DiagramCatalog!.Version.ShouldBeGreaterThan(loadedDiagramCatalogResult.DiagramCatalog!.Version);
-      diagramWorkspace.LatestDiagramCatalogResult.ShouldBeSameAs(changedDiagramCatalogResult);
-      (await diagramWorkspace.LatestAsync(diagramWorkspace.GetAsync())).ShouldBeSameAs(changedDiagramCatalogResult);
-
-      diagramWorkspace.Dispose();
-      diagramWorkspace.IsWatching.ShouldBeFalse();
-    }
-
     public static async Task ModelFilter_Should_SkipBuildOutputAndHiddenFolders()
     {
       string root = Path.Combine(Path.GetTempPath(), "repo");
@@ -363,9 +286,6 @@ namespace DiagramReaders_
       DiagramCatalogBuilder.IsModelFile(root, Path.Combine(Path.GetTempPath(), "elsewhere.cs")).ShouldBeFalse();
       await Task.CompletedTask;
     }
-
-    private static DiagramEntry Machine(DiagramCatalog diagramCatalog) =>
-      diagramCatalog.Entries.Single(diagramEntry => diagramEntry.DiagramKind == DiagramKind.StateMachine);
 
     private static async Task<DiagramCatalog> BuildAsync(string root)
     {
@@ -418,40 +338,6 @@ namespace DiagramReaders_
       }
 
       return Task.FromResult(RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, solutionPath, ImmutableArray<string>.Empty, adhocWorkspace));
-    }
-  }
-
-  file sealed class TemporaryCopy : IDisposable
-  {
-    private TemporaryCopy(string root)
-    {
-      Root = root;
-    }
-
-    public string Root { get; }
-
-    public static TemporaryCopy Of(string source)
-    {
-      string root = Path.Combine(Path.GetTempPath(), "diagrams-fixture-" + Guid.NewGuid().ToString("N"));
-      foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
-      {
-        string target = Path.Combine(root, Path.GetRelativePath(source, file));
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.Copy(file, target);
-      }
-
-      return new TemporaryCopy(root);
-    }
-
-    public void Dispose()
-    {
-      try
-      {
-        Directory.Delete(Root, recursive: true);
-      }
-      catch (IOException)
-      {
-      }
     }
   }
 }

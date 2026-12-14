@@ -11,7 +11,10 @@
 // Reread is the live reload: it re-reads one .cs file and swaps that file's entries. An entry whose
 // new reading has no drawing keeps its previous one (DiagramEntry.KeepDrawingOf). A model whose
 // chain no longer parses, so no reader finds it, stays in the catalog, stale, under the file's
-// syntax errors; a model removed from a file that parses is removed. A re-read model keeps the id of
+// syntax errors. Reread parses the file even when no reader's Marker is left in it (an edit of the
+// Named line itself), and a read that throws (an editor still holding the file) is an error that
+// keeps the file's models stale too. A model is removed only when its file is deleted, or the file
+// is read, parses, and no longer holds it. A re-read model keeps the id of
 // the entry it replaces (the same id, or the file's only model of that kind, renamed), so the page
 // keeps it selected. RereadSolution redraws the
 // observed package diagram after a project or solution file changes.
@@ -78,7 +81,7 @@ public sealed class DiagramCatalogBuilder
     bool exists = File.Exists(filePath);
     ImmutableArray<DiagramDiagnostic> fileSyntaxErrors = [];
     string? source = null;
-    List<DiagramEntry> readDiagramEntries = exists ? ReadFile(diagramCatalog.RepositoryRoot, filePath, out fileSyntaxErrors, out source) : [];
+    List<DiagramEntry> readDiagramEntries = exists ? ReadFile(diagramCatalog.RepositoryRoot, filePath, parseWithoutMarker: previousDiagramEntries.Length > 0, out fileSyntaxErrors, out source) : [];
     List<DiagramEntry> fileDiagramEntries = [];
     foreach (DiagramEntry readDiagramEntry in readDiagramEntries)
     {
@@ -98,7 +101,7 @@ public sealed class DiagramCatalogBuilder
       {
         if (!fileDiagramEntries.Any(diagramEntry => diagramEntry.Id == previousDiagramEntry.Id))
         {
-          fileDiagramEntries.Add(previousDiagramEntry with { IsStale = previousDiagramEntry.Svg is not null, Diagnostics = fileSyntaxErrors, Source = source });
+          fileDiagramEntries.Add(previousDiagramEntry with { IsStale = previousDiagramEntry.Svg is not null, Diagnostics = fileSyntaxErrors, Source = source ?? previousDiagramEntry.Source });
         }
       }
     }
@@ -142,12 +145,20 @@ public sealed class DiagramCatalogBuilder
   }
 
   private List<DiagramEntry> ReadFile(string repositoryRoot, string filePath) =>
-    ReadFile(repositoryRoot, filePath, out _, out _);
+    ReadFile(repositoryRoot, filePath, parseWithoutMarker: false, out _, out _);
 
-  private List<DiagramEntry> ReadFile(string repositoryRoot, string filePath, out ImmutableArray<DiagramDiagnostic> fileSyntaxErrors, out string? source)
+  private List<DiagramEntry> ReadFile
+  (
+    string repositoryRoot,
+    string filePath,
+    bool parseWithoutMarker,
+    out ImmutableArray<DiagramDiagnostic> fileSyntaxErrors,
+    out string? source
+  )
   {
     fileSyntaxErrors = [];
     source = null;
+    string relativePath = ObservedPackageReader.RelativePath(repositoryRoot, filePath);
     string text;
     try
     {
@@ -155,17 +166,17 @@ public sealed class DiagramCatalogBuilder
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
+      fileSyntaxErrors = [DiagramDiagnostic.Error($"The file could not be read: {exception.Message}", relativePath, 0)];
       return [];
     }
 
     source = text;
     IDiagramModelReader[] diagramModelReaders = [.. DiagramModelReaders.Where(diagramModelReader => text.Contains(diagramModelReader.Marker, StringComparison.Ordinal))];
-    if (diagramModelReaders.Length == 0)
+    if (diagramModelReaders.Length == 0 && !parseWithoutMarker)
     {
       return [];
     }
 
-    string relativePath = ObservedPackageReader.RelativePath(repositoryRoot, filePath);
     SourceFile sourceFile = new(filePath, relativePath, text);
     fileSyntaxErrors = sourceFile.SyntaxErrors(sourceFile.SyntaxTree.GetRoot());
     List<DiagramEntry> diagramEntries = [];
