@@ -128,6 +128,11 @@ Follow-up (not changed here): the Repo Explorer handlers (`repo-explorer-state.l
 
 - [evidence/diagrams.png](evidence/diagrams.png): `/diagrams`, light theme, state machine plus source pane
 - [evidence/diagrams-dark.png](evidence/diagrams-dark.png): `/diagrams`, dark theme, class model
+- [evidence/diagrams-page.png](evidence/diagrams-page.png): `/diagrams`, DiagramsPage.razor, sidebar by kind and the selected state machine
+- [evidence/diagram-source-pane.png](evidence/diagram-source-pane.png): `/diagrams`, DiagramSourcePane.razor, read-only source with line numbers and Copy source
+- [evidence/diagram-viewport.png](evidence/diagram-viewport.png): `/diagrams`, DiagramViewport.razor, toolbar at 220% after zoom and drag pan
+- [evidence/diagrams-viewport.png](evidence/diagrams-viewport.png): `/diagrams`, diagrams-viewport.js, dark theme class model after wheel zoom and Fit
+- [evidence/imports.png](evidence/imports.png): `/diagrams`, _Imports.razor, the Observed packages diagram in dark theme
 - [evidence/readme.md](evidence/readme.md)
 
 ### How to validate
@@ -152,6 +157,7 @@ Expect:
 
 - Created: 3621075 (2026-12-13)
 - Implemented: 2026-12-14 (ganda task work implement oracle; gates under Results)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fb2925e5-c9e1-436f-ae53-ed51462b46b0, max-turns 500, Done — 2026-12-14T00:03:13Z
 
 ## Notes
 
