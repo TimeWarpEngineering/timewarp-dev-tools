@@ -20,10 +20,11 @@ RFC ballot (`rfc/rfc.md`), then folds the accepted resolutions in on this same t
 - [x] RFC written with evidence and numbered decisions (`rfc/rfc.md`)
 - [x] Ballots from Gemini 4 Neon (agy), Claude Fable 5.1, and Grok 4.7 (adversarial)
 - [x] Falsifiable claims in ballots re-checked against the repos
-- [ ] Tally table filled; Steven resolves any dissent, with reasoning recorded in the RFC
+- [x] Tally table filled; Steven resolved the dissent 2026-12-14 (2E, 1A, 5A), reasoning in `rfc/rfc.md` Resolution
 - [ ] Fold-in: rewrite the placement rule in `documentation/writing-a-plugin.md` and `readme.md`
-- [ ] Fold-in: apply the accepted placement in this repo (Diagrams, standalone host)
-- [ ] Fold-in: file the tasks the resolutions need in the other repos (ramani, muundo, taratibu, ganda), by id, here
+- [ ] Fold-in: Diagrams keeps only the generic viewport and a provider contract; no Ramani, Muundo, or Pele-model package reference is left in this repo
+- [ ] Fold-in: the standalone host registers no domain viewer; name the downstream host that shows diagrams with one command
+- [ ] Fold-in: file the provider tasks in timewarp-ramani (on `TimeWarp.Ramani.Roslyn`) and timewarp-muundo, and list their ids here
 - [ ] `ganda task wave --reposet architecture --dry-run` builds tiers with no cycle
 
 ## Session

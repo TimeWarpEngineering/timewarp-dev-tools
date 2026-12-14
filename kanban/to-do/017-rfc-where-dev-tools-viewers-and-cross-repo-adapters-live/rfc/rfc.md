@@ -1,6 +1,6 @@
 # RFC: where DevTools viewers and cross-repo adapters live
 
-Status: ballots in (2026-12-14); Decisions 3, 4, 6 resolved 3–0; Decisions 1, 2, 5 wait on the maintainer. This file is working material. Nothing here is a rule
+Status: all six decisions resolved (2026-12-14). Decisions 3, 4, 6 by 3–0 ballot; Decisions 1, 2, 5 by Steven. Fold-in is open on this task. This file is working material. Nothing here is a rule
 until it is folded into `documentation/writing-a-plugin.md`, the readme, and the repos.
 
 ## Why this exists
@@ -204,25 +204,31 @@ Re-checked by the author on 2026-12-14 against the master checkouts, nuget.org, 
 
 | # | Topic | Gemini 4 Neon | Claude Fable 5.1 | Grok 4.7 (adversarial) | Status |
 |---|-------|---------------|------------------|------------------------|--------|
-| 1 | placement rule | 1A | 1A | 1E: 1A, plus a viewer that compiles against two domains lives in a downstream composition repo | 2–1; the dissent only matters if Decision 2 leaves a two-domain viewer |
-| 2 | Diagrams | 2E: generic viewport stays in timewarp-dev-tools behind a provider contract; Ramani readers go to timewarp-ramani, the Muundo reader to timewarp-muundo | 2F: whole plugin to timewarp-ramani; timewarp-muundo ships only its reader as an `IDiagramModelReader` | 2D: whole, in a new downstream composition repo | 1–1–1, none for the author lean (2A); maintainer resolves |
+| 1 | placement rule | 1A | 1A | 1E: 1A, plus a viewer that compiles against two domains lives in a downstream composition repo | resolved 2026-12-14: 1A (Steven; 2E leaves no two-domain viewer, so 1E has no case) |
+| 2 | Diagrams | 2E: generic viewport stays in timewarp-dev-tools behind a provider contract; Ramani readers go to timewarp-ramani, the Muundo reader to timewarp-muundo | 2F: whole plugin to timewarp-ramani; timewarp-muundo ships only its reader as an `IDiagramModelReader` | 2D: whole, in a new downstream composition repo | resolved 2026-12-14: 2E (Steven, "go with Neon's") |
 | 3 | Taratibu run-graph plugin | 3A | 3A | 3A | 3–0, resolved: stays in timewarp-taratibu |
 | 4 | Ramani-Taratibu adapter | 4A | 4A | 4A | 3–0, resolved: stays in timewarp-ramani |
-| 5 | standalone host | 5A | 5A | 5B | 2–1; follows Decision 2 |
+| 5 | standalone host | 5A | 5A | 5B | resolved 2026-12-14: 5A (Steven; follows 2E, the host bundles no domain viewer) |
 | 6 | wave graph granularity | 6A | 6A | 6A | 3–0, resolved: the wave keeps ordering whole repos |
 
-## Open for the maintainer
+## Resolution
 
-Decision 2 decides 1 and 5. All three reviewers reject the author's split (2A) on the same
-verified fact: most of Diagrams is a generic viewport with no domain type, and the Ramani
-readers duplicate `TimeWarp.Ramani.Roslyn`.
+Steven resolved the dissent on 2026-12-14: "RFC 017 go with Neon's".
 
-- **2E (Neon):** the platform keeps a generic diagram viewport and defines a provider contract.
-  Each domain ships a provider. No two-domain viewer is left, so 1A and 5A hold as written.
-- **2F (Fable):** timewarp-ramani owns the whole viewer, generic viewport included. Muundo's
-  reader plugs into Ramani's plugin, so a Muundo package references a Ramani DevTools package.
-- **2D (Grok):** a new repo holds Diagrams and the bundled host (1E, 5B).
+- **Decision 2: 2E.** The generic diagram viewport (viewport, workspace, page, state, live
+  reload) stays in timewarp-dev-tools behind a provider contract, with no Ramani, Muundo, or
+  Pele-model reference. timewarp-ramani ships the Ramani provider, built on
+  `TimeWarp.Ramani.Roslyn`; the duplicate readers in Diagrams are dropped. timewarp-muundo ships
+  the Muundo provider.
+- **Decision 1: 1A.** Foundations, then the DevTools platform, then domains. The platform
+  references no domain. Each domain owns its emitters, adapters, and DevTools viewer or
+  provider. With 2E no viewer compiles against two domains, so Grok's 1E has no case.
+- **Decision 5: 5A.** The standalone host in timewarp-dev-tools bundles only plugins with no
+  domain dependency. Fold-in names the downstream host that carries the one-command local
+  diagrams view (Neon, point 5).
+- **Decisions 3, 4, 6:** 3A, 4A, 6A by 3–0.
 
-Author's revised lean after the ballots: **2E, with 1A and 5A.** The generic viewport is
-platform code by content, the readers are domain code by content, and Ramani already has the
-reader package. Not resolved until Steven says so.
+Reasoning recorded for the dissents: 2F (Fable) makes timewarp-ramani own generic UI and makes a
+Muundo package reference Ramani's plugin, while Muundo keeps its core free of Ramani. 2D and 5B
+(Grok) add a repo to hold one plugin; under 2E that plugin's generic part is platform code and
+its domain parts already have homes.
