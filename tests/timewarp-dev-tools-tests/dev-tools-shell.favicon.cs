@@ -16,6 +16,11 @@
 #region Design
 // One TestServer host per class (SetupOnce / CleanUpOnce), set up the way the standalone host is:
 // UseStaticWebAssets, MapStaticAssets, then MapTimeWarpDevTools with only the built-in About plugin.
+// MapStaticAssets reads {ApplicationName}.staticwebassets.endpoints.json beside the entry assembly.
+// A standalone run of this file is a Web SDK app and writes that file. CI compiles this file into
+// timewarp-dev-tools-tests, so that project imports the static web assets SDK in Root mode and
+// writes timewarp-dev-tools-tests.staticwebassets.endpoints.json (and the runtime manifest
+// UseStaticWebAssets reads). Root mode is what gives the shell asset its _content/ route.
 // The link is read from the server prerender HTML of "/". Its href is the fingerprinted URL that
 // Assets[...] resolved, so the fetch proves the shell's _content path maps through MapStaticAssets.
 // The served bytes are compared with source/timewarp-dev-tools-shell/wwwroot/favicon.png, found by

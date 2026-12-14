@@ -48,15 +48,16 @@ Done means:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ce1b66eb-ee39-40f0-91d9-81478529ae11, max-turns 500, Done — 2026-12-14T01:45:05Z
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 01a27239-93b5-7842-8acc-188d1b7e1783, effort 2, roster general, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-14
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27239-93b5-7842-8acc-188d1b7e1783, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-14T01:52:07Z
+- CI fix: collection project now writes the static web assets manifest `MapStaticAssets` needs (run 49195257391, head b8cbd259)
 
 ## Results
 
-The DevTools shell now carries the TimeWarp Software favicon. `source/timewarp-dev-tools-shell/wwwroot/favicon.png` is a byte copy of timewarp-software's `public/assets/logos/logo.png` (64x64 PNG, 4,778 bytes, SHA-256 `1b48c88c93c4d7dcf2944556884a17ba41fe4acfa6f6c68680019a5429da1bd8`). `components/App.razor` links it in `<head>` through `@Assets[...]`, so every host that calls `MapStaticAssets()` serves the fingerprinted URL (`_content/TimeWarp.DevTools.Shell/favicon.<hash>.png`) with no setup of its own. The PNG lands in the shell's static web assets by the Razor SDK's default `wwwroot` glob, so the csproj is unchanged. A new Jaribu runfile, `tests/timewarp-dev-tools-tests/dev-tools-shell.favicon.cs`, starts a TestServer host wired like the standalone host (`UseStaticWebAssets`, `MapStaticAssets`, `MapTimeWarpDevTools`). It checks that the prerendered page has `<link rel="icon" type="image/png" href=...>` and that fetching that href returns 200 `image/png` with the same bytes as the repo file. No version bump, no release.
+The DevTools shell carries the TimeWarp Software favicon, and the favicon tests pass in CI's collection host. `wwwroot/favicon.png` is a byte copy of timewarp-software's `public/assets/logos/logo.png` (SHA-256 `1b48c88c93c4d7dcf2944556884a17ba41fe4acfa6f6c68680019a5429da1bd8`). `App.razor` links it through `@Assets[...]`, so a host that calls `MapStaticAssets()` serves `_content/TimeWarp.DevTools.Shell/favicon.<hash>.png`. CI failed both favicon tests because that call looks for `timewarp-dev-tools-tests.staticwebassets.endpoints.json`, and the collection project was not a web app, so the file was never written. The collection project now imports the static web assets SDK in Root mode, which writes that manifest and the runtime manifest, including the shell favicon's `_content` route. No version bump, no release.
 
 Gates:
 - `./bin/dev build`: succeeded, 0 warnings, 0 errors
-- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-shell.favicon.cs`: 2/2 passed (new file; `dev test` has no files parameter)
-- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-shell.test-host.cs`: 7/7 passed (existing shell page test, covers the edited `App.razor`)
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-shell.favicon.cs`: 2/2 passed (`dev test` has no files parameter)
+- `dotnet tests/timewarp-dev-tools-tests/bin/Release/net11.0/timewarp-dev-tools-tests.dll --filter-class Favicon_Given_`: 2/2 passed (the CI collection host; this is the path that threw on the missing manifest)
 - `./bin/dev deps check`: not run, no package reference changed
 
 Evidence (from `./bin/dev run`, see `evidence/readme.md`):
@@ -69,12 +70,14 @@ Evidence (from `./bin/dev run`, see `evidence/readme.md`):
 Smoke:
 1. `./bin/dev build`
 2. `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-shell.favicon.cs`
-3. `./bin/dev run`, open http://localhost:5290/, and look at the browser tab.
+3. `dotnet test tests/timewarp-dev-tools-tests/timewarp-dev-tools-tests.csproj -c Release -- --filter-class Favicon_Given_`
+4. `./bin/dev run`, open http://localhost:5290/, and look at the browser tab.
 
 Expect:
-1. The build succeeds with no warnings.
+1. The build succeeds with no warnings, and `tests/timewarp-dev-tools-tests/bin/Release/net11.0/timewarp-dev-tools-tests.staticwebassets.endpoints.json` lists `_content/TimeWarp.DevTools.Shell/favicon.png`.
 2. Both tests pass: `Page_Should_LinkPngIcon` and `IconHref_Should_ServeShellFaviconPng`.
-3. The tab shows the TimeWarp Software logo (the purple and blue figure eight). `curl -I` on the link's href returns `200` with `Content-Type: image/png`.
+3. The same two tests pass inside the collection assembly, which is what CI runs.
+4. The tab shows the TimeWarp Software logo (the purple and blue figure eight). `curl -I` on the link's href returns `200` with `Content-Type: image/png`.
 
 ### Review disposition
 
