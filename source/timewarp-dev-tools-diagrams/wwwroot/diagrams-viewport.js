@@ -1,10 +1,14 @@
-// Purpose: pan, zoom, Fit, Reset, exports and click-to-copy for the Diagrams plugin's viewport.
-// Design: one state object per viewport root, in a WeakMap. The transform lives on the canvas
+// #region Purpose
+// Pan, zoom, Fit, Reset, exports and click-to-copy for the Diagrams plugin's viewport.
+// #endregion
+// #region Design
+// One state object per viewport root, in a WeakMap. The transform lives on the canvas
 // element's style, which Blazor never renders, so a live reload that swaps the SVG keeps the view.
 // A MutationObserver sees the SVG change (normalize its size) and a new data-diagram-id (save the
 // old view, restore or fit the new one). The stage carries data-scale, data-x and data-y so a
 // browser test can read the view. A copy writes the clipboard when it can and always records the
 // text on the status element (data-copied), so the page and a test can both see what was copied.
+// #endregion
 
 const states = new WeakMap();
 const MinScale = 0.05;

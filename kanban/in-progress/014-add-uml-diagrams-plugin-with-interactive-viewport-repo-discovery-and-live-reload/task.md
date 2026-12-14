@@ -133,6 +133,12 @@ Review round 1 fix pass (implement-fix-2):
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-readers.read.cs`: pass 14/14 (edited: the reread tests moved out)
 - No package reference changed, so `deps check` does not apply. No UI file changed, so no new screenshot.
 
+Host audit fix pass (region-annotations):
+
+- `source/timewarp-dev-tools-diagrams/wwwroot/diagrams-viewport.js`: the header comment now uses `// #region Purpose` and `// #region Design` blocks. Comment-only change.
+- `./bin/dev build`: pass (0 errors)
+- No test file covers a JS comment, so no test file was run.
+
 ### Evidence
 
 - [evidence/diagrams.png](evidence/diagrams.png): `/diagrams`, light theme, state machine plus source pane
