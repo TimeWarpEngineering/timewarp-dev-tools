@@ -44,6 +44,7 @@ Done means:
 ## Session
 
 - Created: 369028 (2026-12-14)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 27c81da4-b8a4-4708-b224-351f8d19bbea, max-turns 500, Done — 2026-12-14T01:44:03Z
 
 ## Results
 
@@ -56,6 +57,7 @@ Gates:
 - `./bin/dev deps check`: not run, no package reference changed
 
 Evidence (from `./bin/dev run`, see `evidence/readme.md`):
+- [evidence/app.png](evidence/app.png): the `/` page rendered by the edited `App.razor`, with the icon link in its head
 - [evidence/about.png](evidence/about.png): the `/about` page with the icon link in its head
 - [evidence/favicon-png.png](evidence/favicon-png.png): the logo served from the link's href (200, `image/png`)
 
