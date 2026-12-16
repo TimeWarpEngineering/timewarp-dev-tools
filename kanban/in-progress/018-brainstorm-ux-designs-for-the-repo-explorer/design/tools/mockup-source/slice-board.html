@@ -1,0 +1,223 @@
+<!-- title: D · Slice board -->
+<!-- section: css -->
+<style>
+.board { display: flex; flex-direction: column; gap: var(--devtools-space-s); height: 100%; min-height: 0; }
+
+.board-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--devtools-space-s) var(--devtools-space-m); font-size: 13px; }
+.board-tools .crumbs { font-size: 15px; margin-right: auto; }
+.board-tools input[type="search"] { width: 220px; }
+.legend { display: flex; gap: var(--devtools-space-s); font-size: 12px; color: var(--devtools-ink-muted); align-items: center; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+
+.board-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--devtools-space-m); }
+.board-split.with-drawer { grid-template-columns: minmax(0, 1fr) minmax(360px, 42%); }
+.board-body { min-height: 0; padding-right: 4px; }
+
+.lane { margin-bottom: var(--devtools-space-l); }
+.lane-head { display: flex; align-items: baseline; gap: var(--devtools-space-s); margin: 0 0 var(--devtools-space-s); font-size: 12px; color: var(--devtools-ink-muted); border-bottom: 1px solid var(--devtools-border); padding-bottom: 2px; }
+.lane-head strong { font-family: var(--devtools-font-mono); color: var(--devtools-ink); font-size: 12.5px; }
+.tiles { display: flex; flex-wrap: wrap; gap: var(--devtools-space-s); }
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+  padding: 8px 10px;
+  border: 1px solid var(--devtools-border);
+  border-radius: var(--devtools-radius);
+  background: var(--devtools-chrome);
+  cursor: pointer;
+  overflow: hidden;
+}
+.tile:hover { border-color: var(--accent); }
+.tile.dim { opacity: .28; }
+.tile .t-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.tile .t-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .t-count { font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 600; }
+.tile .strip { display: flex; height: 10px; gap: 1px; border-radius: 3px; overflow: hidden; }
+.tile .strip span { display: block; height: 100%; min-width: 2px; }
+.tile .t-slices { font-size: 11.5px; color: var(--devtools-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.treemap { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: 76px; grid-auto-flow: dense; gap: var(--devtools-space-s); }
+.slice-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--devtools-border);
+  border-radius: var(--devtools-radius);
+  background: var(--devtools-chrome);
+  cursor: pointer;
+  overflow: hidden;
+  min-width: 0;
+}
+.slice-tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tier-color); }
+.slice-tile:hover { border-color: var(--accent); }
+.slice-tile.dim { opacity: .28; }
+.slice-tile .s-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slice-tile .s-meta { font-size: 12px; color: var(--devtools-ink-muted); display: flex; gap: 6px; align-items: center; }
+.slice-tile .s-types { font-family: var(--devtools-font-mono); font-size: 11.5px; color: var(--devtools-ink-muted); overflow: hidden; line-height: 1.45; }
+
+.kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--devtools-space-m); align-items: start; }
+.kind-col h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--devtools-ink-muted); display: flex; justify-content: space-between; }
+.chip { display: block; padding: 2px 8px; margin-bottom: 3px; border: 1px solid var(--devtools-border); border-radius: var(--devtools-radius); font-family: var(--devtools-font-mono); font-size: 12px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--devtools-surface); }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-selected="true"] { background: var(--devtools-selected); border-color: var(--accent); }
+.chip.dim { opacity: .28; }
+
+.level-head { display: flex; align-items: baseline; gap: var(--devtools-space-m); margin-bottom: var(--devtools-space-m); }
+.level-head h2 { margin: 0; font-size: 18px; }
+
+.drawer { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--devtools-border); border-radius: var(--devtools-radius); }
+.drawer[hidden] { display: none; }
+.drawer-head { display: flex; align-items: center; gap: var(--devtools-space-s); padding: var(--devtools-space-s) var(--devtools-space-m); border-bottom: 1px solid var(--devtools-border); min-width: 0; }
+.drawer-head .deep-link { flex: 1; min-width: 0; }
+.drawer-head .deep-link button { font-size: 11px; padding: 0 6px; }
+.drawer-body { flex: 1; padding: var(--devtools-space-m); }
+</style>
+<!-- section: body -->
+<section class="board" data-qa="repo-explorer">
+  <div id="repo-bar"></div>
+  <div class="board-tools">
+    <nav class="crumbs" id="crumbs" aria-label="Breadcrumbs"></nav>
+    <input type="search" id="tile-filter" placeholder="Filter tiles" spellcheck="false" autocomplete="off">
+    <label><input type="checkbox" id="hide-tests" checked> Hide tests <span class="count" id="test-count"></span></label>
+    <span class="legend" id="legend"></span>
+  </div>
+  <div class="board-split" id="board-split">
+    <div class="board-body scroll" id="board"></div>
+    <aside class="drawer" id="drawer" hidden>
+      <div class="drawer-head">
+        <div class="deep-link"><span>Link</span><code id="deep-link"></code><button type="button">Copy</button></div>
+        <button type="button" id="drawer-close" title="Close (Esc)">&times;</button>
+      </div>
+      <div class="drawer-body scroll" id="drawer-body"></div>
+    </aside>
+  </div>
+</section>
+<!-- section: js -->
+<script>
+// Option D, Slice board: the shape of the repository first. Projects are tiles sized by type count,
+// in lanes by folder, each with a strip of its slices coloured by tier. Drill down: a project's
+// slices as a treemap, then a slice's types by kind; a type or route opens in a side drawer.
+'use strict';
+
+renderRepoBar($('#repo-bar'));
+
+const state = { hideTests: true, filter: '' };
+const TIER_COLORS = { Product: 'var(--tier-product)', Platform: 'var(--tier-platform)', Substrate: 'var(--tier-substrate)', Outside: 'var(--tier-outside)' };
+
+$('#test-count').textContent = `(${MAP.projects.filter(p => p.isTest).length})`;
+$('#legend').innerHTML = TIERS.map(t => `<span><i class="fill-${t}"></i>${t}</span>`).join('');
+
+function laneOf(project) {
+  const parts = project.path.split('/');
+  return parts.slice(0, -2).join('/') || '(repository root)';
+}
+
+function typeMatches(types, q) {
+  return q ? types.filter(t => matchScore(t.name, q) > 0).length : 0;
+}
+
+function projectsLevel() {
+  const q = state.filter.trim();
+  const projects = MAP.projects.filter(p => !(state.hideTests && p.isTest));
+  const lanes = new Map();
+  for (const p of [...projects].sort((a, b) => b.typeCount - a.typeCount)) {
+    const lane = laneOf(p);
+    if (!lanes.has(lane)) lanes.set(lane, []);
+    lanes.get(lane).push(p);
+  }
+  const ordered = [...lanes].sort((a, b) => (a[0].startsWith('tests') - b[0].startsWith('tests')) || b[1].reduce((n, p) => n + p.typeCount, 0) - a[1].reduce((n, p) => n + p.typeCount, 0));
+  return ordered.map(([lane, list]) => `<section class="lane"><div class="lane-head"><strong>${esc(lane)}/</strong>
+      <span>${list.length} project${list.length === 1 ? '' : 's'} · ${fmt(list.reduce((n, p) => n + p.typeCount, 0))} types</span></div>
+    <div class="tiles">${list.map(p => {
+      const hits = q ? (matchScore(p.name, q) ? p.typeCount : 0) + p.slices.reduce((n, s) => n + (matchScore(s.label, q) ? s.types.length : typeMatches(s.types, q)), 0) : 0;
+      const basis = Math.round(150 + 13 * Math.sqrt(p.typeCount));
+      const named = p.slices.filter(s => s.tier !== 'Outside').map(s => s.label);
+      return `<div class="tile ${q && !hits ? 'dim' : ''}" ${go(p)} style="flex: ${Math.sqrt(p.typeCount).toFixed(2)} 1 ${basis}px" title="${esc(p.path)}">
+        <div class="t-head"><span class="t-name">${highlight(p.name, q)}</span><span class="t-count">${fmt(p.typeCount)}</span></div>
+        <div class="strip">${p.slices.map(s => `<span class="fill-${s.tier}" style="flex:${s.types.length} 1 0" title="${esc(s.label)} · ${s.tier} · ${s.types.length} types"></span>`).join('')}</div>
+        <div class="t-slices">${q && hits ? `<strong>${fmt(hits)} matching types</strong>` : named.length ? `${named.length} slice${named.length === 1 ? '' : 's'}: ${esc(named.slice(0, 6).join(', '))}${named.length > 6 ? ', …' : ''}` : 'No slices: every type is outside the slice root'}</div>
+      </div>`;
+    }).join('')}</div></section>`).join('') || '<div class="empty">No projects.</div>';
+}
+
+function projectLevel(p) {
+  const q = state.filter.trim();
+  const max = Math.max(...p.slices.map(s => s.types.length));
+  const routes = routesIn(t => t.project === p);
+  return `<div class="level-head"><h2>${esc(p.name)}</h2><span class="muted mono">${esc(p.path)}</span>
+      <span class="muted">${fmt(p.typeCount)} types · ${p.slices.length} slices · slice root <span class="mono">${esc(p.sliceRoot)}</span>${routes.length ? ` · ${routes.length} routes` : ''}</span></div>
+    <div class="treemap">${[...p.slices].sort((a, b) => b.types.length - a.types.length).map(s => {
+      const size = Math.sqrt(s.types.length / max);
+      const cols = 1 + Math.round(size * 3);
+      const rows = 1 + Math.round(size * 2);
+      const hits = q ? (matchScore(s.label, q) ? s.types.length : typeMatches(s.types, q)) : 0;
+      const sRoutes = routesIn(t => t.slice === s).length;
+      return `<div class="slice-tile ${q && !hits ? 'dim' : ''}" ${go(s)} style="grid-column: span ${cols}; grid-row: span ${rows}; --tier-color: ${TIER_COLORS[s.tier]}">
+        <span class="s-name">${highlight(s.label, q)}</span>
+        <span class="s-meta"><strong>${fmt(s.types.length)}</strong> types ${tierBadge(s.tier)}${sRoutes ? ` <span>${sRoutes} route${sRoutes === 1 ? '' : 's'}</span>` : ''}${q && hits ? ` <strong>${hits} match</strong>` : ''}</span>
+        ${rows > 1 ? `<span class="s-types">${s.types.slice(0, rows * 3 + 1).map(t => esc(t.name)).join('<br>')}</span>` : ''}
+      </div>`;
+    }).join('')}</div>`;
+}
+
+function sliceLevel(s, selected) {
+  const q = state.filter.trim();
+  const kinds = new Map();
+  for (const t of s.types) {
+    if (!kinds.has(t.typeKind)) kinds.set(t.typeKind, []);
+    kinds.get(t.typeKind).push(t);
+  }
+  const routes = routesIn(t => t.slice === s);
+  return `<div class="level-head"><h2>${esc(s.label)}</h2>${tierBadge(s.tier)}<span class="muted">${fmt(s.types.length)} types in ${esc(s.project.name)}${routes.length ? ` · ${routes.length} routes` : ''}</span></div>
+    ${routes.length ? `<div style="margin-bottom:var(--devtools-space-m)">${routeTable(routes, '')}</div>` : ''}
+    <div class="kinds">${[...kinds].sort((a, b) => b[1].length - a[1].length).map(([kind, types]) => `<div class="kind-col"><h3><span>${esc(kind)}</span><span>${types.length}</span></h3>
+      ${types.map(t => `<span class="chip ${q && !matchScore(t.name, q) ? 'dim' : ''}" ${go(t)} aria-selected="${t === selected}" title="${esc(t.fullName)}">${highlight(t.name, q)}</span>`).join('')}</div>`).join('')}</div>`;
+}
+
+function render() {
+  const node = nodeFromHash();
+  let level;
+  let drawerNode = null;
+  if (!node) level = projectsLevel();
+  else if (node.kind === 'project') level = projectLevel(node);
+  else if (node.kind === 'slice') level = sliceLevel(node, null);
+  else if (node.kind === 'type') { level = sliceLevel(node.slice, node); drawerNode = node; }
+  else {
+    const home = node.handlerType ?? node.requestType;
+    level = home ? sliceLevel(home.slice, home) : projectsLevel();
+    drawerNode = node;
+  }
+  if (node?.kind === 'project' && node.isTest) { state.hideTests = false; $('#hide-tests').checked = false; }
+  $('#crumbs').innerHTML = crumbsFor(node?.kind === 'route' ? (node.handlerType ?? node.requestType ?? null) : node);
+  $('#board').innerHTML = level;
+  $('#drawer').hidden = !drawerNode;
+  $('#board-split').classList.toggle('with-drawer', Boolean(drawerNode));
+  if (drawerNode) {
+    $('#deep-link').textContent = deepLinkOf(drawerNode);
+    $('#drawer-body').innerHTML = paneFor(drawerNode);
+  }
+}
+
+$('#tile-filter').addEventListener('input', event => { state.filter = event.target.value; render(); });
+$('#hide-tests').addEventListener('change', event => { state.hideTests = event.target.checked; render(); });
+$('#drawer-close').addEventListener('click', () => {
+  const node = nodeFromHash();
+  navigate(node?.kind === 'type' ? node.slice : node?.kind === 'route' ? (node.handlerType ?? node.requestType)?.slice ?? null : null);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === '/' && document.activeElement.tagName !== 'INPUT') { event.preventDefault(); $('#tile-filter').focus(); }
+  if (event.key === 'Escape' && !$('#drawer').hidden) $('#drawer-close').click();
+  if (event.key === 'Backspace' && document.activeElement.tagName !== 'INPUT') {
+    const node = nodeFromHash();
+    if (node) navigate(node.kind === 'project' ? null : node.kind === 'slice' ? node.project : node.kind === 'type' ? node.slice : null);
+  }
+});
+
+window.addEventListener('mockup-navigate', render);
+render();
+</script>

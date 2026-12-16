@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>{{TITLE}} · Repo Explorer mockup · TimeWarp DevTools</title>
+<!-- Static design mockup for kanban task 018. Built by design/tools/build-mockups.py from the real
+     maps in design/data (read from the live Repo Explorer page). No network, no framework.
+     Query: ?theme=dark|light  ?repo=timewarp-dev-tools|timewarp-architecture  Hash: the deep link. -->
+<style>
+{{COMMON_CSS}}
+{{OPTION_CSS}}
+</style>
+</head>
+<body data-theme="light">
+<div class="devtools-shell">
+  <header class="devtools-header">
+    <a class="devtools-brand" href="#">TimeWarp DevTools</a>
+    <span class="mockup-tag">Mockup · {{TITLE}}</span>
+    <button type="button" class="theme-switch" id="theme-switch">Theme: Light</button>
+  </header>
+  <nav class="devtools-nav">
+    <ul class="devtools-nav-list">
+      <li><a class="devtools-nav-link" data-active="true" href="#"><span class="nav-icon">&#9638;</span>Repo explorer</a></li>
+      <li><a class="devtools-nav-link" href="#"><span class="nav-icon">&#9432;</span>About</a></li>
+    </ul>
+  </nav>
+  <main class="devtools-content">
+    <div class="plugin-host">
+{{BODY}}
+    </div>
+  </main>
+</div>
+<script id="map-data" type="application/json">{{DATA}}</script>
+<script>
+{{COMMON_JS}}
+</script>
+<script>
+{{OPTION_JS}}
+</script>
+</body>
+</html>

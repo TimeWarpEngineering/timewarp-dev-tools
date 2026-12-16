@@ -1,0 +1,2116 @@
+{
+ "root": "~/worktrees/github.com/TimeWarpEngineering/timewarp-dev-tools/task-018-brainstorm-ux-designs-for-the-repo-explorer",
+ "source": "timewarp-dev-tools.slnx",
+ "summary": "timewarp-dev-tools.slnx: 10 projects, 277 types, 0 routes, loaded in 13,696 ms.",
+ "loadTime": "13,696 ms",
+ "diagnostics": [],
+ "routes": [],
+ "projects": [
+  {
+   "name": "timewarp-dev-tools-abstractions",
+   "relativePath": "source/timewarp-dev-tools-abstractions/timewarp-dev-tools-abstractions.csproj",
+   "sliceRoot": "TimeWarp.DevTools.Features",
+   "slices": [
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.DevToolsBuilderExtensions",
+       "anchor": "type-timewarp-devtools-devtoolsbuilderextensions",
+       "kind": "class",
+       "name": "DevToolsBuilderExtensions",
+       "location": "source/timewarp-dev-tools-abstractions/i-dev-tools-builder.cs:20"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.DevToolsPlugin",
+       "anchor": "type-timewarp-devtools-devtoolsplugin",
+       "kind": "class",
+       "name": "DevToolsPlugin",
+       "location": "source/timewarp-dev-tools-abstractions/dev-tools-plugin.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.DevToolsPluginContext",
+       "anchor": "type-timewarp-devtools-devtoolsplugincontext",
+       "kind": "class",
+       "name": "DevToolsPluginContext",
+       "location": "source/timewarp-dev-tools-abstractions/dev-tools-plugin-context.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.DevToolsPluginId",
+       "anchor": "type-timewarp-devtools-devtoolspluginid",
+       "kind": "class",
+       "name": "DevToolsPluginId",
+       "location": "source/timewarp-dev-tools-abstractions/dev-tools-plugin-id.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.IDevToolsBuilder",
+       "anchor": "type-timewarp-devtools-idevtoolsbuilder",
+       "kind": "interface",
+       "name": "IDevToolsBuilder",
+       "location": "source/timewarp-dev-tools-abstractions/i-dev-tools-builder.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.IDevToolsPluginRegistry",
+       "anchor": "type-timewarp-devtools-idevtoolspluginregistry",
+       "kind": "interface",
+       "name": "IDevToolsPluginRegistry",
+       "location": "source/timewarp-dev-tools-abstractions/i-dev-tools-plugin-registry.cs:12"
+      }
+     ]
+    }
+   ],
+   "typeCount": 6
+  },
+  {
+   "name": "timewarp-dev-tools-diagrams",
+   "relativePath": "source/timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj",
+   "sliceRoot": "TimeWarp.DevTools.Diagrams.Features",
+   "slices": [
+    {
+     "label": "Diagrams",
+     "tier": "Product",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramListGroup",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramlistgroup",
+       "kind": "record",
+       "name": "DiagramListGroup",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagram-list-view.cs:58"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramListView",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramlistview",
+       "kind": "record",
+       "name": "DiagramListView",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagram-list-view.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate",
+       "kind": "class",
+       "name": "DiagramsState",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.browse-folder.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.BrowseFolderActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-browsefolderactionset",
+       "kind": "class",
+       "name": "DiagramsState.BrowseFolderActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.browse-folder.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.BrowseFolderActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-browsefolderactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.BrowseFolderActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.browse-folder.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.BrowseFolderActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-browsefolderactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.BrowseFolderActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.browse-folder.cs:28"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.CloseFolderBrowserActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-closefolderbrowseractionset",
+       "kind": "class",
+       "name": "DiagramsState.CloseFolderBrowserActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.close-folder-browser.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.CloseFolderBrowserActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-closefolderbrowseractionset-action",
+       "kind": "class",
+       "name": "DiagramsState.CloseFolderBrowserActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.close-folder-browser.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.CloseFolderBrowserActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-closefolderbrowseractionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.CloseFolderBrowserActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.close-folder-browser.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.LoadRepositoryActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-loadrepositoryactionset",
+       "kind": "class",
+       "name": "DiagramsState.LoadRepositoryActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.load-repository.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.LoadRepositoryActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-loadrepositoryactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.LoadRepositoryActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.load-repository.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.LoadRepositoryActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-loadrepositoryactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.LoadRepositoryActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.load-repository.cs:20"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.OpenRepositoryActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-openrepositoryactionset",
+       "kind": "class",
+       "name": "DiagramsState.OpenRepositoryActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.open-repository.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.OpenRepositoryActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-openrepositoryactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.OpenRepositoryActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.open-repository.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.OpenRepositoryActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-openrepositoryactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.OpenRepositoryActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.open-repository.cs:28"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.RefreshCatalogActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-refreshcatalogactionset",
+       "kind": "class",
+       "name": "DiagramsState.RefreshCatalogActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.refresh-catalog.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.RefreshCatalogActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-refreshcatalogactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.RefreshCatalogActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.refresh-catalog.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.RefreshCatalogActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-refreshcatalogactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.RefreshCatalogActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.refresh-catalog.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ReloadRepositoryActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-reloadrepositoryactionset",
+       "kind": "class",
+       "name": "DiagramsState.ReloadRepositoryActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.reload-repository.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ReloadRepositoryActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-reloadrepositoryactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.ReloadRepositoryActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.reload-repository.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ReloadRepositoryActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-reloadrepositoryactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.ReloadRepositoryActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.reload-repository.cs:20"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.SelectDiagramActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-selectdiagramactionset",
+       "kind": "class",
+       "name": "DiagramsState.SelectDiagramActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.select-diagram.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.SelectDiagramActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-selectdiagramactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.SelectDiagramActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.select-diagram.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.SelectDiagramActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-selectdiagramactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.SelectDiagramActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.select-diagram.cs:25"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.SetFilterActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-setfilteractionset",
+       "kind": "class",
+       "name": "DiagramsState.SetFilterActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.set-filter.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.SetFilterActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-setfilteractionset-action",
+       "kind": "class",
+       "name": "DiagramsState.SetFilterActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.set-filter.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.SetFilterActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-setfilteractionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.SetFilterActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.set-filter.cs:26"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.StartLoadingActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-startloadingactionset",
+       "kind": "class",
+       "name": "DiagramsState.StartLoadingActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.start-loading.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.StartLoadingActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-startloadingactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.StartLoadingActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.start-loading.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.StartLoadingActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-startloadingactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.StartLoadingActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.start-loading.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleKindGroupActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-togglekindgroupactionset",
+       "kind": "class",
+       "name": "DiagramsState.ToggleKindGroupActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-kind-group.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleKindGroupActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-togglekindgroupactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.ToggleKindGroupActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-kind-group.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleKindGroupActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-togglekindgroupactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.ToggleKindGroupActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-kind-group.cs:27"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleListActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-togglelistactionset",
+       "kind": "class",
+       "name": "DiagramsState.ToggleListActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-list.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleListActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-togglelistactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.ToggleListActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-list.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleListActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-togglelistactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.ToggleListActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-list.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleSourceActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-togglesourceactionset",
+       "kind": "class",
+       "name": "DiagramsState.ToggleSourceActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-source.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleSourceActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-togglesourceactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.ToggleSourceActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-source.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleSourceActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-togglesourceactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.ToggleSourceActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-source.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleTestModelsActionSet",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-toggletestmodelsactionset",
+       "kind": "class",
+       "name": "DiagramsState.ToggleTestModelsActionSet",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-test-models.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleTestModelsActionSet.Action",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-toggletestmodelsactionset-action",
+       "kind": "class",
+       "name": "DiagramsState.ToggleTestModelsActionSet.Action",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-test-models.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Features.Diagrams.DiagramsState.ToggleTestModelsActionSet.Handler",
+       "anchor": "type-timewarp-devtools-diagrams-features-diagrams-diagramsstate-toggletestmodelsactionset-handler",
+       "kind": "class",
+       "name": "DiagramsState.ToggleTestModelsActionSet.Handler",
+       "location": "source/timewarp-dev-tools-diagrams/features/diagrams/diagrams-state.toggle-test-models.cs:18"
+      }
+     ]
+    },
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Catalog.DiagramCatalog",
+       "anchor": "type-timewarp-devtools-diagrams-catalog-diagramcatalog",
+       "kind": "record",
+       "name": "DiagramCatalog",
+       "location": "source/timewarp-dev-tools-diagrams/catalog/diagram-catalog.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Catalog.DiagramCatalogBuilder",
+       "anchor": "type-timewarp-devtools-diagrams-catalog-diagramcatalogbuilder",
+       "kind": "class",
+       "name": "DiagramCatalogBuilder",
+       "location": "source/timewarp-dev-tools-diagrams/catalog/diagram-catalog-builder.cs:27"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Catalog.DiagramCatalogResult",
+       "anchor": "type-timewarp-devtools-diagrams-catalog-diagramcatalogresult",
+       "kind": "record",
+       "name": "DiagramCatalogResult",
+       "location": "source/timewarp-dev-tools-diagrams/catalog/diagram-catalog.cs:40"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Catalog.DiagramDiagnostic",
+       "anchor": "type-timewarp-devtools-diagrams-catalog-diagramdiagnostic",
+       "kind": "record",
+       "name": "DiagramDiagnostic",
+       "location": "source/timewarp-dev-tools-diagrams/catalog/diagram-diagnostic.cs:21"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Catalog.DiagramDiagnosticSeverity",
+       "anchor": "type-timewarp-devtools-diagrams-catalog-diagramdiagnosticseverity",
+       "kind": "enum",
+       "name": "DiagramDiagnosticSeverity",
+       "location": "source/timewarp-dev-tools-diagrams/catalog/diagram-diagnostic.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Catalog.DiagramEntry",
+       "anchor": "type-timewarp-devtools-diagrams-catalog-diagramentry",
+       "kind": "record",
+       "name": "DiagramEntry",
+       "location": "source/timewarp-dev-tools-diagrams/catalog/diagram-entry.cs:24"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Catalog.DiagramKind",
+       "anchor": "type-timewarp-devtools-diagrams-catalog-diagramkind",
+       "kind": "record",
+       "name": "DiagramKind",
+       "location": "source/timewarp-dev-tools-diagrams/catalog/diagram-kind.cs:21"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Catalog.DiagramReferences",
+       "anchor": "type-timewarp-devtools-diagrams-catalog-diagramreferences",
+       "kind": "class",
+       "name": "DiagramReferences",
+       "location": "source/timewarp-dev-tools-diagrams/catalog/diagram-diagnostic.cs:37"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Catalog.DiagramWorkspace",
+       "anchor": "type-timewarp-devtools-diagrams-catalog-diagramworkspace",
+       "kind": "class",
+       "name": "DiagramWorkspace",
+       "location": "source/timewarp-dev-tools-diagrams/catalog/diagram-workspace.cs:27"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.DiagramsOptions",
+       "anchor": "type-timewarp-devtools-diagrams-diagramsoptions",
+       "kind": "class",
+       "name": "DiagramsOptions",
+       "location": "source/timewarp-dev-tools-diagrams/diagrams-options.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.DiagramsPlugin",
+       "anchor": "type-timewarp-devtools-diagrams-diagramsplugin",
+       "kind": "class",
+       "name": "DiagramsPlugin",
+       "location": "source/timewarp-dev-tools-diagrams/diagrams-plugin.cs:24"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.DiagramsPluginBuilderExtensions",
+       "anchor": "type-timewarp-devtools-diagrams-diagramspluginbuilderextensions",
+       "kind": "class",
+       "name": "DiagramsPluginBuilderExtensions",
+       "location": "source/timewarp-dev-tools-diagrams/diagrams-plugin-builder-extensions.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.DiagramsServiceCollectionExtensions",
+       "anchor": "type-timewarp-devtools-diagrams-diagramsservicecollectionextensions",
+       "kind": "class",
+       "name": "DiagramsServiceCollectionExtensions",
+       "location": "source/timewarp-dev-tools-diagrams/diagrams-service-collection-extensions.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Reading.IDiagramModelReader",
+       "anchor": "type-timewarp-devtools-diagrams-reading-idiagrammodelreader",
+       "kind": "interface",
+       "name": "IDiagramModelReader",
+       "location": "source/timewarp-dev-tools-diagrams/reading/i-diagram-model-reader.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Reading.ISolutionDiagramReader",
+       "anchor": "type-timewarp-devtools-diagrams-reading-isolutiondiagramreader",
+       "kind": "interface",
+       "name": "ISolutionDiagramReader",
+       "location": "source/timewarp-dev-tools-diagrams/reading/i-solution-diagram-reader.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Reading.ModelReading",
+       "anchor": "type-timewarp-devtools-diagrams-reading-modelreading",
+       "kind": "record",
+       "name": "ModelReading",
+       "location": "source/timewarp-dev-tools-diagrams/reading/model-reading.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Reading.SolutionFile",
+       "anchor": "type-timewarp-devtools-diagrams-reading-solutionfile",
+       "kind": "class",
+       "name": "SolutionFile",
+       "location": "source/timewarp-dev-tools-diagrams/reading/solution-file.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.Reading.SourceFile",
+       "anchor": "type-timewarp-devtools-diagrams-reading-sourcefile",
+       "kind": "class",
+       "name": "SourceFile",
+       "location": "source/timewarp-dev-tools-diagrams/reading/source-file.cs:13"
+      }
+     ]
+    }
+   ],
+   "typeCount": 60
+  },
+  {
+   "name": "timewarp-dev-tools-host",
+   "relativePath": "source/timewarp-dev-tools-host/timewarp-dev-tools-host.csproj",
+   "sliceRoot": "TimeWarp.DevTools.Host.Features",
+   "slices": [
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.Host.Program",
+       "anchor": "type-timewarp-devtools-host-program",
+       "kind": "class",
+       "name": "Program",
+       "location": "source/timewarp-dev-tools-host/program.cs:28"
+      }
+     ]
+    }
+   ],
+   "typeCount": 1
+  },
+  {
+   "name": "timewarp-dev-tools-hosting",
+   "relativePath": "source/timewarp-dev-tools-hosting/timewarp-dev-tools-hosting.csproj",
+   "sliceRoot": "TimeWarp.DevTools.Hosting.Features",
+   "slices": [
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.Hosting.TimeWarpDevToolsHosting",
+       "anchor": "type-timewarp-devtools-hosting-timewarpdevtoolshosting",
+       "kind": "class",
+       "name": "TimeWarpDevToolsHosting",
+       "location": "source/timewarp-dev-tools-hosting/add-timewarp-dev-tools.cs:21"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Hosting.TimeWarpDevToolsHostingExtensions",
+       "anchor": "type-timewarp-devtools-hosting-timewarpdevtoolshostingextensions",
+       "kind": "class",
+       "name": "TimeWarpDevToolsHostingExtensions",
+       "location": "source/timewarp-dev-tools-hosting/add-timewarp-dev-tools.cs:34"
+      }
+     ]
+    }
+   ],
+   "typeCount": 2
+  },
+  {
+   "name": "timewarp-dev-tools-repo-explorer",
+   "relativePath": "source/timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj",
+   "sliceRoot": "TimeWarp.DevTools.RepoExplorer.Features",
+   "slices": [
+    {
+     "label": "Explorer",
+     "tier": "Product",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate",
+       "kind": "class",
+       "name": "RepoExplorerState",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.browse-folder.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.BrowseFolderActionSet",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-browsefolderactionset",
+       "kind": "class",
+       "name": "RepoExplorerState.BrowseFolderActionSet",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.browse-folder.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.BrowseFolderActionSet.Action",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-browsefolderactionset-action",
+       "kind": "class",
+       "name": "RepoExplorerState.BrowseFolderActionSet.Action",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.browse-folder.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.BrowseFolderActionSet.Handler",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-browsefolderactionset-handler",
+       "kind": "class",
+       "name": "RepoExplorerState.BrowseFolderActionSet.Handler",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.browse-folder.cs:27"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.CloseFolderBrowserActionSet",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-closefolderbrowseractionset",
+       "kind": "class",
+       "name": "RepoExplorerState.CloseFolderBrowserActionSet",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.close-folder-browser.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.CloseFolderBrowserActionSet.Action",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-closefolderbrowseractionset-action",
+       "kind": "class",
+       "name": "RepoExplorerState.CloseFolderBrowserActionSet.Action",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.close-folder-browser.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.CloseFolderBrowserActionSet.Handler",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-closefolderbrowseractionset-handler",
+       "kind": "class",
+       "name": "RepoExplorerState.CloseFolderBrowserActionSet.Handler",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.close-folder-browser.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.LoadRepositoryActionSet",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-loadrepositoryactionset",
+       "kind": "class",
+       "name": "RepoExplorerState.LoadRepositoryActionSet",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.load-repository.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.LoadRepositoryActionSet.Action",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-loadrepositoryactionset-action",
+       "kind": "class",
+       "name": "RepoExplorerState.LoadRepositoryActionSet.Action",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.load-repository.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.LoadRepositoryActionSet.Handler",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-loadrepositoryactionset-handler",
+       "kind": "class",
+       "name": "RepoExplorerState.LoadRepositoryActionSet.Handler",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.load-repository.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.OpenRepositoryActionSet",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-openrepositoryactionset",
+       "kind": "class",
+       "name": "RepoExplorerState.OpenRepositoryActionSet",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.open-repository.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.OpenRepositoryActionSet.Action",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-openrepositoryactionset-action",
+       "kind": "class",
+       "name": "RepoExplorerState.OpenRepositoryActionSet.Action",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.open-repository.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.OpenRepositoryActionSet.Handler",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-openrepositoryactionset-handler",
+       "kind": "class",
+       "name": "RepoExplorerState.OpenRepositoryActionSet.Handler",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.open-repository.cs:28"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.ReloadRepositoryActionSet",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-reloadrepositoryactionset",
+       "kind": "class",
+       "name": "RepoExplorerState.ReloadRepositoryActionSet",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.reload-repository.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.ReloadRepositoryActionSet.Action",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-reloadrepositoryactionset-action",
+       "kind": "class",
+       "name": "RepoExplorerState.ReloadRepositoryActionSet.Action",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.reload-repository.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.ReloadRepositoryActionSet.Handler",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-reloadrepositoryactionset-handler",
+       "kind": "class",
+       "name": "RepoExplorerState.ReloadRepositoryActionSet.Handler",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.reload-repository.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.StartLoadingActionSet",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-startloadingactionset",
+       "kind": "class",
+       "name": "RepoExplorerState.StartLoadingActionSet",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.start-loading.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.StartLoadingActionSet.Action",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-startloadingactionset-action",
+       "kind": "class",
+       "name": "RepoExplorerState.StartLoadingActionSet.Action",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.start-loading.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Features.Explorer.RepoExplorerState.StartLoadingActionSet.Handler",
+       "anchor": "type-timewarp-devtools-repoexplorer-features-explorer-repoexplorerstate-startloadingactionset-handler",
+       "kind": "class",
+       "name": "RepoExplorerState.StartLoadingActionSet.Handler",
+       "location": "source/timewarp-dev-tools-repo-explorer/features/explorer/repo-explorer-state.start-loading.cs:18"
+      }
+     ]
+    },
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Browsing.FolderBrowser",
+       "anchor": "type-timewarp-devtools-repoexplorer-browsing-folderbrowser",
+       "kind": "class",
+       "name": "FolderBrowser",
+       "location": "source/timewarp-dev-tools-repo-explorer/browsing/folder-browser.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Browsing.FolderEntry",
+       "anchor": "type-timewarp-devtools-repoexplorer-browsing-folderentry",
+       "kind": "record",
+       "name": "FolderEntry",
+       "location": "source/timewarp-dev-tools-repo-explorer/browsing/folder-browser.cs:112"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Browsing.FolderListing",
+       "anchor": "type-timewarp-devtools-repoexplorer-browsing-folderlisting",
+       "kind": "record",
+       "name": "FolderListing",
+       "location": "source/timewarp-dev-tools-repo-explorer/browsing/folder-browser.cs:114"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Loading.IRepositoryLoader",
+       "anchor": "type-timewarp-devtools-repoexplorer-loading-irepositoryloader",
+       "kind": "interface",
+       "name": "IRepositoryLoader",
+       "location": "source/timewarp-dev-tools-repo-explorer/loading/i-repository-loader.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Loading.RepositoryLoad",
+       "anchor": "type-timewarp-devtools-repoexplorer-loading-repositoryload",
+       "kind": "class",
+       "name": "RepositoryLoad",
+       "location": "source/timewarp-dev-tools-repo-explorer/loading/repository-load.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Loading.SolutionRepositoryLoader",
+       "anchor": "type-timewarp-devtools-repoexplorer-loading-solutionrepositoryloader",
+       "kind": "class",
+       "name": "SolutionRepositoryLoader",
+       "location": "source/timewarp-dev-tools-repo-explorer/loading/solution-repository-loader.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.ProjectMap",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-projectmap",
+       "kind": "record",
+       "name": "ProjectMap",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/repository-map.cs:27"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.RepositoryMap",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-repositorymap",
+       "kind": "record",
+       "name": "RepositoryMap",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/repository-map.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.RepositoryMapBuilder",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-repositorymapbuilder",
+       "kind": "class",
+       "name": "RepositoryMapBuilder",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/repository-map-builder.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.RepositoryMapBuilder.AnchorSet",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-repositorymapbuilder-anchorset",
+       "kind": "class",
+       "name": "RepositoryMapBuilder.AnchorSet",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/repository-map-builder.cs:194"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.RepositoryMapBuilder.PendingRoute",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-repositorymapbuilder-pendingroute",
+       "kind": "record",
+       "name": "RepositoryMapBuilder.PendingRoute",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/repository-map-builder.cs:190"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.RepositoryMapBuilder.ProjectScan",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-repositorymapbuilder-projectscan",
+       "kind": "record",
+       "name": "RepositoryMapBuilder.ProjectScan",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/repository-map-builder.cs:192"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.RouteMap",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-routemap",
+       "kind": "record",
+       "name": "RouteMap",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/repository-map.cs:51"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.RouteRule",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-routerule",
+       "kind": "class",
+       "name": "RouteRule",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/route-rule.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.SliceMap",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-slicemap",
+       "kind": "record",
+       "name": "SliceMap",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/repository-map.cs:39"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.SliceRule",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-slicerule",
+       "kind": "class",
+       "name": "SliceRule",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/slice-rule.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.SliceTier",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-slicetier",
+       "kind": "enum",
+       "name": "SliceTier",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/slice-tier.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.Map.TypeMap",
+       "anchor": "type-timewarp-devtools-repoexplorer-map-typemap",
+       "kind": "record",
+       "name": "TypeMap",
+       "location": "source/timewarp-dev-tools-repo-explorer/map/repository-map.cs:49"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.RepoExplorerOptions",
+       "anchor": "type-timewarp-devtools-repoexplorer-repoexploreroptions",
+       "kind": "class",
+       "name": "RepoExplorerOptions",
+       "location": "source/timewarp-dev-tools-repo-explorer/repo-explorer-options.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.RepoExplorerPlugin",
+       "anchor": "type-timewarp-devtools-repoexplorer-repoexplorerplugin",
+       "kind": "class",
+       "name": "RepoExplorerPlugin",
+       "location": "source/timewarp-dev-tools-repo-explorer/repo-explorer-plugin.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.RepoExplorerPluginBuilderExtensions",
+       "anchor": "type-timewarp-devtools-repoexplorer-repoexplorerpluginbuilderextensions",
+       "kind": "class",
+       "name": "RepoExplorerPluginBuilderExtensions",
+       "location": "source/timewarp-dev-tools-repo-explorer/repo-explorer-plugin-builder-extensions.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.RepositoryExplorer",
+       "anchor": "type-timewarp-devtools-repoexplorer-repositoryexplorer",
+       "kind": "class",
+       "name": "RepositoryExplorer",
+       "location": "source/timewarp-dev-tools-repo-explorer/repository-explorer.cs:22"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.RepoExplorer.RepositoryExplorerResult",
+       "anchor": "type-timewarp-devtools-repoexplorer-repositoryexplorerresult",
+       "kind": "record",
+       "name": "RepositoryExplorerResult",
+       "location": "source/timewarp-dev-tools-repo-explorer/repository-explorer.cs:160"
+      }
+     ]
+    }
+   ],
+   "typeCount": 42
+  },
+  {
+   "name": "timewarp-dev-tools-shell",
+   "relativePath": "source/timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj",
+   "sliceRoot": "TimeWarp.DevTools.Shell.Features",
+   "slices": [
+    {
+     "label": "Shell",
+     "tier": "Product",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Features.Shell.ShellState",
+       "anchor": "type-timewarp-devtools-shell-features-shell-shellstate",
+       "kind": "class",
+       "name": "ShellState",
+       "location": "source/timewarp-dev-tools-shell/features/shell/shell-state.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Features.Shell.ShellState.CycleThemeActionSet",
+       "anchor": "type-timewarp-devtools-shell-features-shell-shellstate-cyclethemeactionset",
+       "kind": "class",
+       "name": "ShellState.CycleThemeActionSet",
+       "location": "source/timewarp-dev-tools-shell/features/shell/shell-state.cycle-theme.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Features.Shell.ShellState.CycleThemeActionSet.Action",
+       "anchor": "type-timewarp-devtools-shell-features-shell-shellstate-cyclethemeactionset-action",
+       "kind": "class",
+       "name": "ShellState.CycleThemeActionSet.Action",
+       "location": "source/timewarp-dev-tools-shell/features/shell/shell-state.cycle-theme.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Features.Shell.ShellState.CycleThemeActionSet.Handler",
+       "anchor": "type-timewarp-devtools-shell-features-shell-shellstate-cyclethemeactionset-handler",
+       "kind": "class",
+       "name": "ShellState.CycleThemeActionSet.Handler",
+       "location": "source/timewarp-dev-tools-shell/features/shell/shell-state.cycle-theme.cs:19"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Features.Shell.ShellState.SyncThemeActionSet",
+       "anchor": "type-timewarp-devtools-shell-features-shell-shellstate-syncthemeactionset",
+       "kind": "class",
+       "name": "ShellState.SyncThemeActionSet",
+       "location": "source/timewarp-dev-tools-shell/features/shell/shell-state.sync-theme.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Features.Shell.ShellState.SyncThemeActionSet.Action",
+       "anchor": "type-timewarp-devtools-shell-features-shell-shellstate-syncthemeactionset-action",
+       "kind": "class",
+       "name": "ShellState.SyncThemeActionSet.Action",
+       "location": "source/timewarp-dev-tools-shell/features/shell/shell-state.sync-theme.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Features.Shell.ShellState.SyncThemeActionSet.Handler",
+       "anchor": "type-timewarp-devtools-shell-features-shell-shellstate-syncthemeactionset-handler",
+       "kind": "class",
+       "name": "ShellState.SyncThemeActionSet.Handler",
+       "location": "source/timewarp-dev-tools-shell/features/shell/shell-state.sync-theme.cs:19"
+      }
+     ]
+    },
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.Shell.DevToolsApplicationExtensions",
+       "anchor": "type-timewarp-devtools-shell-devtoolsapplicationextensions",
+       "kind": "class",
+       "name": "DevToolsApplicationExtensions",
+       "location": "source/timewarp-dev-tools-shell/dev-tools-application-extensions.cs:24"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.DevToolsBuilder",
+       "anchor": "type-timewarp-devtools-shell-devtoolsbuilder",
+       "kind": "class",
+       "name": "DevToolsBuilder",
+       "location": "source/timewarp-dev-tools-shell/dev-tools-builder.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.DevToolsPluginRegistry",
+       "anchor": "type-timewarp-devtools-shell-devtoolspluginregistry",
+       "kind": "class",
+       "name": "DevToolsPluginRegistry",
+       "location": "source/timewarp-dev-tools-shell/dev-tools-plugin-registry.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.DevToolsShellInfo",
+       "anchor": "type-timewarp-devtools-shell-devtoolsshellinfo",
+       "kind": "class",
+       "name": "DevToolsShellInfo",
+       "location": "source/timewarp-dev-tools-shell/dev-tools-shell-info.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Plugins.About.AboutCatalog",
+       "anchor": "type-timewarp-devtools-shell-plugins-about-aboutcatalog",
+       "kind": "class",
+       "name": "AboutCatalog",
+       "location": "source/timewarp-dev-tools-shell/plugins/about/about-catalog.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Plugins.About.AboutPlugin",
+       "anchor": "type-timewarp-devtools-shell-plugins-about-aboutplugin",
+       "kind": "class",
+       "name": "AboutPlugin",
+       "location": "source/timewarp-dev-tools-shell/plugins/about/about-plugin.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Plugins.About.AboutPluginEntry",
+       "anchor": "type-timewarp-devtools-shell-plugins-about-aboutpluginentry",
+       "kind": "record",
+       "name": "AboutPluginEntry",
+       "location": "source/timewarp-dev-tools-shell/plugins/about/about-catalog.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Shell.Plugins.About.AboutReport",
+       "anchor": "type-timewarp-devtools-shell-plugins-about-aboutreport",
+       "kind": "record",
+       "name": "AboutReport",
+       "location": "source/timewarp-dev-tools-shell/plugins/about/about-catalog.cs:15"
+      }
+     ]
+    }
+   ],
+   "typeCount": 15
+  },
+  {
+   "name": "timewarp-dev-tools-state",
+   "relativePath": "source/timewarp-dev-tools-state/timewarp-dev-tools-state.csproj",
+   "sliceRoot": "TimeWarp.DevTools.State.Features",
+   "slices": [
+    {
+     "label": "Inspector",
+     "tier": "Product",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.FoldedState",
+       "anchor": "type-timewarp-devtools-state-features-inspector-foldedstate",
+       "kind": "class",
+       "name": "FoldedState",
+       "location": "source/timewarp-dev-tools-state/features/inspector/folded-state.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate",
+       "kind": "class",
+       "name": "InspectorState",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.clear-log.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.ClearLogActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-clearlogactionset",
+       "kind": "class",
+       "name": "InspectorState.ClearLogActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.clear-log.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.ClearLogActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-clearlogactionset-action",
+       "kind": "class",
+       "name": "InspectorState.ClearLogActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.clear-log.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.ClearLogActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-clearlogactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.ClearLogActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.clear-log.cs:19"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.FollowDefaultStoreActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-followdefaultstoreactionset",
+       "kind": "class",
+       "name": "InspectorState.FollowDefaultStoreActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.follow-default-store.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.FollowDefaultStoreActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-followdefaultstoreactionset-action",
+       "kind": "class",
+       "name": "InspectorState.FollowDefaultStoreActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.follow-default-store.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.FollowDefaultStoreActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-followdefaultstoreactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.FollowDefaultStoreActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.follow-default-store.cs:20"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.NoteDataChangedActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-notedatachangedactionset",
+       "kind": "class",
+       "name": "InspectorState.NoteDataChangedActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.note-data-changed.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.NoteDataChangedActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-notedatachangedactionset-action",
+       "kind": "class",
+       "name": "InspectorState.NoteDataChangedActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.note-data-changed.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.NoteDataChangedActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-notedatachangedactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.NoteDataChangedActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.note-data-changed.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SelectEntryActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-selectentryactionset",
+       "kind": "class",
+       "name": "InspectorState.SelectEntryActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.select-entry.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SelectEntryActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-selectentryactionset-action",
+       "kind": "class",
+       "name": "InspectorState.SelectEntryActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.select-entry.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SelectEntryActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-selectentryactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.SelectEntryActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.select-entry.cs:27"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SelectStoreActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-selectstoreactionset",
+       "kind": "class",
+       "name": "InspectorState.SelectStoreActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.select-store.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SelectStoreActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-selectstoreactionset-action",
+       "kind": "class",
+       "name": "InspectorState.SelectStoreActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.select-store.cs:19"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SelectStoreActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-selectstoreactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.SelectStoreActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.select-store.cs:29"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SelectStoreOptionActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-selectstoreoptionactionset",
+       "kind": "class",
+       "name": "InspectorState.SelectStoreOptionActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.select-store-option.cs:23"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SelectStoreOptionActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-selectstoreoptionactionset-action",
+       "kind": "class",
+       "name": "InspectorState.SelectStoreOptionActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.select-store-option.cs:25"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SelectStoreOptionActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-selectstoreoptionactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.SelectStoreOptionActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.select-store-option.cs:35"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetDetailTabActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setdetailtabactionset",
+       "kind": "class",
+       "name": "InspectorState.SetDetailTabActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-detail-tab.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetDetailTabActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setdetailtabactionset-action",
+       "kind": "class",
+       "name": "InspectorState.SetDetailTabActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-detail-tab.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetDetailTabActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setdetailtabactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.SetDetailTabActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-detail-tab.cs:26"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetFilterActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setfilteractionset",
+       "kind": "class",
+       "name": "InspectorState.SetFilterActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-filter.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetFilterActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setfilteractionset-action",
+       "kind": "class",
+       "name": "InspectorState.SetFilterActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-filter.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetFilterActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setfilteractionset-handler",
+       "kind": "class",
+       "name": "InspectorState.SetFilterActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-filter.cs:25"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetJsonViewActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setjsonviewactionset",
+       "kind": "class",
+       "name": "InspectorState.SetJsonViewActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-json-view.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetJsonViewActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setjsonviewactionset-action",
+       "kind": "class",
+       "name": "InspectorState.SetJsonViewActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-json-view.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetJsonViewActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setjsonviewactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.SetJsonViewActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-json-view.cs:25"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetNodeExpandedActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setnodeexpandedactionset",
+       "kind": "class",
+       "name": "InspectorState.SetNodeExpandedActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-node-expanded.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetNodeExpandedActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setnodeexpandedactionset-action",
+       "kind": "class",
+       "name": "InspectorState.SetNodeExpandedActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-node-expanded.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.SetNodeExpandedActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-setnodeexpandedactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.SetNodeExpandedActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.set-node-expanded.cs:29"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.ToggleDiffNodeActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-togglediffnodeactionset",
+       "kind": "class",
+       "name": "InspectorState.ToggleDiffNodeActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.toggle-diff-node.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.ToggleDiffNodeActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-togglediffnodeactionset-action",
+       "kind": "class",
+       "name": "InspectorState.ToggleDiffNodeActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.toggle-diff-node.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.ToggleDiffNodeActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-togglediffnodeactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.ToggleDiffNodeActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.toggle-diff-node.cs:26"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.ToggleNodeActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-togglenodeactionset",
+       "kind": "class",
+       "name": "InspectorState.ToggleNodeActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.toggle-node.cs:13"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.ToggleNodeActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-togglenodeactionset-action",
+       "kind": "class",
+       "name": "InspectorState.ToggleNodeActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.toggle-node.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.ToggleNodeActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-togglenodeactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.ToggleNodeActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.toggle-node.cs:25"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.TogglePauseActionSet",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-togglepauseactionset",
+       "kind": "class",
+       "name": "InspectorState.TogglePauseActionSet",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.toggle-pause.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.TogglePauseActionSet.Action",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-togglepauseactionset-action",
+       "kind": "class",
+       "name": "InspectorState.TogglePauseActionSet.Action",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.toggle-pause.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorState.TogglePauseActionSet.Handler",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorstate-togglepauseactionset-handler",
+       "kind": "class",
+       "name": "InspectorState.TogglePauseActionSet.Handler",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-state.toggle-pause.cs:20"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorView",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorview",
+       "kind": "class",
+       "name": "InspectorView",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-view.cs:19"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.InspectorView.ActionDiff",
+       "anchor": "type-timewarp-devtools-state-features-inspector-inspectorview-actiondiff",
+       "kind": "record",
+       "name": "InspectorView.ActionDiff",
+       "location": "source/timewarp-dev-tools-state/features/inspector/inspector-view.cs:38"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateDiff",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statediff",
+       "kind": "class",
+       "name": "StateDiff",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-diff.cs:23"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateDiff.ChangeKind",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statediff-changekind",
+       "kind": "enum",
+       "name": "StateDiff.ChangeKind",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-diff.cs:320"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateDiff.Node",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statediff-node",
+       "kind": "class",
+       "name": "StateDiff.Node",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-diff.cs:302"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateDiff.Result",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statediff-result",
+       "kind": "class",
+       "name": "StateDiff.Result",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-diff.cs:256"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateDiff.Status",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statediff-status",
+       "kind": "enum",
+       "name": "StateDiff.Status",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-diff.cs:289"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateTree",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statetree",
+       "kind": "class",
+       "name": "StateTree",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-tree.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateTree.Branch",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statetree-branch",
+       "kind": "class",
+       "name": "StateTree.Branch",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-tree.cs:168"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateTree.Document",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statetree-document",
+       "kind": "class",
+       "name": "StateTree.Document",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-tree.cs:142"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateTree.Node",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statetree-node",
+       "kind": "class",
+       "name": "StateTree.Node",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-tree.cs:161"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateTree.Scalar",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statetree-scalar",
+       "kind": "class",
+       "name": "StateTree.Scalar",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-tree.cs:175"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StateTree.ValueKind",
+       "anchor": "type-timewarp-devtools-state-features-inspector-statetree-valuekind",
+       "kind": "enum",
+       "name": "StateTree.ValueKind",
+       "location": "source/timewarp-dev-tools-state/features/inspector/state-tree.cs:183"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StoreBadge",
+       "anchor": "type-timewarp-devtools-state-features-inspector-storebadge",
+       "kind": "class",
+       "name": "StoreBadge",
+       "location": "source/timewarp-dev-tools-state/features/inspector/store-badge.cs:36"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StoreBadge.BadgeKind",
+       "anchor": "type-timewarp-devtools-state-features-inspector-storebadge-badgekind",
+       "kind": "enum",
+       "name": "StoreBadge.BadgeKind",
+       "location": "source/timewarp-dev-tools-state/features/inspector/store-badge.cs:213"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StoreSelection",
+       "anchor": "type-timewarp-devtools-state-features-inspector-storeselection",
+       "kind": "class",
+       "name": "StoreSelection",
+       "location": "source/timewarp-dev-tools-state/features/inspector/store-selection.cs:30"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.StoreSummary",
+       "anchor": "type-timewarp-devtools-state-features-inspector-storesummary",
+       "kind": "class",
+       "name": "StoreSummary",
+       "location": "source/timewarp-dev-tools-state/features/inspector/store-summary.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Features.Inspector.TypeStemIdentifierAttribute",
+       "anchor": "type-timewarp-devtools-state-features-inspector-typestemidentifierattribute",
+       "kind": "class",
+       "name": "TypeStemIdentifierAttribute",
+       "location": "source/timewarp-dev-tools-state/features/inspector/type-stem-identifier-attribute.cs:14"
+      }
+     ]
+    },
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.State.ActionLogEntry",
+       "anchor": "type-timewarp-devtools-state-actionlogentry",
+       "kind": "class",
+       "name": "ActionLogEntry",
+       "location": "source/timewarp-dev-tools-state/action-log-entry.cs:20"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.AssemblyMarker",
+       "anchor": "type-timewarp-devtools-state-assemblymarker",
+       "kind": "class",
+       "name": "AssemblyMarker",
+       "location": "source/timewarp-dev-tools-state/assembly-marker.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Components.Inspector.InspectorViewHelper",
+       "anchor": "type-timewarp-devtools-state-components-inspector-inspectorviewhelper",
+       "kind": "class",
+       "name": "InspectorViewHelper",
+       "location": "source/timewarp-dev-tools-state/components/inspector/inspector-view-helper.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.Components.Inspector.InspectorViewHelper.Tab",
+       "anchor": "type-timewarp-devtools-state-components-inspector-inspectorviewhelper-tab",
+       "kind": "record",
+       "name": "InspectorViewHelper.Tab",
+       "location": "source/timewarp-dev-tools-state/components/inspector/inspector-view-helper.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.DevToolsIngestCors",
+       "anchor": "type-timewarp-devtools-state-devtoolsingestcors",
+       "kind": "class",
+       "name": "DevToolsIngestCors",
+       "location": "source/timewarp-dev-tools-state/dev-tools-ingest-cors.cs:20"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.DevToolsIngestCorsSetup",
+       "anchor": "type-timewarp-devtools-state-devtoolsingestcorssetup",
+       "kind": "class",
+       "name": "DevToolsIngestCorsSetup",
+       "location": "source/timewarp-dev-tools-state/dev-tools-ingest-cors-setup.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.IngestRequest",
+       "anchor": "type-timewarp-devtools-state-ingestrequest",
+       "kind": "class",
+       "name": "IngestRequest",
+       "location": "source/timewarp-dev-tools-state/ingest-request.cs:15"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.InspectorLog",
+       "anchor": "type-timewarp-devtools-state-inspectorlog",
+       "kind": "class",
+       "name": "InspectorLog",
+       "location": "source/timewarp-dev-tools-state/inspector-log.cs:37"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.InspectorLog.StoreWork",
+       "anchor": "type-timewarp-devtools-state-inspectorlog-storework",
+       "kind": "class",
+       "name": "InspectorLog.StoreWork",
+       "location": "source/timewarp-dev-tools-state/inspector-log.cs:392"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.InspectorManifest",
+       "anchor": "type-timewarp-devtools-state-inspectormanifest",
+       "kind": "class",
+       "name": "InspectorManifest",
+       "location": "source/timewarp-dev-tools-state/inspector-manifest.cs:24"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.ManifestIngestEndpoint",
+       "anchor": "type-timewarp-devtools-state-manifestingestendpoint",
+       "kind": "class",
+       "name": "ManifestIngestEndpoint",
+       "location": "source/timewarp-dev-tools-state/manifest-ingest-endpoint.cs:20"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.SpanIngestEndpoint",
+       "anchor": "type-timewarp-devtools-state-spaningestendpoint",
+       "kind": "class",
+       "name": "SpanIngestEndpoint",
+       "location": "source/timewarp-dev-tools-state/span-ingest-endpoint.cs:18"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.StatePlugin",
+       "anchor": "type-timewarp-devtools-state-stateplugin",
+       "kind": "class",
+       "name": "StatePlugin",
+       "location": "source/timewarp-dev-tools-state/state-plugin.cs:16"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.State.StatePluginBuilderExtensions",
+       "anchor": "type-timewarp-devtools-state-statepluginbuilderextensions",
+       "kind": "class",
+       "name": "StatePluginBuilderExtensions",
+       "location": "source/timewarp-dev-tools-state/state-plugin-builder-extensions.cs:11"
+      }
+     ]
+    }
+   ],
+   "typeCount": 73
+  },
+  {
+   "name": "timewarp-dev-tools-diagrams-test-host",
+   "relativePath": "tests/timewarp-dev-tools-diagrams-test-host/timewarp-dev-tools-diagrams-test-host.csproj",
+   "sliceRoot": "TimeWarp.DevTools.Diagrams.TestHost.Features",
+   "slices": [
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.TestHost.Program",
+       "anchor": "type-timewarp-devtools-diagrams-testhost-program",
+       "kind": "class",
+       "name": "Program",
+       "location": "tests/timewarp-dev-tools-diagrams-test-host/program.cs:15"
+      }
+     ]
+    }
+   ],
+   "typeCount": 1
+  },
+  {
+   "name": "timewarp-dev-tools-diagrams-test-providers",
+   "relativePath": "tests/timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj",
+   "sliceRoot": "TimeWarp.DevTools.Diagrams.TestProviders.Features",
+   "slices": [
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.TestProviders.FakeClassModelReader",
+       "anchor": "type-timewarp-devtools-diagrams-testproviders-fakeclassmodelreader",
+       "kind": "class",
+       "name": "FakeClassModelReader",
+       "location": "tests/timewarp-dev-tools-diagrams-test-providers/fake-class-model-reader.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.TestProviders.FakeObservedPackageReader",
+       "anchor": "type-timewarp-devtools-diagrams-testproviders-fakeobservedpackagereader",
+       "kind": "class",
+       "name": "FakeObservedPackageReader",
+       "location": "tests/timewarp-dev-tools-diagrams-test-providers/fake-observed-package-reader.cs:14"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.TestProviders.FakeProvidersServiceCollectionExtensions",
+       "anchor": "type-timewarp-devtools-diagrams-testproviders-fakeprovidersservicecollectionextensions",
+       "kind": "class",
+       "name": "FakeProvidersServiceCollectionExtensions",
+       "location": "tests/timewarp-dev-tools-diagrams-test-providers/fake-providers-service-collection-extensions.cs:12"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.TestProviders.FakeStateMachineReader",
+       "anchor": "type-timewarp-devtools-diagrams-testproviders-fakestatemachinereader",
+       "kind": "class",
+       "name": "FakeStateMachineReader",
+       "location": "tests/timewarp-dev-tools-diagrams-test-providers/fake-state-machine-reader.cs:17"
+      },
+      {
+       "fullName": "TimeWarp.DevTools.Diagrams.TestProviders.FakeSyntax",
+       "anchor": "type-timewarp-devtools-diagrams-testproviders-fakesyntax",
+       "kind": "class",
+       "name": "FakeSyntax",
+       "location": "tests/timewarp-dev-tools-diagrams-test-providers/fake-syntax.cs:12"
+      }
+     ]
+    }
+   ],
+   "typeCount": 5
+  },
+  {
+   "name": "timewarp-dev-tools-tests",
+   "relativePath": "tests/timewarp-dev-tools-tests/timewarp-dev-tools-tests.csproj",
+   "sliceRoot": "timewarp-dev-tools-tests.Features",
+   "slices": [
+    {
+     "label": "Outside slices",
+     "tier": "Outside",
+     "types": [
+      {
+       "fullName": "ActionLogList_.Columns_Given_",
+       "anchor": "type-actionloglist--columns-given-",
+       "kind": "class",
+       "name": "Columns_Given_",
+       "location": "tests/timewarp-dev-tools-tests/action-log-list.columns.cs:31"
+      },
+      {
+       "fullName": "DevToolsBuilder_.AddPlugin_Given_",
+       "anchor": "type-devtoolsbuilder--addplugin-given-",
+       "kind": "class",
+       "name": "AddPlugin_Given_",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-builder.add-plugin.cs:30"
+      },
+      {
+       "fullName": "DevToolsBuilder_.ConfigurablePlugin",
+       "anchor": "type-devtoolsbuilder--configurableplugin",
+       "kind": "class",
+       "name": "ConfigurablePlugin",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-builder.add-plugin.cs:142"
+      },
+      {
+       "fullName": "DevToolsBuilder_.ProbeMarker",
+       "anchor": "type-devtoolsbuilder--probemarker",
+       "kind": "class",
+       "name": "ProbeMarker",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-builder.add-plugin.cs:123"
+      },
+      {
+       "fullName": "DevToolsBuilder_.ProbePage",
+       "anchor": "type-devtoolsbuilder--probepage",
+       "kind": "class",
+       "name": "ProbePage",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-builder.add-plugin.cs:125"
+      },
+      {
+       "fullName": "DevToolsBuilder_.ProbePlugin",
+       "anchor": "type-devtoolsbuilder--probeplugin",
+       "kind": "class",
+       "name": "ProbePlugin",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-builder.add-plugin.cs:127"
+      },
+      {
+       "fullName": "DevToolsContract_.References_Given_",
+       "anchor": "type-devtoolscontract--references-given-",
+       "kind": "class",
+       "name": "References_Given_",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-contract.references.cs:28"
+      },
+      {
+       "fullName": "DevToolsIngestCors_.CorsSession",
+       "anchor": "type-devtoolsingestcors--corssession",
+       "kind": "class",
+       "name": "CorsSession",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-ingest-cors.cs:186"
+      },
+      {
+       "fullName": "DevToolsIngestCors_.Post_Given_",
+       "anchor": "type-devtoolsingestcors--post-given-",
+       "kind": "class",
+       "name": "Post_Given_",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-ingest-cors.cs:50"
+      },
+      {
+       "fullName": "DevToolsPage_.NamedPage",
+       "anchor": "type-devtoolspage--namedpage",
+       "kind": "class",
+       "name": "NamedPage",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-page.navigation.cs:127"
+      },
+      {
+       "fullName": "DevToolsPage_.NamedPlugin",
+       "anchor": "type-devtoolspage--namedplugin",
+       "kind": "class",
+       "name": "NamedPlugin",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-page.navigation.cs:141"
+      },
+      {
+       "fullName": "DevToolsPage_.Navigation_Given_",
+       "anchor": "type-devtoolspage--navigation-given-",
+       "kind": "class",
+       "name": "Navigation_Given_",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-page.navigation.cs:40"
+      },
+      {
+       "fullName": "DevToolsShellFavicon_.Favicon_Given_",
+       "anchor": "type-devtoolsshellfavicon--favicon-given-",
+       "kind": "class",
+       "name": "Favicon_Given_",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-shell.favicon.cs:47"
+      },
+      {
+       "fullName": "DevToolsShell_.ProbePage",
+       "anchor": "type-devtoolsshell--probepage",
+       "kind": "class",
+       "name": "ProbePage",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-shell.test-host.cs:157"
+      },
+      {
+       "fullName": "DevToolsShell_.ProbePlugin",
+       "anchor": "type-devtoolsshell--probeplugin",
+       "kind": "class",
+       "name": "ProbePlugin",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-shell.test-host.cs:173"
+      },
+      {
+       "fullName": "DevToolsShell_.ProbeService",
+       "anchor": "type-devtoolsshell--probeservice",
+       "kind": "class",
+       "name": "ProbeService",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-shell.test-host.cs:150"
+      },
+      {
+       "fullName": "DevToolsShell_.TestHost_Given_",
+       "anchor": "type-devtoolsshell--testhost-given-",
+       "kind": "class",
+       "name": "TestHost_Given_",
+       "location": "tests/timewarp-dev-tools-tests/dev-tools-shell.test-host.cs:45"
+      },
+      {
+       "fullName": "DiagramCatalogBuild_.Build_Given_",
+       "anchor": "type-diagramcatalogbuild--build-given-",
+       "kind": "class",
+       "name": "Build_Given_",
+       "location": "tests/timewarp-dev-tools-tests/diagram-catalog.build.cs:38"
+      },
+      {
+       "fullName": "DiagramCatalogBuild_.FolderRepositoryLoader",
+       "anchor": "type-diagramcatalogbuild--folderrepositoryloader",
+       "kind": "class",
+       "name": "FolderRepositoryLoader",
+       "location": "tests/timewarp-dev-tools-tests/diagram-catalog.build.cs:125"
+      },
+      {
+       "fullName": "DiagramCatalog_.FolderRepositoryLoader",
+       "anchor": "type-diagramcatalog--folderrepositoryloader",
+       "kind": "class",
+       "name": "FolderRepositoryLoader",
+       "location": "tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs:220"
+      },
+      {
+       "fullName": "DiagramCatalog_.Reread_Given_",
+       "anchor": "type-diagramcatalog--reread-given-",
+       "kind": "class",
+       "name": "Reread_Given_",
+       "location": "tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs:43"
+      },
+      {
+       "fullName": "DiagramCatalog_.TemporaryCopy",
+       "anchor": "type-diagramcatalog--temporarycopy",
+       "kind": "class",
+       "name": "TemporaryCopy",
+       "location": "tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs:240"
+      },
+      {
+       "fullName": "DiagramsHost_.Browser_Given_",
+       "anchor": "type-diagramshost--browser-given-",
+       "kind": "class",
+       "name": "Browser_Given_",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-host.browser.cs:41"
+      },
+      {
+       "fullName": "DiagramsLayout_.Browser_Given_",
+       "anchor": "type-diagramslayout--browser-given-",
+       "kind": "class",
+       "name": "Browser_Given_",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-layout.browser.cs:42"
+      },
+      {
+       "fullName": "DiagramsPlugin_.DiagramsHost",
+       "anchor": "type-diagramsplugin--diagramshost",
+       "kind": "class",
+       "name": "DiagramsHost",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs:299"
+      },
+      {
+       "fullName": "DiagramsPlugin_.FolderRepositoryLoader",
+       "anchor": "type-diagramsplugin--folderrepositoryloader",
+       "kind": "class",
+       "name": "FolderRepositoryLoader",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs:369"
+      },
+      {
+       "fullName": "DiagramsPlugin_.Page_Given_",
+       "anchor": "type-diagramsplugin--page-given-",
+       "kind": "class",
+       "name": "Page_Given_",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs:192"
+      },
+      {
+       "fullName": "DiagramsPlugin_.Prerender_Given_",
+       "anchor": "type-diagramsplugin--prerender-given-",
+       "kind": "class",
+       "name": "Prerender_Given_",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs:70"
+      },
+      {
+       "fullName": "DiagramsPlugin_.TemporaryCopy",
+       "anchor": "type-diagramsplugin--temporarycopy",
+       "kind": "class",
+       "name": "TemporaryCopy",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs:394"
+      },
+      {
+       "fullName": "DiagramsSidebar_.FolderRepositoryLoader",
+       "anchor": "type-diagramssidebar--folderrepositoryloader",
+       "kind": "class",
+       "name": "FolderRepositoryLoader",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs:227"
+      },
+      {
+       "fullName": "DiagramsSidebar_.SidebarHost",
+       "anchor": "type-diagramssidebar--sidebarhost",
+       "kind": "class",
+       "name": "SidebarHost",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs:184"
+      },
+      {
+       "fullName": "DiagramsSidebar_.Sidebar_Given_",
+       "anchor": "type-diagramssidebar--sidebar-given-",
+       "kind": "class",
+       "name": "Sidebar_Given_",
+       "location": "tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs:53"
+      },
+      {
+       "fullName": "FolderBrowser_.List_Given_",
+       "anchor": "type-folderbrowser--list-given-",
+       "kind": "class",
+       "name": "List_Given_",
+       "location": "tests/timewarp-dev-tools-tests/folder-browser.list.cs:25"
+      },
+      {
+       "fullName": "InspectorLog_.Entries_Given_",
+       "anchor": "type-inspectorlog--entries-given-",
+       "kind": "class",
+       "name": "Entries_Given_",
+       "location": "tests/timewarp-dev-tools-tests/inspector-log.entries.cs:30"
+      },
+      {
+       "fullName": "InspectorState_.Actions_Given_",
+       "anchor": "type-inspectorstate--actions-given-",
+       "kind": "class",
+       "name": "Actions_Given_",
+       "location": "tests/timewarp-dev-tools-tests/inspector-state.actions.cs:39"
+      },
+      {
+       "fullName": "InspectorState_.InspectorHost",
+       "anchor": "type-inspectorstate--inspectorhost",
+       "kind": "class",
+       "name": "InspectorHost",
+       "location": "tests/timewarp-dev-tools-tests/inspector-state.loop.cs:249"
+      },
+      {
+       "fullName": "InspectorState_.InspectorSession",
+       "anchor": "type-inspectorstate--inspectorsession",
+       "kind": "class",
+       "name": "InspectorSession",
+       "location": "tests/timewarp-dev-tools-tests/inspector-state.actions.cs:137"
+      },
+      {
+       "fullName": "InspectorState_.Loop_Given_",
+       "anchor": "type-inspectorstate--loop-given-",
+       "kind": "class",
+       "name": "Loop_Given_",
+       "location": "tests/timewarp-dev-tools-tests/inspector-state.loop.cs:50"
+      },
+      {
+       "fullName": "InspectorView_.Create_Given_",
+       "anchor": "type-inspectorview--create-given-",
+       "kind": "class",
+       "name": "Create_Given_",
+       "location": "tests/timewarp-dev-tools-tests/inspector-view.create.cs:41"
+      },
+      {
+       "fullName": "InspectorView_.InspectorHost",
+       "anchor": "type-inspectorview--inspectorhost",
+       "kind": "class",
+       "name": "InspectorHost",
+       "location": "tests/timewarp-dev-tools-tests/inspector-view.create.cs:112"
+      },
+      {
+       "fullName": "ManifestIngestEndpoint_.InspectorManifest_Given_",
+       "anchor": "type-manifestingestendpoint--inspectormanifest-given-",
+       "kind": "class",
+       "name": "InspectorManifest_Given_",
+       "location": "tests/timewarp-dev-tools-tests/manifest-ingest-endpoint.cs:206"
+      },
+      {
+       "fullName": "ManifestIngestEndpoint_.ManifestHost",
+       "anchor": "type-manifestingestendpoint--manifesthost",
+       "kind": "class",
+       "name": "ManifestHost",
+       "location": "tests/timewarp-dev-tools-tests/manifest-ingest-endpoint.cs:264"
+      },
+      {
+       "fullName": "ManifestIngestEndpoint_.Post_Given_",
+       "anchor": "type-manifestingestendpoint--post-given-",
+       "kind": "class",
+       "name": "Post_Given_",
+       "location": "tests/timewarp-dev-tools-tests/manifest-ingest-endpoint.cs:41"
+      },
+      {
+       "fullName": "Microsoft.CodeAnalysis.EmbeddedAttribute",
+       "anchor": "type-microsoft-codeanalysis-embeddedattribute",
+       "kind": "class",
+       "name": "EmbeddedAttribute",
+       "location": "tests/timewarp-dev-tools-tests/obj/Debug/net11.0/SelfRegisteredExtensions.cs:24"
+      },
+      {
+       "fullName": "PluginHost_.BoomPage",
+       "anchor": "type-pluginhost--boompage",
+       "kind": "class",
+       "name": "BoomPage",
+       "location": "tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs:117"
+      },
+      {
+       "fullName": "PluginHost_.BoomPlugin",
+       "anchor": "type-pluginhost--boomplugin",
+       "kind": "class",
+       "name": "BoomPlugin",
+       "location": "tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs:135"
+      },
+      {
+       "fullName": "PluginHost_.CalmPage",
+       "anchor": "type-pluginhost--calmpage",
+       "kind": "class",
+       "name": "CalmPage",
+       "location": "tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs:105"
+      },
+      {
+       "fullName": "PluginHost_.CalmPlugin",
+       "anchor": "type-pluginhost--calmplugin",
+       "kind": "class",
+       "name": "CalmPlugin",
+       "location": "tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs:126"
+      },
+      {
+       "fullName": "PluginHost_.ErrorBoundary_Given_",
+       "anchor": "type-pluginhost--errorboundary-given-",
+       "kind": "class",
+       "name": "ErrorBoundary_Given_",
+       "location": "tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs:41"
+      },
+      {
+       "fullName": "RepoExplorerPlugin_.Render_Given_",
+       "anchor": "type-repoexplorerplugin--render-given-",
+       "kind": "class",
+       "name": "Render_Given_",
+       "location": "tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs:45"
+      },
+      {
+       "fullName": "RepoExplorerPlugin_.RepoExplorerHost",
+       "anchor": "type-repoexplorerplugin--repoexplorerhost",
+       "kind": "class",
+       "name": "RepoExplorerHost",
+       "location": "tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs:205"
+      },
+      {
+       "fullName": "RepoExplorerReferences_.References_Given_",
+       "anchor": "type-repoexplorerreferences--references-given-",
+       "kind": "class",
+       "name": "References_Given_",
+       "location": "tests/timewarp-dev-tools-tests/repo-explorer.references.cs:27"
+      },
+      {
+       "fullName": "RepositoryExplorer_.GatedRepositoryLoader",
+       "anchor": "type-repositoryexplorer--gatedrepositoryloader",
+       "kind": "class",
+       "name": "GatedRepositoryLoader",
+       "location": "tests/timewarp-dev-tools-tests/repository-explorer.open.cs:186"
+      },
+      {
+       "fullName": "RepositoryExplorer_.Open_Given_",
+       "anchor": "type-repositoryexplorer--open-given-",
+       "kind": "class",
+       "name": "Open_Given_",
+       "location": "tests/timewarp-dev-tools-tests/repository-explorer.open.cs:30"
+      },
+      {
+       "fullName": "RepositoryExplorer_.RecordingRepositoryLoader",
+       "anchor": "type-repositoryexplorer--recordingrepositoryloader",
+       "kind": "class",
+       "name": "RecordingRepositoryLoader",
+       "location": "tests/timewarp-dev-tools-tests/repository-explorer.open.cs:157"
+      },
+      {
+       "fullName": "SliceRule_.Assign_Given_",
+       "anchor": "type-slicerule--assign-given-",
+       "kind": "class",
+       "name": "Assign_Given_",
+       "location": "tests/timewarp-dev-tools-tests/slice-rule.assign.cs:25"
+      },
+      {
+       "fullName": "SpanIngestEndpoint_.IngestHost",
+       "anchor": "type-spaningestendpoint--ingesthost",
+       "kind": "class",
+       "name": "IngestHost",
+       "location": "tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs:271"
+      },
+      {
+       "fullName": "SpanIngestEndpoint_.Post_Given_",
+       "anchor": "type-spaningestendpoint--post-given-",
+       "kind": "class",
+       "name": "Post_Given_",
+       "location": "tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs:44"
+      },
+      {
+       "fullName": "SpanIngestEndpoint_.Post_Given_.ChunkedContent",
+       "anchor": "type-spaningestendpoint--post-given--chunkedcontent",
+       "kind": "class",
+       "name": "Post_Given_.ChunkedContent",
+       "location": "tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs:258"
+      },
+      {
+       "fullName": "SpanIngestEndpoint_.Post_Given_.PostResult",
+       "anchor": "type-spaningestendpoint--post-given--postresult",
+       "kind": "record struct",
+       "name": "Post_Given_.PostResult",
+       "location": "tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs:233"
+      },
+      {
+       "fullName": "StandaloneHost_.Browser_Given_",
+       "anchor": "type-standalonehost--browser-given-",
+       "kind": "class",
+       "name": "Browser_Given_",
+       "location": "tests/timewarp-dev-tools-tests/standalone-host.browser.cs:52"
+      },
+      {
+       "fullName": "StateDiff_.Compare_Given_",
+       "anchor": "type-statediff--compare-given-",
+       "kind": "class",
+       "name": "Compare_Given_",
+       "location": "tests/timewarp-dev-tools-tests/state-diff.compare.cs:25"
+      },
+      {
+       "fullName": "StatePlugin_.Render_Given_",
+       "anchor": "type-stateplugin--render-given-",
+       "kind": "class",
+       "name": "Render_Given_",
+       "location": "tests/timewarp-dev-tools-tests/state-plugin.render.cs:39"
+      },
+      {
+       "fullName": "StatePlugin_.StatePluginHost",
+       "anchor": "type-stateplugin--statepluginhost",
+       "kind": "class",
+       "name": "StatePluginHost",
+       "location": "tests/timewarp-dev-tools-tests/state-plugin.render.cs:98"
+      },
+      {
+       "fullName": "StateTree_.Parse_Given_",
+       "anchor": "type-statetree--parse-given-",
+       "kind": "class",
+       "name": "Parse_Given_",
+       "location": "tests/timewarp-dev-tools-tests/state-tree.parse.cs:25"
+      },
+      {
+       "fullName": "StoreBadge_.Label_Given_",
+       "anchor": "type-storebadge--label-given-",
+       "kind": "class",
+       "name": "Label_Given_",
+       "location": "tests/timewarp-dev-tools-tests/store-badge.label.cs:28"
+      },
+      {
+       "fullName": "StoreSelection_.Effective_Given_",
+       "anchor": "type-storeselection--effective-given-",
+       "kind": "class",
+       "name": "Effective_Given_",
+       "location": "tests/timewarp-dev-tools-tests/store-selection.effective.cs:28"
+      },
+      {
+       "fullName": "TimeWarpDevToolsHosting_.AddTimeWarpDevTools_Given_",
+       "anchor": "type-timewarpdevtoolshosting--addtimewarpdevtools-given-",
+       "kind": "class",
+       "name": "AddTimeWarpDevTools_Given_",
+       "location": "tests/timewarp-dev-tools-tests/timewarp-dev-tools-hosting.add-timewarp-dev-tools.cs:31"
+      },
+      {
+       "fullName": "TimeWarpDevToolsHosting_.StandaloneHostProject",
+       "anchor": "type-timewarpdevtoolshosting--standalonehostproject",
+       "kind": "class",
+       "name": "StandaloneHostProject",
+       "location": "tests/timewarp-dev-tools-tests/timewarp-dev-tools-hosting.add-timewarp-dev-tools.cs:110"
+      },
+      {
+       "fullName": "timewarp_dev_tools_tests.MicrosoftTestingPlatformApplication",
+       "anchor": "type-timewarp-dev-tools-tests-microsofttestingplatformapplication",
+       "kind": "class",
+       "name": "MicrosoftTestingPlatformApplication",
+       "location": "tests/timewarp-dev-tools-tests/obj/Debug/net11.0/MicrosoftTestingPlatformEntryPoint.cs:9"
+      },
+      {
+       "fullName": "timewarp_dev_tools_tests.MicrosoftTestingPlatformEntryPoint",
+       "anchor": "type-timewarp-dev-tools-tests-microsofttestingplatformentrypoint",
+       "kind": "class",
+       "name": "MicrosoftTestingPlatformEntryPoint",
+       "location": "tests/timewarp-dev-tools-tests/obj/Debug/net11.0/MicrosoftTestingPlatformEntryPoint.cs:23"
+      },
+      {
+       "fullName": "timewarp_dev_tools_tests.SelfRegisteredExtensions",
+       "anchor": "type-timewarp-dev-tools-tests-selfregisteredextensions",
+       "kind": "class",
+       "name": "SelfRegisteredExtensions",
+       "location": "tests/timewarp-dev-tools-tests/obj/Debug/net11.0/SelfRegisteredExtensions.cs:9"
+      }
+     ]
+    }
+   ],
+   "typeCount": 72
+  }
+ ],
+ "projectCount": 10,
+ "typeCount": 277,
+ "routeCount": 0
+}

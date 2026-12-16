@@ -1,0 +1,233 @@
+<!-- title: A · Outline -->
+<!-- section: css -->
+<style>
+.outline { display: flex; flex-direction: column; gap: var(--devtools-space-m); height: 100%; min-height: 0; }
+
+.split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  border: 1px solid var(--devtools-border);
+  border-radius: var(--devtools-radius);
+  overflow: hidden;
+}
+
+.sidebar { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--devtools-border); background: var(--devtools-chrome); }
+.side-tools { display: flex; flex-direction: column; gap: var(--devtools-space-s); padding: var(--devtools-space-s); border-bottom: 1px solid var(--devtools-border); }
+.side-tools input[type="search"] { width: 100%; }
+.toggles { display: flex; align-items: center; justify-content: space-between; gap: var(--devtools-space-s); font-size: 13px; }
+.toggles button { font-size: 12px; padding: 1px 8px; }
+.side-foot { padding: 4px var(--devtools-space-s); border-top: 1px solid var(--devtools-border); font-size: 11px; color: var(--devtools-ink-muted); display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+
+.tree { flex: 1; padding: 4px 0; outline: none; font-size: 13px; }
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px 1px calc(8px + var(--depth, 0) * 14px);
+  cursor: pointer;
+  white-space: nowrap;
+  min-width: 0;
+}
+.tree-row:hover { background: var(--devtools-hover); }
+.tree-row[aria-selected="true"] { background: var(--devtools-selected); }
+.tree-row.cursor { box-shadow: inset 2px 0 0 var(--accent); }
+.tree-row .twisty { width: 12px; flex: none; color: var(--devtools-ink-muted); font-size: 10px; text-align: center; }
+.tree-row .label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tree-row .count { margin-left: auto; flex: none; padding-left: 8px; }
+.tree-row.group { font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: .05em; color: var(--devtools-ink-muted); padding-top: 6px; }
+.tree-row .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.tree-row .kind { color: var(--devtools-ink-muted); font-size: 11px; width: 42px; flex: none; }
+.tree-row .verb { min-width: 46px; font-size: 11px; }
+.tree-more { padding: 2px 8px 2px calc(22px + var(--depth, 0) * 14px); color: var(--devtools-ink-muted); font-size: 12px; font-style: italic; }
+mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; border-radius: 2px; }
+
+.detail { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.detail-head { display: flex; align-items: center; gap: var(--devtools-space-m); padding: var(--devtools-space-s) var(--devtools-space-m); border-bottom: 1px solid var(--devtools-border); min-width: 0; }
+.detail-head .deep-link { margin-left: auto; max-width: 55%; }
+.detail-head .deep-link button { font-size: 11px; padding: 0 6px; }
+.detail-body { flex: 1; padding: var(--devtools-space-m) var(--devtools-space-l); }
+</style>
+<!-- section: body -->
+<section class="outline" data-qa="repo-explorer">
+  <div id="repo-bar"></div>
+  <div class="split">
+    <aside class="sidebar" aria-label="Repository outline">
+      <div class="side-tools">
+        <input type="search" id="filter" placeholder="Filter projects, slices, types, routes" spellcheck="false" autocomplete="off">
+        <div class="toggles">
+          <label><input type="checkbox" id="hide-tests" checked> Hide tests <span class="count" id="test-count"></span></label>
+          <button type="button" id="collapse-all">Collapse all</button>
+        </div>
+      </div>
+      <div class="tree scroll" id="tree" role="tree" tabindex="0"></div>
+      <div class="side-foot" id="side-foot"><kbd>/</kbd> filter <kbd>&uarr;</kbd><kbd>&darr;</kbd> move <kbd>&larr;</kbd><kbd>&rarr;</kbd> fold <kbd>Enter</kbd> open</div>
+    </aside>
+    <section class="detail">
+      <div class="detail-head">
+        <nav class="crumbs" id="crumbs" aria-label="Breadcrumbs"></nav>
+        <div class="deep-link"><span>Link</span><code id="deep-link"></code><button type="button">Copy</button></div>
+      </div>
+      <div class="detail-body scroll" id="detail"></div>
+    </section>
+  </div>
+</section>
+<!-- section: js -->
+<script>
+// Option A, Outline: the task 015 pattern. A filterable tree (routes, projects, slices, types) in a
+// sidebar, and the selected node's detail in the right pane. Both panes scroll on their own.
+'use strict';
+
+renderRepoBar($('#repo-bar'));
+
+const state = { query: '', hideTests: true, expanded: new Set(['g:projects']) };
+const TYPE_ROW_LIMIT = 200;
+
+$('#test-count').textContent = `(${MAP.projects.filter(p => p.isTest).length})`;
+
+function keyOf(node) {
+  switch (node.kind) {
+    case 'project': return 'p:' + node.name;
+    case 'slice': return 's:' + node.project.name + '/' + node.slug;
+    default: return '';
+  }
+}
+
+function revealNode(node) {
+  if (!node) return;
+  if (node.kind === 'route') { state.expanded.add('g:routes'); state.expanded.add('rg:' + node.group); return; }
+  state.expanded.add('g:projects');
+  const project = node.kind === 'project' ? node : node.project;
+  if (node.kind !== 'project') state.expanded.add('p:' + project.name);
+  if (node.kind === 'type') state.expanded.add(keyOf(node.slice));
+  if (project.isTest) { state.hideTests = false; $('#hide-tests').checked = false; }
+}
+
+function row(depth, attrs, twisty, inner, count = '', extraClass = '') {
+  return `<div class="tree-row ${extraClass}" role="treeitem" style="--depth:${depth}" ${attrs}><span class="twisty">${twisty}</span>${inner}${count !== '' ? `<span class="count">${count}</span>` : ''}</div>`;
+}
+
+function render() {
+  const selected = nodeFromHash();
+  const q = state.query.trim();
+  const projects = MAP.projects.filter(p => !(state.hideTests && p.isTest));
+  const html = [];
+  let typeRowsShown = 0;
+  const isSelected = node => node === selected ? 'aria-selected="true"' : '';
+
+  // Routes group.
+  const routes = MAP.routes.filter(r => !q || matchScore(r.template, q) || matchScore(r.request, q) || (r.handler && matchScore(r.handler.split('.').pop(), q)));
+  if (MAP.routeCount) {
+    const open = q ? routes.length > 0 : state.expanded.has('g:routes');
+    html.push(row(0, 'data-toggle="g:routes"', open ? '▾' : '▸', '<span class="label">Routes</span>', q ? `${routes.length} of ${MAP.routeCount}` : MAP.routeCount, 'group'));
+    if (open) {
+      const groups = new Map();
+      for (const r of routes) {
+        if (!groups.has(r.group)) groups.set(r.group, []);
+        groups.get(r.group).push(r);
+      }
+      for (const [group, list] of groups) {
+        const gopen = q || state.expanded.has('rg:' + group);
+        const missing = list.filter(r => !r.handler).length;
+        html.push(row(1, `data-toggle="rg:${esc(group)}"`, gopen ? '▾' : '▸', `<span class="label mono">${esc(group)}</span>${missing ? `<span class="danger" title="${missing} without a handler">●</span>` : ''}`, list.length));
+        if (gopen) {
+          for (const r of list) {
+            html.push(row(2, `${go(r)} ${isSelected(r)}`, '', `${verbBadge(r.verb)}<span class="label mono">${highlight(r.template.replace(/^api\//, ''), q)}</span>${r.handler ? '' : '<span class="danger" title="No handler">●</span>'}`));
+          }
+        }
+      }
+    }
+  }
+
+  // Projects group.
+  const typeHit = t => matchScore(t.name, q) > 0;
+  const pview = projects.map(p => {
+    const pHit = q && matchScore(p.name, q) > 0;
+    const slices = p.slices.map(s => {
+      const sHit = q && matchScore(s.label, q) > 0;
+      const types = !q || pHit || sHit ? s.types : s.types.filter(typeHit);
+      return { s, sHit, types, hit: !q || pHit || sHit || types.length > 0 };
+    }).filter(x => x.hit);
+    return { p, pHit, slices, types: slices.reduce((n, x) => n + x.types.length, 0) };
+  }).filter(x => !q || x.pHit || x.slices.length);
+
+  const popen = q ? pview.length > 0 : state.expanded.has('g:projects');
+  const totalShown = pview.reduce((n, x) => n + x.types, 0);
+  html.push(row(0, 'data-toggle="g:projects"', popen ? '▾' : '▸', '<span class="label">Projects</span>',
+    q ? `${pview.length} · ${fmt(totalShown)} types` : `${projects.length}${state.hideTests ? ' of ' + MAP.projectCount : ''}`, 'group'));
+  if (popen) {
+    for (const { p, pHit, slices, types } of pview) {
+      const open = (q && !pHit) || state.expanded.has('p:' + p.name);
+      html.push(row(1, `data-toggle="p:${esc(p.name)}" ${go(p)} ${isSelected(p)}`, open ? '▾' : '▸',
+        `<span class="label">${highlight(p.name, q)}</span>`, q ? fmt(types) : fmt(p.typeCount)));
+      if (!open) continue;
+      for (const { s, sHit, types: stypes } of slices) {
+        const sopen = (q && !sHit && !pHit) || state.expanded.has(keyOf(s));
+        html.push(row(2, `data-toggle="${esc(keyOf(s))}" ${go(s)} ${isSelected(s)}`, sopen ? '▾' : '▸',
+          `<span class="dot fill-${s.tier}" title="${s.tier}"></span><span class="label">${highlight(s.label, q)}</span>`, stypes.length));
+        if (!sopen) continue;
+        const room = Math.max(0, TYPE_ROW_LIMIT - typeRowsShown);
+        for (const t of stypes.slice(0, room)) {
+          html.push(row(3, `${go(t)} ${isSelected(t)}`, '', `<span class="kind">${esc(t.typeKind.replace('record struct', 'rec str'))}</span><span class="label mono">${highlight(t.name, q)}</span>`));
+        }
+        typeRowsShown += Math.min(stypes.length, room);
+        if (stypes.length > room) html.push(`<div class="tree-more" style="--depth:3">${fmt(stypes.length - room)} more — rows past ${TYPE_ROW_LIMIT} render as the tree scrolls</div>`);
+      }
+    }
+  }
+  if (q && !pview.length && !routes.length) html.push(`<div class="empty">Nothing matches “${esc(q)}”.</div>`);
+
+  $('#tree').innerHTML = html.join('');
+  $('#crumbs').innerHTML = crumbsFor(selected);
+  $('#deep-link').textContent = deepLinkOf(selected);
+  $('#deep-link').title = deepLinkOf(selected);
+  $('#detail').innerHTML = paneFor(selected, { hideTests: state.hideTests });
+  $('#detail').scrollTop = 0;
+  const sel = $('.tree-row[aria-selected="true"]');
+  if (sel) { sel.classList.add('cursor'); sel.scrollIntoView({ block: 'nearest' }); }
+}
+
+// A click on the twisty folds; a click on the label selects (and unfolds a closed container).
+$('#tree').addEventListener('click', event => {
+  const r = event.target.closest('.tree-row');
+  if (!r || !r.dataset.toggle) return;
+  const key = r.dataset.toggle;
+  const onTwisty = Boolean(event.target.closest('.twisty')) || !r.dataset.go;
+  if (onTwisty) {
+    if (state.expanded.has(key)) state.expanded.delete(key); else state.expanded.add(key);
+    event.stopPropagation();
+    render();
+    return;
+  }
+  state.expanded.add(key);
+}, true);
+
+$('#filter').addEventListener('input', event => { state.query = event.target.value; render(); });
+$('#hide-tests').addEventListener('change', event => { state.hideTests = event.target.checked; render(); });
+$('#collapse-all').addEventListener('click', () => { state.expanded = new Set(['g:projects']); render(); });
+
+document.addEventListener('keydown', event => {
+  if (event.key === '/' && document.activeElement.tagName !== 'INPUT') { event.preventDefault(); $('#filter').focus(); return; }
+  if (event.key === 'Escape' && document.activeElement === $('#filter')) { $('#filter').value = ''; state.query = ''; render(); $('#tree').focus(); return; }
+  if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(event.key)) return;
+  if (document.activeElement !== $('#tree') && document.activeElement !== $('#filter')) return;
+  const rows = $$('.tree-row');
+  let i = rows.findIndex(r => r.classList.contains('cursor'));
+  if (event.key === 'ArrowDown') i = Math.min(rows.length - 1, i + 1);
+  if (event.key === 'ArrowUp') i = Math.max(0, i - 1);
+  const current = rows[i];
+  if (event.key === 'ArrowRight' && current?.dataset.toggle) { state.expanded.add(current.dataset.toggle); render(); return; }
+  if (event.key === 'ArrowLeft' && current?.dataset.toggle) { state.expanded.delete(current.dataset.toggle); render(); return; }
+  if (event.key === 'Enter' && current?.dataset.go) { current.click(); return; }
+  rows.forEach(r => r.classList.remove('cursor'));
+  current?.classList.add('cursor');
+  current?.scrollIntoView({ block: 'nearest' });
+  $('#tree').focus();
+  event.preventDefault();
+});
+
+window.addEventListener('mockup-navigate', () => { revealNode(nodeFromHash()); render(); });
+revealNode(nodeFromHash());
+render();
+</script>

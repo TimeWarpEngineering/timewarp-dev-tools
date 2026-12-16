@@ -86,26 +86,26 @@ implementation slices come out of the chosen design as proposed follow-up tasks.
 
 ## Acceptance criteria
 
-- [ ] Today's page and its limits are described, from the code and from a browser, on this
+- [x] Today's page and its limits are described, from the code and from a browser, on this
       repository and on a large one.
-- [ ] Three or four distinct options, each answering all nine questions.
-- [ ] Every option has a static HTML mockup built from a real map, and its counts match the live
+- [x] Three or four distinct options, each answering all nine questions.
+- [x] Every option has a static HTML mockup built from a real map, and its counts match the live
       page for that repository.
-- [ ] Screenshots of every mockup in both themes at both viewports, listed in
+- [x] Screenshots of every mockup in both themes at both viewports, listed in
       `design/evidence/readme.md`.
-- [ ] `design/recommendation.md` names a preferred option, the decisions Steven must make, and the
+- [x] `design/recommendation.md` names a preferred option, the decisions Steven must make, and the
       follow-up implementation tasks.
-- [ ] The task's changes are all under `kanban/`.
+- [x] The task's changes are all under `kanban/`.
 
 ## Checklist
 
-- [ ] Read the page, state, loader and map model; record today's UX and its limits
-- [ ] Open this repository and a large repository in a browser; record counts and load times
-- [ ] Draft three or four design options that answer the nine questions
-- [ ] Build one static HTML mockup per option from real map data
-- [ ] Take screenshots in both themes at both viewports
-- [ ] Write the recommendation and the decisions for Steven
-- [ ] Propose the follow-up implementation tasks
+- [x] Read the page, state, loader and map model; record today's UX and its limits
+- [x] Open this repository and a large repository in a browser; record counts and load times
+- [x] Draft three or four design options that answer the nine questions
+- [x] Build one static HTML mockup per option from real map data
+- [x] Take screenshots in both themes at both viewports
+- [x] Write the recommendation and the decisions for Steven
+- [x] Propose the follow-up implementation tasks
 
 ## Session
 

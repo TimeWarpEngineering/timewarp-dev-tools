@@ -1,0 +1,283 @@
+<!-- title: B · Jump -->
+<!-- section: css -->
+<style>
+.jump { display: flex; flex-direction: column; gap: var(--devtools-space-m); height: 100%; min-height: 0; }
+
+.search-zone { display: flex; flex-direction: column; gap: var(--devtools-space-s); }
+
+.searchbox {
+  display: flex;
+  align-items: center;
+  gap: var(--devtools-space-s);
+  padding: 6px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  background: var(--devtools-surface);
+}
+
+.searchbox .glass { font-size: 20px; color: var(--devtools-ink-muted); }
+.searchbox input { flex: 1; border: none; outline: none; font-size: 18px; padding: 4px 0; background: transparent; }
+
+.scopes { display: flex; flex-wrap: wrap; gap: var(--devtools-space-s); align-items: center; font-size: 13px; }
+.scope { border-radius: 999px; padding: 2px 12px; }
+.scope .count { margin-left: 4px; }
+.scopes .spacer { flex: 1; }
+
+.jump-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  border: 1px solid var(--devtools-border);
+  border-radius: var(--devtools-radius);
+  overflow: hidden;
+}
+
+.results { border-right: 1px solid var(--devtools-border); outline: none; }
+.result-group { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 6px 12px; background: var(--devtools-chrome); border-bottom: 1px solid var(--devtools-border); font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--devtools-ink-muted); }
+.result {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  padding: 5px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--devtools-border) 50%, transparent);
+  cursor: pointer;
+  align-items: baseline;
+}
+.result:hover { background: var(--devtools-hover); }
+.result[aria-selected="true"] { background: var(--devtools-selected); box-shadow: inset 3px 0 0 var(--accent); }
+.result .what { font-size: 11px; color: var(--devtools-ink-muted); }
+.result .name { font-family: var(--devtools-font-mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result .where { grid-column: 2 / 4; font-size: 12px; color: var(--devtools-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result .side { font-size: 12px; }
+.result-more { padding: 6px 12px; font-size: 12px; color: var(--accent); cursor: pointer; }
+
+.preview { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.preview-head { display: flex; flex-direction: column; gap: 2px; padding: var(--devtools-space-s) var(--devtools-space-m); border-bottom: 1px solid var(--devtools-border); min-width: 0; }
+.preview-head .deep-link button { font-size: 11px; padding: 0 6px; }
+.preview-body { flex: 1; padding: var(--devtools-space-m) var(--devtools-space-l); }
+
+.start { padding: var(--devtools-space-l); display: flex; flex-direction: column; gap: var(--devtools-space-m); }
+.start h2 { margin: 0; font-size: 15px; }
+.start .chips { display: flex; flex-wrap: wrap; gap: var(--devtools-space-s); }
+.start .chips button { font-family: var(--devtools-font-mono); font-size: 12px; border-radius: 999px; }
+.start p { margin: 0; color: var(--devtools-ink-muted); font-size: 13px; }
+
+.jump-foot { font-size: 11px; color: var(--devtools-ink-muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+</style>
+<!-- section: body -->
+<section class="jump" data-qa="repo-explorer">
+  <div id="repo-bar"></div>
+  <div class="search-zone">
+    <label class="searchbox">
+      <span class="glass" aria-hidden="true">&#8981;</span>
+      <input type="search" id="q" placeholder="Jump to a type, route, slice or project" spellcheck="false" autocomplete="off" aria-controls="results">
+      <kbd>Ctrl</kbd><kbd>K</kbd>
+    </label>
+    <div class="scopes" role="tablist" id="scopes"></div>
+  </div>
+  <div class="jump-split">
+    <div class="results scroll" id="results" role="listbox" tabindex="0"></div>
+    <aside class="preview">
+      <div class="preview-head">
+        <nav class="crumbs" id="crumbs" aria-label="Breadcrumbs"></nav>
+        <div class="deep-link"><span>Link</span><code id="deep-link"></code><button type="button">Copy</button></div>
+      </div>
+      <div class="preview-body scroll" id="preview"></div>
+    </aside>
+  </div>
+  <div class="jump-foot"><kbd>Ctrl</kbd><kbd>K</kbd> or <kbd>/</kbd> search · <kbd>&uarr;</kbd><kbd>&darr;</kbd> preview · <kbd>Enter</kbd> open (adds a history entry) · <kbd>Alt</kbd><kbd>&larr;</kbd> back · <kbd>Tab</kbd> next scope</div>
+</section>
+<!-- section: js -->
+<script>
+// Option B, Jump: search first. One box searches types, routes, slices and projects at once; the
+// highlighted result previews on the right; Enter opens it and gives it a URL.
+'use strict';
+
+renderRepoBar($('#repo-bar'));
+
+const SCOPES = [
+  { id: 'all', label: 'All' },
+  { id: 'type', label: 'Types', count: () => MAP.typeCount },
+  { id: 'route', label: 'Routes', count: () => MAP.routeCount },
+  { id: 'slice', label: 'Slices', count: () => MAP.slices.length },
+  { id: 'project', label: 'Projects', count: () => MAP.projectCount },
+];
+const GROUP_TITLES = { type: 'Types', route: 'Routes', slice: 'Slices', project: 'Projects' };
+const ALL_SCOPE_LIMIT = 8;
+const ONE_SCOPE_LIMIT = 300;
+
+const state = { query: PARAMS.get('q') ?? '', scope: 'all', hideTests: true, cursor: 0, rows: [] };
+$('#q').value = state.query;
+
+function scoreOf(node, q) {
+  switch (node.kind) {
+    case 'type': return q.includes('.') ? Math.max(matchScore(node.name, q), matchScore(node.fullName, q) - 20) : matchScore(node.name, q);
+    case 'route': return Math.max(matchScore(node.template, q), matchScore(node.request, q) - 5, node.handler ? matchScore(node.handler.split('.').slice(-2).join('.'), q) - 10 : 0);
+    case 'slice': { const s = matchScore(node.label, q); return s ? s + 5 : 0; }
+    case 'project': { const s = matchScore(node.name, q); return s ? s + 5 : 0; }
+    default: return 0;
+  }
+}
+
+function inScope(node) {
+  const project = node.kind === 'project' ? node : node.kind === 'route' ? null : node.project;
+  return !(state.hideTests && project?.isTest);
+}
+
+function search(q, scope = state.scope) {
+  const pools = { type: MAP.types, route: MAP.routes, slice: MAP.slices, project: MAP.projects };
+  const groups = [];
+  for (const kind of ['type', 'route', 'slice', 'project']) {
+    if (scope !== 'all' && scope !== kind) continue;
+    const hits = [];
+    for (const node of pools[kind]) {
+      if (!inScope(node)) continue;
+      const score = scoreOf(node, q);
+      if (score > 0) hits.push({ node, score });
+    }
+    hits.sort((a, b) => b.score - a.score || label(a.node).length - label(b.node).length);
+    if (hits.length) groups.push({ kind, hits });
+  }
+  return groups;
+}
+
+function label(node) {
+  return { type: node.name, route: node.template, slice: node.label, project: node.name }[node.kind] ?? '';
+}
+
+function resultHtml(node, q, index) {
+  const sel = index === state.cursor ? 'aria-selected="true"' : '';
+  switch (node.kind) {
+    case 'type':
+      return `<div class="result" role="option" data-index="${index}" ${sel}><span class="what">${esc(node.typeKind)}</span>
+        <span class="name">${highlight(node.name, q)}</span>
+        <span class="side">${node.handles.length ? '<span class="tier tier-Product">handler</span>' : ''}${node.requestOf.length ? '<span class="tier tier-Platform">route</span>' : ''}</span>
+        <span class="where">${esc(node.project.name)} › ${esc(node.slice.label)} · <span class="mono">${esc(node.location)}</span></span></div>`;
+    case 'route':
+      return `<div class="result" role="option" data-index="${index}" ${sel}>${verbBadge(node.verb)}
+        <span class="name">${highlight(node.template, q)}</span><span class="side">${node.handler ? '' : '<span class="danger">No handler</span>'}</span>
+        <span class="where">${highlight(node.request, q)} → ${node.handlerType ? esc(node.handlerType.project.name + ' › ' + node.handlerType.name) : 'no handler'}</span></div>`;
+    case 'slice':
+      return `<div class="result" role="option" data-index="${index}" ${sel}><span class="what">slice</span>
+        <span class="name">${highlight(node.label, q)}</span><span class="side">${tierBadge(node.tier)}</span>
+        <span class="where">${esc(node.project.name)} · ${fmt(node.types.length)} types</span></div>`;
+    case 'project':
+      return `<div class="result" role="option" data-index="${index}" ${sel}><span class="what">project</span>
+        <span class="name">${highlight(node.name, q)}</span><span class="side count">${fmt(node.typeCount)} types</span>
+        <span class="where mono">${esc(node.path)}</span></div>`;
+    default: return '';
+  }
+}
+
+// Suggestions come from the map itself: the commonest last name segments and the biggest slices.
+function startHtml() {
+  const suffixes = {};
+  for (const t of MAP.types) {
+    const last = t.name.split('.').pop().replace(/<.*$/, '');
+    const m = last.match(/[A-Z][a-z]+$/);
+    if (m) suffixes[m[0]] = (suffixes[m[0]] ?? 0) + 1;
+  }
+  const top = Object.entries(suffixes).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const bigSlices = [...MAP.slices].filter(s => s.tier === 'Product').sort((a, b) => b.types.length - a.types.length).slice(0, 6);
+  return `<div class="start">
+    <h2>Type to jump. Every type, route, slice and project in ${esc(MAP.source)} is one search away.</h2>
+    <p>Matches names case-insensitively, by prefix, substring, or capital initials (<span class="mono">CRH</span> finds <span class="mono">CreateRole.Handler</span>). A dot in the query also searches full names.</p>
+    <h2>Common name endings here</h2>
+    <div class="chips">${top.map(([s, n]) => `<button type="button" data-try="${esc(s)}">${esc(s)} <span class="count">${fmt(n)}</span></button>`).join('')}</div>
+    ${bigSlices.length ? `<h2>Largest product slices</h2>
+    <div class="chips">${bigSlices.map(s => `<button type="button" data-try="${esc(s.label)}">${esc(s.label)} <span class="count">${s.project.name} · ${s.types.length}</span></button>`).join('')}</div>` : ''}
+    ${MAP.routeCount ? `<h2>Routes</h2><div class="chips"><button type="button" data-try="api/">api/ <span class="count">${MAP.routeCount}</span></button></div>` : ''}
+    <p>Recent jumps appear here for the life of the browser tab (sessionStorage); nothing is written on the host.</p>
+  </div>`;
+}
+
+function renderScopes(groups) {
+  const counts = Object.fromEntries((groups ?? []).map(g => [g.kind, g.hits.length]));
+  $('#scopes').innerHTML = SCOPES.map(s => `<button type="button" class="scope" role="tab" data-scope="${s.id}" aria-pressed="${state.scope === s.id}">${s.label}<span class="count">${
+    state.query.trim() ? (s.id === 'all' ? Object.values(counts).reduce((a, b) => a + b, 0) : fmt(counts[s.id] ?? 0)) : s.count ? fmt(s.count()) : ''}</span></button>`).join('')
+    + `<span class="spacer"></span><label><input type="checkbox" id="hide-tests" ${state.hideTests ? 'checked' : ''}> Hide test projects (${MAP.projects.filter(p => p.isTest).length})</label>`;
+}
+
+function render() {
+  const q = state.query.trim();
+  const hashNode = nodeFromHash();
+  if (!q) {
+    renderScopes(null);
+    state.rows = [];
+    $('#results').innerHTML = startHtml();
+    showPreview(hashNode);
+    return;
+  }
+  const groups = search(q);
+  renderScopes(state.scope === 'all' ? groups : search(q, 'all'));
+  const html = [];
+  state.rows = [];
+  for (const { kind, hits } of groups) {
+    const limit = state.scope === 'all' ? ALL_SCOPE_LIMIT : ONE_SCOPE_LIMIT;
+    html.push(`<div class="result-group"><span>${GROUP_TITLES[kind]}</span><span>${fmt(hits.length)}</span></div>`);
+    for (const { node } of hits.slice(0, limit)) {
+      html.push(resultHtml(node, q, state.rows.length));
+      state.rows.push(node);
+    }
+    if (hits.length > limit) {
+      html.push(state.scope === 'all'
+        ? `<div class="result-more" data-scope="${kind}">Show all ${fmt(hits.length)} ${GROUP_TITLES[kind].toLowerCase()} →</div>`
+        : `<div class="result-more">${fmt(hits.length - limit)} more render as the list scrolls (virtualized)</div>`);
+    }
+  }
+  if (!groups.length) html.push(`<div class="empty">Nothing in ${esc(MAP.source)} matches “${esc(q)}”.</div>`);
+  state.cursor = Math.min(state.cursor, Math.max(0, state.rows.length - 1));
+  $('#results').innerHTML = html.join('');
+  showPreview(hashNode && state.rows.includes(hashNode) && state.cursor === state.rows.indexOf(hashNode) ? hashNode : state.rows[state.cursor] ?? hashNode);
+}
+
+function showPreview(node) {
+  $('#crumbs').innerHTML = crumbsFor(node);
+  $('#deep-link').textContent = deepLinkOf(node);
+  $('#preview').innerHTML = paneFor(node, { hideTests: state.hideTests, top: 10 });
+}
+
+function moveCursor(index) {
+  state.cursor = Math.max(0, Math.min(state.rows.length - 1, index));
+  $$('.result').forEach(r => r.setAttribute('aria-selected', String(Number(r.dataset.index) === state.cursor)));
+  $(`.result[data-index="${state.cursor}"]`)?.scrollIntoView({ block: 'nearest' });
+  showPreview(state.rows[state.cursor]);
+}
+
+$('#q').addEventListener('input', event => { state.query = event.target.value; state.cursor = 0; render(); });
+$('#results').addEventListener('click', event => {
+  const tryButton = event.target.closest('[data-try]');
+  if (tryButton) { state.query = tryButton.dataset.try; $('#q').value = state.query; render(); return; }
+  const more = event.target.closest('.result-more[data-scope]');
+  if (more) { state.scope = more.dataset.scope; render(); return; }
+  const r = event.target.closest('.result');
+  if (r) { moveCursor(Number(r.dataset.index)); navigate(state.rows[state.cursor]); }
+});
+$('#scopes').addEventListener('click', event => {
+  const b = event.target.closest('[data-scope]');
+  if (b) { state.scope = b.dataset.scope; state.cursor = 0; render(); }
+});
+$('#scopes').addEventListener('change', event => { if (event.target.id === 'hide-tests') { state.hideTests = event.target.checked; render(); } });
+
+document.addEventListener('keydown', event => {
+  if ((event.key === 'k' && (event.ctrlKey || event.metaKey)) || (event.key === '/' && document.activeElement.tagName !== 'INPUT')) {
+    event.preventDefault();
+    $('#q').focus();
+    $('#q').select();
+    return;
+  }
+  if (!state.rows.length) return;
+  if (event.key === 'ArrowDown') { event.preventDefault(); moveCursor(state.cursor + 1); }
+  if (event.key === 'ArrowUp') { event.preventDefault(); moveCursor(state.cursor - 1); }
+  if (event.key === 'Enter') { event.preventDefault(); navigate(state.rows[state.cursor]); }
+});
+
+window.addEventListener('mockup-navigate', () => {
+  const node = nodeFromHash();
+  const i = state.rows.indexOf(node);
+  if (i >= 0) moveCursor(i); else showPreview(node);
+});
+
+render();
+</script>
