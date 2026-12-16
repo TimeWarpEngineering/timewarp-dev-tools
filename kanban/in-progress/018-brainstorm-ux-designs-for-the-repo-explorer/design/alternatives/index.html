@@ -1,0 +1,1733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repo Explorer — 5 weird prototypes</title>
+<style>
+/* ================= shell + switcher ================= */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e100f}
+button{font:inherit;color:inherit;cursor:pointer}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#switcher{
+  position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:10000;
+  display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;
+  background:rgba(12,14,13,.9);color:#dfe8df;backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.16);
+  font:10.5px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  box-shadow:0 10px 34px rgba(0,0,0,.45);max-width:calc(100vw - 16px);
+}
+#switcher .brand{padding:7px 10px 7px 12px;letter-spacing:.08em;color:#8b978d;text-transform:uppercase;white-space:nowrap}
+#switcher .sep{width:1px;height:16px;background:rgba(255,255,255,.16);margin:0 3px;flex:none}
+#switcher button.sw{
+  border:0;background:transparent;padding:7px 10px;border-radius:999px;
+  letter-spacing:.03em;white-space:nowrap;transition:background .12s,color .12s;
+}
+#switcher button.sw:not(.active):hover{background:rgba(255,255,255,.1)}
+#switcher button.sw.active{background:#d7ff4a;color:#0c0e0d;font-weight:700}
+#switcher .hint{padding:0 6px 0 4px;color:#67736a;white-space:nowrap}
+#switcher .sw-hide{border:0;background:transparent;color:#67736a;padding:6px 7px;border-radius:99px;font-size:10px}
+#switcher .sw-hide:hover{color:#dfe8df;background:rgba(255,255,255,.08)}
+#switcher-restore{
+  position:fixed;top:12px;right:14px;z-index:10000;display:none;
+  width:28px;height:28px;border-radius:99px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(12,14,13,.8);color:#cfd8cf;font-size:12px;line-height:1;
+}
+body.sw-hidden #switcher{display:none}
+body.sw-hidden #switcher-restore{display:block}
+.proto{position:fixed;inset:0;display:none;overflow:hidden}
+.proto.active{display:block}
+@media (max-width:900px){
+  #switcher .brand,#switcher .hint{display:none}
+  #switcher button.sw{padding:6px 8px}
+}
+</style>
+</head>
+<body>
+
+<nav id="switcher" aria-label="Prototype switcher">
+  <span class="brand">Repo&nbsp;lab</span>
+  <button class="sw" data-view="metro"><span class="mono">01</span> Metro</button>
+  <button class="sw" data-view="herb"><span class="mono">02</span> Herbarium</button>
+  <button class="sw" data-view="flow"><span class="mono">03</span> Call River</button>
+  <button class="sw" data-view="pin"><span class="mono">04</span> Pinboard</button>
+  <button class="sw" data-view="term"><span class="mono">05</span> Repo Shell</button>
+  <span class="sep"></span>
+  <span class="hint">1–5 · H hide</span>
+  <button class="sw-hide" id="sw-hide" title="Hide switcher (H to restore)">✕</button>
+</nav>
+<button id="switcher-restore" title="Show switcher (H)">◈</button>
+
+<!-- ============================================================
+     01 — METRO
+     ============================================================ -->
+<style>
+#p-metro{background:#f2ecdf;color:#16181a;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+#p-metro::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(#d8cfbb 1px,transparent 1px);background-size:18px 18px;
+}
+.metro-head{position:absolute;top:22px;left:28px;z-index:3;max-width:44vw}
+.metro-kicker{font:700 10px/1 "JetBrains Mono",monospace;letter-spacing:.22em;color:#c2201f;margin-bottom:8px}
+.metro-title{font-size:clamp(22px,3vw,38px);font-weight:800;letter-spacing:-.03em;line-height:.95;margin:0}
+.metro-sub{margin-top:8px;font-size:12px;color:#55524a;line-height:1.45}
+.metro-svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+.metro-svg.dragging{cursor:grabbing}
+.metro-zoom{position:absolute;left:28px;bottom:26px;z-index:4;display:flex;gap:6px}
+.metro-zoom button{
+  border:1.5px solid #16181a;background:#f2ecdf;border-radius:999px;width:34px;height:34px;
+  font:700 14px/1 "JetBrains Mono",monospace;box-shadow:2px 2px 0 #16181a;transition:transform .1s;
+}
+.metro-zoom button:hover{background:#fffdf7}
+.metro-zoom button:active{transform:translate(2px,2px);box-shadow:none}
+.metro-caption{position:absolute;left:28px;bottom:74px;z-index:3;font:10.5px/1.5 "JetBrains Mono",monospace;color:#7a7466;max-width:250px}
+.metro-ticket{
+  position:absolute;right:26px;bottom:26px;width:min(330px,calc(100vw - 40px));max-height:56vh;overflow:auto;
+  background:#fffdf6;border:1.5px solid #16181a;border-radius:6px;padding:16px 16px 14px 26px;
+  box-shadow:6px 6px 0 rgba(22,24,26,.9);z-index:5;font-size:12px;line-height:1.45;
+}
+.metro-ticket::before{
+  content:"";position:absolute;left:10px;top:0;bottom:0;width:0;
+  border-left:2px dashed #cfc6b2;
+}
+.metro-ticket h3{margin:0 0 2px;font-size:16px;letter-spacing:-.02em}
+.metro-ticket .m-kicker{font:700 9px/1 "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:#c2201f;margin-bottom:8px}
+.metro-ticket .m-meta{font:10px/1.45 "JetBrains Mono",monospace;color:#77705f;margin-bottom:10px;word-break:break-all}
+.metro-ticket .m-sec{font:700 9px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#88806e;margin:12px 0 6px;padding-top:9px;border-top:1px solid #e7e0d0}
+.metro-type-row{display:flex;align-items:baseline;gap:7px;padding:2px 0;font-family:"JetBrains Mono",monospace;font-size:10.5px}
+.metro-type-row .kind{color:#9a9280;font-size:9px;min-width:62px}
+.metro-route-chip{
+  display:inline-flex;align-items:center;gap:6px;margin:2px 4px 2px 0;padding:3px 7px 3px 4px;
+  border:1px solid #16181a;border-radius:4px;background:#fff;font:600 10px/1 "JetBrains Mono",monospace;cursor:pointer;
+}
+.metro-route-chip:hover{background:#16181a;color:#fff}
+.metro-route-chip .v{color:#fff;border-radius:2px;padding:2px 4px;font-size:8.5px;background:#333}
+.metro-route-chip:hover .v{color:#16181a;background:#fff}
+.metro-hint-line{font:10px/1.5 "JetBrains Mono",monospace;color:#8a8271;margin-top:10px}
+</style>
+<section class="proto" id="p-metro">
+  <div class="metro-head">
+    <div class="metro-kicker">TIME WARP LINE · REPO MAP</div>
+    <h1 class="metro-title">Metro</h1>
+    <div class="metro-sub" id="metro-sub">Five lines, one repository. Drag to pan, scroll to zoom, press a station.</div>
+  </div>
+  <svg class="metro-svg" id="metro-svg" viewBox="0 0 1400 860" aria-label="Repository transit map">
+    <g id="metro-world"></g>
+  </svg>
+  <div class="metro-zoom">
+    <button id="metro-zin" title="Zoom in">+</button>
+    <button id="metro-zout" title="Zoom out">−</button>
+    <button id="metro-zreset" title="Reset view">⌂</button>
+  </div>
+  <div class="metro-caption">BET 01 — geography over lists.<br>Projects are lines, slices are stations,<br>routes are interchange stops.</div>
+  <aside class="metro-ticket" id="metro-ticket"></aside>
+</section>
+
+<!-- ============================================================
+     02 — HERBARIUM
+     ============================================================ -->
+<style>
+#p-herb{
+  background:radial-gradient(ellipse at 50% 44%,#183b2d 0%,#0e241a 52%,#07130d 100%);
+  color:#eae3c9;font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+}
+#p-herb::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+}
+.herb-head{position:absolute;top:22px;left:28px;z-index:4;max-width:34vw}
+.herb-kicker{font:italic 12px/1 Georgia,serif;letter-spacing:.16em;color:#93b49c;text-transform:uppercase;margin-bottom:8px}
+.herb-title{font-size:clamp(24px,3.2vw,40px);font-weight:400;font-style:italic;letter-spacing:-.02em;line-height:1;margin:0}
+.herb-sub{margin-top:9px;font:12px/1.5 Georgia,serif;color:#98b4a1;max-width:310px}
+.herb-svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;z-index:2}
+.herb-svg.dragging{cursor:grabbing}
+.herb-leaf{cursor:pointer}
+.herb-leaf:hover{filter:brightness(1.5)}
+.herb-tip{
+  position:fixed;z-index:9998;pointer-events:none;display:none;padding:5px 8px;border-radius:3px;
+  background:#f4eed9;color:#17271e;font:12px/1.2 Georgia,serif;box-shadow:0 6px 20px rgba(0,0,0,.45);white-space:nowrap;
+}
+.herb-tip i{color:#6d7a6c;font-size:11px}
+.herb-ties{
+  position:absolute;right:22px;top:76px;z-index:5;width:230px;max-height:calc(100vh - 130px);overflow:auto;
+  padding:14px 14px 12px;border:1px solid rgba(233,226,200,.24);border-radius:4px;
+  background:rgba(7,19,13,.62);backdrop-filter:blur(6px);
+}
+.herb-ties h2{margin:0 0 9px;font:italic 13px/1 Georgia,serif;letter-spacing:.14em;color:#a9c4b0;text-transform:uppercase}
+.herb-tie{
+  display:flex;gap:7px;align-items:baseline;padding:5px 4px;border-radius:3px;cursor:pointer;
+  font:10.5px/1.35 "JetBrains Mono",monospace;color:#c9d6c8;border-left:2px solid transparent;
+}
+.herb-tie:hover,.herb-tie.sel{background:rgba(244,238,217,.1);color:#f4eed9;border-left-color:#d9c678}
+.herb-tie b{font-weight:700;color:#e6c96a;min-width:32px}
+.herb-tie small{display:block;color:#7f9a86;font-size:9px;margin-top:2px}
+.herb-specimen{
+  position:absolute;left:24px;bottom:24px;z-index:5;width:min(310px,calc(100vw - 48px));
+  background:#f3ecd6;color:#1d2b21;border-radius:2px;padding:16px 18px 16px 20px;
+  box-shadow:0 18px 50px rgba(0,0,0,.55), inset 0 0 0 1px #d9cfb0;
+  transform:rotate(-.7deg);font-family:Georgia,serif;
+}
+.herb-specimen::before{
+  content:"";position:absolute;inset:5px;border:1px solid rgba(29,43,33,.22);pointer-events:none;
+}
+.herb-specimen .sp-kicker{font:italic 10px/1 Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:#7b6f4e;margin-bottom:8px}
+.herb-specimen h3{margin:0;font:italic 400 21px/1.1 Georgia,serif;letter-spacing:-.01em}
+.herb-specimen .sp-sub{font:11px/1.4 Georgia,serif;color:#6c6a50;margin:4px 0 10px}
+.herb-specimen .sp-grid{display:grid;grid-template-columns:58px 1fr;gap:3px 8px;font:10px/1.4 "JetBrains Mono",monospace;color:#3c4435;margin-top:9px;padding-top:9px;border-top:1px solid #d5caa9}
+.herb-specimen .sp-grid span:nth-child(odd){color:#897d5c;font-size:9px;text-transform:uppercase;letter-spacing:.06em}
+.herb-specimen .sp-routes{margin-top:9px;padding-top:8px;border-top:1px solid #d5caa9;font:10px/1.5 "JetBrains Mono",monospace;color:#42503f}
+.herb-specimen .sp-routes b{color:#8d3d20}
+.herb-caption{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;font:italic 10.5px/1.5 Georgia,serif;color:#7e9c87;text-align:center;max-width:420px;pointer-events:none}
+.herb-ctrl{position:absolute;left:28px;bottom:150px;z-index:5;display:flex;gap:6px}
+.herb-ctrl button{border:1px solid rgba(233,226,200,.35);background:rgba(7,19,13,.55);color:#cfe0d0;border-radius:99px;padding:6px 11px;font:10px/1 "JetBrains Mono",monospace}
+.herb-ctrl button:hover{background:#f3ecd6;color:#1d2b21}
+</style>
+<section class="proto" id="p-herb">
+  <div class="herb-head">
+    <div class="herb-kicker">Herbarium · specimen wheel</div>
+    <h1 class="herb-title">Radial Herbarium</h1>
+    <div class="herb-sub">Families ring the wheel, slices are petals, types are leaves. Routes are the threads that tie two leaves together. Drag to turn the wheel.</div>
+  </div>
+  <svg class="herb-svg" id="herb-svg" viewBox="0 0 1200 920" preserveAspectRatio="xMidYMid meet">
+    <g id="herb-wheel"></g>
+  </svg>
+  <div class="herb-ctrl">
+    <button id="herb-reset">↺ straighten</button>
+    <button id="herb-spin">⟳ quarter turn</button>
+  </div>
+  <aside class="herb-ties" id="herb-ties"></aside>
+  <aside class="herb-specimen" id="herb-specimen">
+    <div class="sp-kicker">Select a specimen</div>
+    <h3>Press a leaf</h3>
+    <div class="sp-sub">Every type is mounted here. Its ties show which routes enter or leave it.</div>
+  </aside>
+  <div class="herb-caption">BET 02 — radial taxonomy + chord links.<br>No tree, no list: geometry carries the hierarchy.</div>
+  <div class="herb-tip" id="herb-tip"></div>
+</section>
+
+<!-- ============================================================
+     03 — CALL RIVER
+     ============================================================ -->
+<style>
+#p-flow{background:#f5f7f8;color:#10202c;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif}
+#p-flow::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(700px 400px at 12% 8%,rgba(80,180,220,.14),transparent 70%),
+    radial-gradient(700px 500px at 88% 90%,rgba(255,150,80,.12),transparent 70%);
+}
+.flow-head{position:absolute;top:22px;left:28px;z-index:4}
+.flow-kicker{font:700 10px/1 "JetBrains Mono",monospace;letter-spacing:.22em;color:#1b7f9e;margin-bottom:8px}
+.flow-title{font-size:clamp(24px,3.2vw,40px);font-weight:800;letter-spacing:-.035em;line-height:.95;margin:0}
+.flow-sub{margin-top:8px;font-size:12px;line-height:1.45;color:#4a6272;max-width:380px}
+.flow-filters{position:absolute;top:24px;right:28px;z-index:6;display:flex;gap:5px}
+.flow-filters button{
+  border:1px solid #b9c8d2;background:rgba(255,255,255,.75);color:#25404f;border-radius:999px;
+  padding:7px 12px;font:700 10px/1 "JetBrains Mono",monospace;letter-spacing:.06em;transition:all .12s;
+}
+.flow-filters button:hover{background:#fff;border-color:#25404f}
+.flow-filters button.active{background:#10202c;border-color:#10202c;color:#fff}
+.flow-scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:112px 0 96px}
+.flow-svg{display:block;width:100%;min-width:1040px;height:auto}
+.flow-node{cursor:pointer}
+.flow-link{fill:none;mix-blend-mode:multiply;transition:opacity .18s}
+.flow-fade{opacity:.08 !important}
+.flow-detail{
+  position:absolute;left:28px;bottom:24px;z-index:6;max-width:min(620px,calc(100vw - 56px));
+  background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border:1px solid #cfdbe3;border-radius:12px;
+  padding:12px 15px;font:11px/1.5 "JetBrains Mono",monospace;color:#25404f;box-shadow:0 12px 34px rgba(20,50,70,.12);
+  display:none;
+}
+.flow-detail b{color:#10202c}
+.flow-detail .fd-chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.flow-detail .fd-pill{padding:3px 8px;border-radius:99px;background:#e8f1f5;border:1px solid #c3d5df;white-space:nowrap}
+.flow-detail .fd-arrow{color:#8aa4b4}
+.flow-caption{position:absolute;right:28px;top:62px;z-index:3;font:10.5px/1.5 "JetBrains Mono",monospace;color:#7d95a4;text-align:right;pointer-events:none;max-width:250px;background:rgba(245,247,248,.78);padding:4px 7px;border-radius:6px}
+</style>
+<section class="proto" id="p-flow">
+  <div class="flow-head">
+    <div class="flow-kicker">Call River · follow the water</div>
+    <h1 class="flow-title">Call River</h1>
+    <div class="flow-sub">Every route is a current: HTTP surface → request → handler → slice → project. Follow one ribbon or press a node to dam the rest.</div>
+  </div>
+  <div class="flow-filters" id="flow-filters"></div>
+  <div class="flow-scroll" id="flow-scroll">
+    <svg class="flow-svg" id="flow-svg" aria-label="Call flow diagram"></svg>
+  </div>
+  <div class="flow-detail" id="flow-detail"></div>
+  <div class="flow-caption">BET 03 — flow over structure.<br>The primary object is a call, not a folder.</div>
+</section>
+
+<!-- ============================================================
+     04 — PINBOARD
+     ============================================================ -->
+<style>
+#p-pin{
+  background:
+    radial-gradient(1200px 700px at 50% 40%,rgba(120,84,52,.35),transparent 70%),
+    radial-gradient(circle at 20% 20%,rgba(0,0,0,.28),transparent 50%),
+    #241a12;
+  color:#2b2118;font-family:"Special Elite","Courier New",Courier,monospace;
+}
+#p-pin::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;z-index:1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+}
+#pin-strings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.pin-head{position:absolute;top:18px;left:24px;z-index:8;color:#e9dcc3}
+.pin-kicker{font:700 10px/1 "JetBrains Mono",monospace;letter-spacing:.22em;color:#d98a5f;margin-bottom:7px}
+.pin-title{font-size:clamp(22px,3vw,34px);margin:0;letter-spacing:-.02em;line-height:1;font-family:Georgia,serif;font-style:italic;font-weight:400}
+.pin-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-width:52vw}
+.pin-legend span{font:9px/1 "JetBrains Mono",monospace;padding:4px 7px;border-radius:2px;color:#241a12;font-weight:700;letter-spacing:.04em}
+.pin-tools{position:absolute;top:70px;right:24px;z-index:8;display:flex;gap:6px}
+.pin-tools button{
+  border:1px solid rgba(233,220,195,.4);background:rgba(20,13,8,.65);color:#e9dcc3;border-radius:4px;
+  padding:8px 11px;font:10px/1 "JetBrains Mono",monospace;letter-spacing:.05em;
+}
+.pin-tools button:hover{background:#e9dcc3;color:#241a12}
+.pin-card{
+  position:absolute;z-index:3;user-select:none;cursor:grab;touch-action:none;
+  padding:11px 12px 10px;border-radius:2px;box-shadow:3px 5px 14px rgba(0,0,0,.45);
+  transition:box-shadow .15s,filter .15s;
+}
+.pin-card.dragging{cursor:grabbing;z-index:30;box-shadow:9px 14px 32px rgba(0,0,0,.6);filter:brightness(1.04)}
+.pin-card.sel{z-index:25;box-shadow:0 0 0 2px #d7ff4a, 8px 12px 30px rgba(0,0,0,.55)}
+.pin-card.dim{opacity:.25}
+.pin-card.route{width:168px;background:#f3ead4;border-left:4px solid #9c2f20}
+.pin-card.handler{width:164px;background:
+  repeating-linear-gradient(#fffdf4 0 17px,#dfe8f0 17px 18px);
+  border:1px solid #d8cfb8}
+.pin-card .pc-pin{
+  position:absolute;width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ff8d7a,#b6281b 60%,#6d130b);
+  box-shadow:1px 2px 3px rgba(0,0,0,.5);
+}
+.pin-card.route .pc-pin{right:16px;bottom:11px}
+.pin-card.handler .pc-pin{left:50%;top:7px;margin-left:-5px}
+.pin-card .pc-verb{
+  display:inline-block;font:800 9px/1 "JetBrains Mono",monospace;letter-spacing:.08em;
+  color:#fff;padding:3px 5px;border-radius:2px;margin-bottom:5px;
+}
+.pin-card .pc-route{font:700 11px/1.35 "JetBrains Mono",monospace;color:#1f1c16;word-break:break-all}
+.pin-card .pc-req{font:10px/1.4 "JetBrains Mono",monospace;color:#7a6b54;margin-top:4px}
+.pin-card .pc-proj{font:9px/1.2 "JetBrains Mono",monospace;color:#9a8a70;margin-top:7px;text-transform:uppercase;letter-spacing:.05em}
+.pin-card .pc-kind{font:italic 10px/1 Georgia,serif;color:#8b6a4a;margin:4px 0 6px;text-align:center}
+.pin-card .pc-name{font:700 10.2px/1.3 "JetBrains Mono",monospace;color:#1f1c16;text-align:center;overflow-wrap:anywhere;letter-spacing:-.03em}
+.pin-card .pc-file{font:9px/1.35 "JetBrains Mono",monospace;color:#8a94a0;text-align:center;margin-top:6px;word-break:break-all}
+.pin-card.handler .pc-proj{text-align:center;margin-top:7px}
+.pin-detail{
+  position:absolute;left:50%;bottom:22px;transform:translateX(-50%) rotate(-.4deg);z-index:40;display:none;
+  width:min(460px,calc(100vw - 40px));background:#fffdf4;color:#2b2118;border:1px solid #d8cfb8;
+  padding:13px 16px;box-shadow:6px 9px 24px rgba(0,0,0,.5);font:11px/1.55 "JetBrains Mono",monospace;
+}
+.pin-detail h3{margin:0 0 4px;font:italic 18px/1.1 Georgia,serif}
+.pin-detail .pd-meta{color:#8a7a62;font-size:10px;margin-bottom:8px}
+.pin-detail .pd-close{position:absolute;top:8px;right:10px;border:0;background:transparent;font-size:12px;color:#8a7a62}
+.pin-caption{position:absolute;left:24px;bottom:18px;z-index:4;font:10px/1.5 "JetBrains Mono",monospace;color:#a89075;max-width:250px;pointer-events:none}
+</style>
+<section class="proto" id="p-pin">
+  <div class="pin-head">
+    <div class="pin-kicker">Evidence wall · drag anything</div>
+    <h1 class="pin-title">The Pinboard</h1>
+    <div class="pin-legend" id="pin-legend"></div>
+  </div>
+  <div class="pin-tools">
+    <button id="pin-shuffle">Shuffle</button>
+    <button id="pin-reset">Reset</button>
+  </div>
+  <svg id="pin-strings" aria-hidden="true"></svg>
+  <div id="pin-cards"></div>
+  <div class="pin-detail" id="pin-detail"></div>
+  <div class="pin-caption">BET 04 — spatial memory + direct manipulation.<br>Red string accuses the handler.</div>
+</section>
+
+<!-- ============================================================
+     05 — REPO SHELL (TERMINAL)
+     ============================================================ -->
+<style>
+#p-term{
+  background:#040705;color:#b9f5ad;font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  text-shadow:0 0 9px rgba(110,240,100,.32);
+}
+#p-term::before{
+  content:"";position:absolute;inset:0;z-index:9;pointer-events:none;opacity:.25;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.55) 0 1px,transparent 1px 3px);
+}
+#p-term::after{
+  content:"";position:absolute;inset:0;z-index:9;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%);
+}
+.term-head{
+  position:absolute;top:0;left:0;right:0;height:40px;z-index:12;display:flex;align-items:center;gap:14px;
+  padding:0 24px;border-bottom:1px solid rgba(140,230,120,.22);background:rgba(4,9,5,.92);
+  font-size:10px;letter-spacing:.12em;color:#5d9a55;text-transform:uppercase;
+}
+.term-head .th-title{color:#d7ff4a}
+.term-head #term-target{display:none}
+.term-head .th-right{margin-left:auto;display:flex;gap:16px}
+.term-out{
+  position:absolute;top:40px;bottom:58px;left:0;right:0;z-index:10;overflow-y:auto;
+  padding:20px 28px 16px;font-size:12.5px;line-height:1.62;white-space:pre-wrap;word-break:break-word;
+  scrollbar-color:#2f5a2b transparent;
+}
+.term-out .t-echo{color:#e6ffd0}
+.term-out .t-prompt{color:#d7ff4a;font-weight:700}
+.term-out .t-dim{color:#5d9a55}
+.term-out .t-muted{color:#3e6a39}
+.term-out .t-accent{color:#ffd166;text-shadow:0 0 9px rgba(255,209,102,.3)}
+.term-out .t-hot{color:#ff8a65}
+.term-out .t-link{color:#e9ffb0;border-bottom:1px dotted #7fae72;cursor:pointer}
+.term-out .t-link:hover{background:#d7ff4a;color:#061006;text-shadow:none;border-color:transparent}
+.term-out .t-box{border:1px solid rgba(140,230,120,.28);padding:10px 14px;margin:8px 0;display:block;background:rgba(120,255,110,.035)}
+.term-out .t-table{display:block}
+.term-out .t-row{display:grid;grid-template-columns:56px minmax(180px,1.1fr) minmax(130px,.8fr) minmax(170px,1fr);gap:10px;padding:1px 0}
+.term-out .t-row.head{color:#5d9a55;border-bottom:1px solid rgba(140,230,120,.2);margin-bottom:3px;padding-bottom:3px}
+.term-out .t-verb{padding:0 4px;border-radius:2px;font-weight:700;font-size:10.5px}
+.term-out .v-GET{color:#8be9fd}.term-out .v-POST{color:#ffd166}.term-out .v-PUT{color:#c4a1ff}.term-out .v-DELETE{color:#ff8a65}
+.term-inline{color:#d7ff4a}
+.term-inputline{
+  position:absolute;bottom:0;left:0;right:0;height:58px;z-index:12;display:flex;align-items:center;gap:9px;
+  padding:0 28px;border-top:1px solid rgba(140,230,120,.22);background:rgba(4,9,5,.94);
+}
+.term-inputline .tp{color:#d7ff4a;font-weight:700;font-size:13px;white-space:nowrap}
+.term-inputline input{
+  flex:1;background:transparent;border:0;outline:0;color:#e6ffd0;font:13px/1.4 "JetBrains Mono",monospace;
+  caret-color:#d7ff4a;text-shadow:0 0 9px rgba(110,240,100,.3);
+}
+.term-inputline input::placeholder{color:#335c2f}
+.term-blink{width:8px;height:16px;background:#d7ff4a;box-shadow:0 0 10px rgba(215,255,74,.55);animation:tblink 1.05s steps(1) infinite}
+@keyframes tblink{50%{opacity:0}}
+.term-keyhints{position:absolute;bottom:70px;right:26px;z-index:11;font-size:9px;color:#3e6a39;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
+.term-caption{position:absolute;top:56px;right:26px;z-index:11;font-size:9.5px;line-height:1.6;color:#3e6a39;text-align:right;max-width:230px;pointer-events:none;letter-spacing:.04em}
+</style>
+<section class="proto" id="p-term">
+  <div class="term-head">
+    <span class="th-title">TIME WARP DEVTOOLS // REPO SHELL v0.1</span>
+    <span id="term-target"></span>
+    <div class="th-right">
+      <span>5 projects</span><span>11 routes</span><span id="term-clock"></span>
+    </div>
+  </div>
+  <div class="term-out" id="term-out"></div>
+  <div class="term-keyhints">↑↓ history · Tab complete · click any ink</div>
+  <div class="term-caption">BET 05 — language over chrome.<br>The repo is an addressable text surface.</div>
+  <div class="term-inputline" id="term-inputline">
+    <span class="tp">repo›</span>
+    <input id="term-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type help">
+    <span class="term-blink"></span>
+  </div>
+</section>
+
+<script>
+/* ================= shared demo data (real names from this repo) ================= */
+const DATA = {
+  repo: "timewarp-dev-tools",
+  root: "~/worktrees/github.com/TimeWarpEngineering/timewarp-dev-tools",
+  projects: [
+    { id:"abs", short:"Abstractions", name:"TimeWarp.DevTools.Abstractions", path:"source/timewarp-dev-tools-abstractions", color:"#d99a2b",
+      slices:[
+        { id:"contract", tier:"Substrate", types:[
+          ["DevToolsPlugin","abstract class","dev-tools-plugin.cs"],
+          ["IDevToolsBuilder","interface","i-dev-tools-builder.cs"],
+          ["DevToolsPluginContext","class","dev-tools-plugin-context.cs"],
+          ["IDevToolsPluginRegistry","interface","i-dev-tools-plugin-registry.cs"]
+        ]}
+      ], routes:[] },
+    { id:"shell", short:"Shell", name:"TimeWarp.DevTools.Shell", path:"source/timewarp-dev-tools-shell", color:"#2f6fd0",
+      slices:[
+        { id:"shell", tier:"Slice", types:[
+          ["ShellState","partial class","features/shell/shell-state.cs"],
+          ["DevToolsPluginRegistry","class","dev-tools-plugin-registry.cs"],
+          ["DevToolsBuilder","class","dev-tools-builder.cs"],
+          ["DevToolsShellInfo","static class","dev-tools-shell-info.cs"],
+          ["DevToolsApplicationExtensions","static class","dev-tools-application-extensions.cs"]
+        ]},
+        { id:"about", tier:"Slice", types:[
+          ["AboutPlugin","class","plugins/about/about-plugin.cs"],
+          ["AboutCatalog","class","plugins/about/about-catalog.cs"],
+          ["AboutReport","record","plugins/about/about-report.cs"]
+        ]}
+      ], routes:[
+        { verb:"GET", template:"api/devtools/plugins", request:"AboutReport", handler:"DevToolsPluginRegistry" }
+      ] },
+    { id:"repo", short:"RepoExplorer", name:"TimeWarp.DevTools.RepoExplorer", path:"source/timewarp-dev-tools-repo-explorer", color:"#cf3b45",
+      slices:[
+        { id:"explorer", tier:"Slice", types:[
+          ["RepoExplorerState","partial class","features/explorer/repo-explorer-state.cs"],
+          ["RepositoryExplorer","class","repository-explorer.cs"],
+          ["SolutionRepositoryLoader","class","loading/solution-repository-loader.cs"],
+          ["FolderBrowser","static class","browsing/folder-browser.cs"],
+          ["RepositoryLoad","class","loading/repository-load.cs"]
+        ]},
+        { id:"map", tier:"Slice", types:[
+          ["RepositoryMapBuilder","static class","map/repository-map-builder.cs"],
+          ["RepositoryMap","record","map/repository-map.cs"],
+          ["ProjectMap","record","map/repository-map.cs"],
+          ["SliceMap","record","map/repository-map.cs"],
+          ["TypeMap","record","map/repository-map.cs"],
+          ["RouteMap","record","map/repository-map.cs"],
+          ["FolderListing","record","browsing/folder-browser.cs"],
+          ["FolderEntry","record","browsing/folder-browser.cs"],
+          ["SliceTier","enum","map/slice-tier.cs"],
+          ["RouteRule","static class","map/route-rule.cs"],
+          ["SliceRule","static class","map/slice-rule.cs"]
+        ]},
+        { id:"options", tier:"Slice", types:[
+          ["RepoExplorerOptions","class","repo-explorer-options.cs"],
+          ["RepoExplorerPlugin","class","repo-explorer-plugin.cs"]
+        ]}
+      ], routes:[
+        { verb:"GET", template:"api/repos/map", request:"RepositoryMap", handler:"RepositoryMapBuilder" },
+        { verb:"POST", template:"api/repos/open", request:"RepoExplorerState", handler:"RepositoryExplorer" },
+        { verb:"PUT", template:"api/repos/reload", request:"RepoExplorerState", handler:"SolutionRepositoryLoader" },
+        { verb:"GET", template:"api/repos/browse", request:"FolderListing", handler:"FolderBrowser" }
+      ] },
+    { id:"state", short:"State", name:"TimeWarp.DevTools.State", path:"source/timewarp-dev-tools-state", color:"#1f9a63",
+      slices:[
+        { id:"inspector", tier:"Slice", types:[
+          ["InspectorState","partial class","features/inspector/inspector-state.cs"],
+          ["InspectorLog","class","inspector-log.cs"],
+          ["InspectorManifest","class","inspector-manifest.cs"],
+          ["InspectorView","class","features/inspector/inspector-view.cs"],
+          ["StoreSummary","record","features/inspector/store-summary.cs"],
+          ["StateDiff","static class","features/inspector/state-diff.cs"],
+          ["StateTree","static class","features/inspector/state-tree.cs"],
+          ["FoldedState","class","features/inspector/folded-state.cs"],
+          ["ActionLogEntry","class","action-log-entry.cs"],
+          ["StoreBadge","class","features/inspector/store-badge.cs"]
+        ]},
+        { id:"ingest", tier:"Slice", types:[
+          ["SpanIngestEndpoint","static class","span-ingest-endpoint.cs"],
+          ["ManifestIngestEndpoint","static class","manifest-ingest-endpoint.cs"],
+          ["IngestRequest","static class","ingest-request.cs"],
+          ["DevToolsIngestCors","static class","dev-tools-ingest-cors.cs"],
+          ["DevToolsIngestCorsSetup","class","dev-tools-ingest-cors-setup.cs"]
+        ]}
+      ], routes:[
+        { verb:"POST", template:"api/ingest/spans", request:"IngestRequest", handler:"SpanIngestEndpoint" },
+        { verb:"POST", template:"api/ingest/manifest", request:"IngestRequest", handler:"ManifestIngestEndpoint" },
+        { verb:"GET", template:"api/state/stores", request:"InspectorManifest", handler:"InspectorState" }
+      ] },
+    { id:"diag", short:"Diagrams", name:"TimeWarp.DevTools.Diagrams", path:"source/timewarp-dev-tools-diagrams", color:"#7a52c7",
+      slices:[
+        { id:"catalog", tier:"Slice", types:[
+          ["DiagramsState","partial class","features/diagrams-state.cs"],
+          ["DiagramCatalogBuilder","class","catalog/diagram-catalog-builder.cs"],
+          ["DiagramCatalog","record","catalog/diagram-catalog.cs"],
+          ["DiagramCatalogResult","record","catalog/diagram-catalog.cs"],
+          ["DiagramEntry","record","catalog/diagram-entry.cs"],
+          ["DiagramListGroup","record","catalog/diagram-list-group.cs"],
+          ["DiagramDiagnostic","record","catalog/diagram-diagnostic.cs"],
+          ["DiagramWorkspace","class","catalog/diagram-workspace.cs"],
+          ["DiagramReferences","static class","catalog/diagram-references.cs"]
+        ]},
+        { id:"reading", tier:"Slice", types:[
+          ["IDiagramModelReader","interface","reading/i-diagram-model-reader.cs"],
+          ["ISolutionDiagramReader","interface","reading/i-solution-diagram-reader.cs"],
+          ["ModelReading","record","reading/model-reading.cs"]
+        ]},
+        { id:"options", tier:"Slice", types:[
+          ["DiagramsPlugin","class","diagrams-plugin.cs"],
+          ["DiagramsOptions","class","diagrams-options.cs"]
+        ]}
+      ], routes:[
+        { verb:"GET", template:"api/diagrams", request:"DiagramListGroup", handler:"DiagramCatalogBuilder" },
+        { verb:"GET", template:"api/diagrams/model", request:"ModelReading", handler:"DiagramWorkspace" },
+        { verb:"DELETE", template:"api/diagrams/cache", request:"DiagramCatalogResult", handler:"DiagramsState" }
+      ] }
+  ]
+};
+
+/* ---- normalize + indexes ---- */
+const TYPE_INDEX = {};
+const ALL_ROUTES = [];
+const ALL_SLICES = [];
+DATA.projects.forEach(p => {
+  p.slices.forEach(s => {
+    s.project = p;
+    s.key = p.id + ":" + s.id;
+    ALL_SLICES.push(s);
+    s.types = s.types.map(t => {
+      const o = typeof t === "string" ? { name:t, kind:"class", file:"" } : { name:t[0], kind:t[1], file:t[2] };
+      o.project = p; o.slice = s;
+      TYPE_INDEX[o.name] = o;
+      return o;
+    });
+  });
+  p.routes.forEach(r => {
+    r.project = p;
+    r.id = ALL_ROUTES.length;
+    r.handlerType = TYPE_INDEX[r.handler];
+    r.requestType = TYPE_INDEX[r.request];
+    r.slice = r.handlerType ? r.handlerType.slice : null;
+    ALL_ROUTES.push(r);
+  });
+});
+const TYPE_COUNT = ALL_SLICES.reduce((n,s) => n + s.types.length, 0);
+const VERB_COLOR = { GET:"#1f8aab", POST:"#c77d16", PUT:"#7b5cc4", DELETE:"#c23b2a" };
+
+/* ---- tiny dom helpers ---- */
+const $ = s => document.querySelector(s);
+const SVGNS = "http://www.w3.org/2000/svg";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+function sv(tag, attrs, parent){
+  const el = document.createElementNS(SVGNS, tag);
+  if(attrs) for(const k in attrs){ if(attrs[k] !== null && attrs[k] !== undefined) el.setAttribute(k, attrs[k]); }
+  if(parent) parent.appendChild(el);
+  return el;
+}
+function polar(cx, cy, r, a){ return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }
+function svgPoint(svgEl, evt){
+  const pt = svgEl.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+  return pt.matrixTransform(svgEl.getScreenCTM().inverse());
+}
+
+/* ================= 01 METRO ================= */
+const METRO = (() => {
+  const svgEl = $("#metro-svg"), world = $("#metro-world"), ticket = $("#metro-ticket");
+  const W = 1400, H = 860, X0 = 150, X1 = 1250, TOP = 180, GAP = 132;
+  const stations = {};
+  let tx = 0, ty = 0, scale = 1, drag = null, didDrag = false, selected = null;
+  let transferPath = null;
+
+  function apply(){ world.setAttribute("transform", `translate(${tx} ${ty}) scale(${scale})`); }
+  function resetView(){ tx = 0; ty = 0; scale = 1; apply(); }
+
+  function build(){
+    const bg = sv("g", {}, world);
+    DATA.projects.forEach((p, pi) => {
+      const y = TOP + pi * GAP;
+      const g = sv("g", {}, world);
+      sv("path", { d:`M ${X0} ${y} H ${X1}`, stroke:"#f2ecdf", "stroke-width":19, "stroke-linecap":"round", fill:"none" }, g);
+      sv("path", { d:`M ${X0} ${y} H ${X1}`, stroke:p.color, "stroke-width":11, "stroke-linecap":"round", fill:"none" }, g);
+      sv("circle", { cx:X0, cy:y, r:8, fill:"#f2ecdf", stroke:p.color, "stroke-width":4 }, g);
+      sv("circle", { cx:X1, cy:y, r:8, fill:"#f2ecdf", stroke:p.color, "stroke-width":4 }, g);
+      const lbl = sv("text", { x:X0, y:y - 24, fill:"#16181a", "font-family":"Inter,system-ui,sans-serif", "font-size":15, "font-weight":800, "letter-spacing":"-.02em" }, g);
+      lbl.textContent = `${p.short}`;
+      const sub = sv("text", { x:X0, y:y - 10, fill:p.color, "font-family":"JetBrains Mono,monospace", "font-size":8.5, "font-weight":700, "letter-spacing":".12em" }, g);
+      sub.textContent = `LINE ${pi+1} · ${p.slices.reduce((n,s)=>n+s.types.length,0)} TYPES`;
+
+      const n = p.slices.length;
+      p.slices.forEach((s, si) => {
+        const sx = n === 1 ? (X0 + X1) / 2 : 360 + si * ((1080 - 360) / (n - 1));
+        stations[s.key] = { x:sx, y, p, s };
+        const sg = sv("g", { class:"metro-station", style:"cursor:pointer" }, g);
+        const halo = sv("circle", { cx:sx, cy:y, r:13, fill:"#f2ecdf", opacity:0 }, sg);
+        const ring = sv("circle", { cx:sx, cy:y, r:7.5, fill:"#fffdf6", stroke:p.color, "stroke-width":3.5 }, sg);
+        const nm = sv("text", { x:sx, y:y - 16, "text-anchor":"middle", fill:"#2e2c27", "font-family":"JetBrains Mono,monospace", "font-size":10.5, "font-weight":700 }, sg);
+        nm.textContent = s.id;
+        const ct = sv("text", { x:sx, y:y + 24, "text-anchor":"middle", fill:"#8a8271", "font-family":"JetBrains Mono,monospace", "font-size":8.5 }, sg);
+        ct.textContent = `${s.types.length} types`;
+        sg.addEventListener("mouseenter", () => halo.setAttribute("opacity", .9));
+        sg.addEventListener("mouseleave", () => halo.setAttribute("opacity", 0));
+        sg.addEventListener("click", e => {
+          e.stopPropagation();
+          if(didDrag) return;
+          select({ kind:"station", key:s.key });
+        });
+      });
+
+      // route stops on the handler's slice station
+      let stopOffset = 0;
+      p.routes.forEach(r => {
+        const target = r.slice ? stations[r.slice.key] : null;
+        if(!target) return;
+        const offsets = p.routes.filter(rr => rr.slice && rr.slice.key === r.slice.key);
+        const idx = offsets.indexOf(r);
+        const rx = target.x + 28 + idx * 34;
+        const rg = sv("g", { style:"cursor:pointer" }, g);
+        rg.addEventListener("mouseenter", () => rg.setAttribute("opacity", .82));
+        rg.addEventListener("mouseleave", () => rg.setAttribute("opacity", 1));
+        const outer = sv("circle", { cx:rx, cy:y, r:11, fill:"#f2ecdf" }, rg);
+        const stop = sv("circle", { cx:rx, cy:y, r:8.5, fill:VERB_COLOR[r.verb] || "#333", stroke:"#fffdf6", "stroke-width":2.5 }, rg);
+        const letter = sv("text", { x:rx, y:y + 3.2, "text-anchor":"middle", fill:"#fff", "font-family":"JetBrains Mono,monospace", "font-size":8.5, "font-weight":800 }, rg);
+        letter.textContent = r.verb[0];
+        sv("title", {}, rg).textContent = `${r.verb} ${r.template} → ${r.handler}`;
+        rg.addEventListener("click", e => {
+          e.stopPropagation();
+          if(didDrag) return;
+          select({ kind:"route", id:r.id });
+        });
+        r._metroPos = { x:rx, y };
+      });
+    });
+
+    // legend line at bottom
+    const lg = sv("text", { x:X1, y:TOP + DATA.projects.length * GAP - GAP + 80, "text-anchor":"end", fill:"#9a9280", "font-family":"JetBrains Mono,monospace", "font-size":9 },
+      world);
+    lg.textContent = "◎ station = slice    ● lettered stop = route (click to trace)";
+
+    ticket.addEventListener("click", e => {
+      const chip = e.target.closest("[data-route]");
+      if(chip){ select({ kind:"route", id:Number(chip.dataset.route) }); return; }
+      const st = e.target.closest("[data-station]");
+      if(st){ select({ kind:"station", key:st.dataset.station }); return; }
+      const goto = e.target.closest("[data-type]");
+      if(goto){
+        const t = TYPE_INDEX[goto.dataset.type];
+        if(t) select({ kind:"station", key:t.slice.key });
+      }
+    });
+  }
+
+  function clearHighlight(){
+    world.querySelectorAll(".m-highlight").forEach(el => el.remove());
+  }
+
+  function drawTransfer(r){
+    clearHighlight();
+    if(!r.requestType || !r.handlerType) return;
+    const a = stations[r.requestType.slice.key], b = stations[r.handlerType.slice.key];
+    if(!a || !b) return;
+    const my = (a.y + b.y) / 2;
+    const path = sv("path", {
+      d:`M ${a.x} ${a.y} C ${a.x + 60} ${my}, ${b.x - 60} ${my}, ${b.x} ${b.y}`,
+      fill:"none", stroke:"#16181a", "stroke-width":2, "stroke-dasharray":"6 6", opacity:.75, class:"m-highlight"
+    }, world);
+    [a, b].forEach(pt => sv("circle", { cx:pt.x, cy:pt.y, r:18, fill:"none", stroke:"#16181a", "stroke-width":1.5, "stroke-dasharray":"3 4", class:"m-highlight" }, world));
+    if(r._metroPos) sv("circle", { cx:r._metroPos.x, cy:r._metroPos.y, r:15, fill:"none", stroke:VERB_COLOR[r.verb] || "#333", "stroke-width":2, class:"m-highlight" }, world);
+  }
+
+  function showOverview(){
+    clearHighlight();
+    ticket.innerHTML = `
+      <div class="m-kicker">Repository ticket</div>
+      <h3>${esc(DATA.repo)}</h3>
+      <div class="m-meta">${esc(DATA.root)}</div>
+      <div class="m-sec">Network</div>
+      <div class="metro-type-row"><span class="kind">lines</span><span>${DATA.projects.length} projects</span></div>
+      <div class="metro-type-row"><span class="kind">stations</span><span>${ALL_SLICES.length} slices</span></div>
+      <div class="metro-type-row"><span class="kind">stops</span><span>${ALL_ROUTES.length} routes</span></div>
+      <div class="metro-type-row"><span class="kind">types</span><span>${TYPE_COUNT} types</span></div>
+      <div class="m-sec">Lines</div>
+      ${DATA.projects.map((p,i) => `<div class="metro-type-row"><span class="kind" style="color:${p.color};font-weight:700">L${i+1}</span><span>${esc(p.short)}</span></div>`).join("")}
+      <div class="metro-hint-line">Press a station to read its slice. Press a lettered stop to trace request → handler.</div>`;
+  }
+
+  function showStation(key){
+    const st = stations[key]; if(!st) return;
+    const { p, s } = st;
+    clearHighlight();
+    const touching = ALL_ROUTES.filter(r => r.slice && r.slice.key === key || (r.requestType && r.requestType.slice.key === key));
+    const seeing = touching.filter(r => r.slice && r.slice.key === key);
+    ticket.innerHTML = `
+      <div class="m-kicker" style="color:${p.color}">${esc(p.short)} line · ${esc(s.tier)}</div>
+      <h3>${esc(s.id)}</h3>
+      <div class="m-meta">${esc(p.name)} / ${esc(s.id)} · ${s.types.length} types</div>
+      <div class="m-sec">Mounted types</div>
+      ${s.types.map(t => `<div class="metro-type-row"><span class="kind">${esc(t.kind)}</span><span>${esc(t.name)}</span></div>`).join("")}
+      ${touching.length ? `<div class="m-sec">${seeing.length ? "Routes stopping here" : "Requests leaving here"}</div>
+        ${touching.map(r => `<span class="metro-route-chip" data-route="${r.id}"><span class="v" style="background:${VERB_COLOR[r.verb]}">${r.verb}</span>${esc(r.template)}</span>`).join("")}` : ""}
+      <div class="metro-hint-line">${seeing.length ? "Select a route chip to trace it across lines." : "No handler stops here."}</div>`;
+  }
+
+  function showRoute(id){
+    const r = ALL_ROUTES.find(x => x.id === id); if(!r) return;
+    const req = r.requestType, h = r.handlerType;
+    drawTransfer(r);
+    ticket.innerHTML = `
+      <div class="m-kicker" style="color:${VERB_COLOR[r.verb]}">Route stop · ${r.verb}</div>
+      <h3 style="font-family:'JetBrains Mono',monospace;font-size:14px;word-break:break-all">${esc(r.template)}</h3>
+      <div class="m-meta">${esc(r.project.name)}</div>
+      <div class="m-sec">Transfer</div>
+      <div class="metro-type-row"><span class="kind">request</span><span data-type="${esc(r.request)}" style="cursor:pointer;text-decoration:underline dotted">${esc(r.request)}</span></div>
+      <div class="metro-type-row"><span class="kind">handler</span><span data-type="${esc(r.handler)}" style="cursor:pointer;text-decoration:underline dotted">${esc(r.handler)}</span></div>
+      <div class="m-sec">Stops at</div>
+      ${h ? `<div class="metro-type-row"><span class="kind">${esc(h.project.short)}</span><span>${esc(h.slice.id)} · ${esc(r.handler)}</span></div>` : ""}
+      ${req ? `<div class="metro-type-row"><span class="kind">${esc(req.project.short)}</span><span>${esc(req.slice.id)} · ${esc(r.request)}</span></div>` : ""}
+      <div class="m-sec">Handler file</div>
+      <div class="m-meta" style="margin:0">${esc(h ? h.project.path + "/" + h.file : "unknown")}</div>
+      <div class="metro-hint-line">Dashed curve: request station → handler station.</div>`;
+  }
+
+  function select(sel){
+    selected = sel;
+    if(!sel) return showOverview();
+    if(sel.kind === "station") showStation(sel.key);
+    else showRoute(sel.id);
+  }
+
+  function bind(){
+    svgEl.addEventListener("pointerdown", e => {
+      if(e.button !== undefined && e.button !== 0) return;
+      const p = svgPoint(svgEl, e);
+      drag = { startPx:e.clientX, startPy:e.clientY, p, tx, ty };
+      didDrag = false;
+      try{ svgEl.setPointerCapture(e.pointerId); }catch(err){}
+      svgEl.classList.add("dragging");
+    });
+    svgEl.addEventListener("pointermove", e => {
+      if(!drag) return;
+      if(Math.abs(e.clientX - drag.startPx) + Math.abs(e.clientY - drag.startPy) > 4) didDrag = true;
+      const p = svgPoint(svgEl, e);
+      tx = drag.tx + (p.x - drag.p.x);
+      ty = drag.ty + (p.y - drag.p.y);
+      apply();
+    });
+    const end = e => { if(!drag) return; drag = null; svgEl.classList.remove("dragging"); };
+    svgEl.addEventListener("pointerup", end);
+    svgEl.addEventListener("pointercancel", end);
+    svgEl.addEventListener("click", e => {
+      if(e.target.closest(".metro-station")) return;
+      if(didDrag) return;
+      select(null);
+    });
+    svgEl.addEventListener("wheel", e => {
+      e.preventDefault();
+      const p = svgPoint(svgEl, e);
+      const next = Math.min(2.8, Math.max(.55, scale * (e.deltaY < 0 ? 1.12 : 0.89)));
+      const wx = (p.x - tx) / scale, wy = (p.y - ty) / scale;
+      scale = next; tx = p.x - wx * scale; ty = p.y - wy * scale; apply();
+    }, { passive:false });
+    $("#metro-zin").addEventListener("click", () => zoomBy(1.2));
+    $("#metro-zout").addEventListener("click", () => zoomBy(1 / 1.2));
+    $("#metro-zreset").addEventListener("click", resetView);
+  }
+  function zoomBy(f){
+    const cx = 700, cy = 430;
+    const next = Math.min(2.8, Math.max(.55, scale * f));
+    const wx = (cx - tx) / scale, wy = (cy - ty) / scale;
+    scale = next; tx = cx - wx * scale; ty = cy - wy * scale; apply();
+  }
+
+  build(); bind(); showOverview();
+  $("#metro-sub").textContent = `${DATA.projects.length} lines · ${ALL_SLICES.length} stations · ${ALL_ROUTES.length} route stops · ${TYPE_COUNT} types. Drag to pan, scroll to zoom, press a station.`;
+  return { showOverview };
+})();
+
+/* ================= 02 HERBARIUM ================= */
+const HERB = (() => {
+  const svgEl = $("#herb-svg"), wheel = $("#herb-wheel"), tiesEl = $("#herb-ties"),
+        specEl = $("#herb-specimen"), tip = $("#herb-tip");
+  const CX = 600, CY = 455;
+  const leafMap = {}, chords = [];
+  let rotation = 0, drag = null, didDrag = false, currentType = null, currentRoute = null;
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  function arcPath(r1, r2, a0, a1){
+    const [x1,y1] = polar(CX,CY,r2,a0), [x2,y2] = polar(CX,CY,r2,a1);
+    const [x3,y3] = polar(CX,CY,r1,a1), [x4,y4] = polar(CX,CY,r1,a0);
+    const large = (a1 - a0) > Math.PI ? 1 : 0;
+    return `M ${x1} ${y1} A ${r2} ${r2} 0 ${large} 1 ${x2} ${y2} L ${x3} ${y3} A ${r1} ${r1} 0 ${large} 0 ${x4} ${y4} Z`;
+  }
+  function tangentText(g, angle, r, str, size, fill, weight, spacing){
+    const [x,y] = polar(CX,CY,r,angle);
+    const flip = angle > Math.PI / 2 && angle < Math.PI * 1.5;
+    const deg = angle * 180 / Math.PI + 90 + (flip ? 180 : 0);
+    const t = sv("text", {
+      x, y, transform:`rotate(${deg} ${x} ${y})`, "text-anchor":"middle",
+      fill, "font-family":"JetBrains Mono,monospace", "font-size":size, "font-weight":weight || 500,
+      "letter-spacing":spacing || "0", "dominant-baseline":"middle"
+    }, g);
+    t.textContent = str;
+    return t;
+  }
+
+  function build(){
+    const defs = sv("defs", {}, wheel);
+    const glow = sv("filter", { id:"herb-glow" }, defs);
+    sv("feGaussianBlur", { stdDeviation:3, result:"b" }, glow);
+    const merge = sv("feMerge", {}, glow);
+    sv("feMergeNode", { in:"b" }, merge); sv("feMergeNode", { in:"SourceGraphic" }, merge);
+
+    // faint compass rings
+    const rings = sv("g", { fill:"none", stroke:"#d9e8cf", "stroke-opacity":.08 }, wheel);
+    [80, 150, 232, 300, 410].forEach(r => sv("circle", { cx:CX, cy:CY, r }, rings));
+    for(let i = 0; i < 24; i++){
+      const a = i / 24 * Math.PI * 2;
+      const [x1,y1] = polar(CX,CY,58,a), [x2,y2] = polar(CX,CY,414,a);
+      sv("line", { x1, y1, x2, y2, stroke:"#d9e8cf", "stroke-opacity":.045 }, rings);
+    }
+
+    const chordG = sv("g", {}, wheel);
+    const arcG = sv("g", {}, wheel);
+    const stemG = sv("g", {}, wheel);
+    const leafG = sv("g", {}, wheel);
+    const labelG = sv("g", {}, wheel);
+    const centerG = sv("g", {}, wheel);
+
+    // center medallion
+    sv("circle", { cx:CX, cy:CY, r:46, fill:"#f3ecd6", stroke:"#cbbf9b", "stroke-width":1.5, opacity:.96 }, centerG);
+    sv("circle", { cx:CX, cy:CY, r:39, fill:"none", stroke:"#b8ac87", "stroke-width":1, "stroke-dasharray":"2 3" }, centerG);
+    const c1 = sv("text", { x:CX, y:CY - 3, "text-anchor":"middle", fill:"#1d2b21", "font-family":"Georgia,serif", "font-size":12, "font-style":"italic" }, centerG);
+    c1.textContent = DATA.repo.split("-")[0];
+    const c2 = sv("text", { x:CX, y:CY + 11, "text-anchor":"middle", fill:"#1d2b21", "font-family":"Georgia,serif", "font-size":12, "font-style":"italic" }, centerG);
+    c2.textContent = DATA.repo.split("-").slice(1).join("-");
+
+    const gap = 0.085, nP = DATA.projects.length;
+    const totalSpan = Math.PI * 2 - gap * nP;
+    let cursor = -Math.PI / 2 + gap / 2;
+    let leafIdx = 0;
+
+    DATA.projects.forEach(p => {
+      const pCount = p.slices.reduce((n,s) => n + s.types.length, 0);
+      const pSpan = totalSpan * (pCount / TYPE_COUNT);
+      const pa0 = cursor, pa1 = cursor + pSpan;
+      cursor = pa1 + gap;
+
+      sv("path", { d:arcPath(88, 118, pa0, pa1), fill:p.color, opacity:.9, stroke:"#0a1a13", "stroke-width":2 }, arcG);
+      tangentText(labelG, (pa0 + pa1) / 2, 136, p.short.toUpperCase(), 10, "#eae3c9", 700, ".16em");
+
+      const sliceGap = 0.022 * p.slices.length;
+      const innerSpan = (pa1 - pa0) - sliceGap;
+      let sc = pa0;
+      p.slices.forEach(s => {
+        const sSpan = innerSpan * (s.types.length / pCount);
+        const sa0 = sc, sa1 = sc + sSpan;
+        sc = sa1 + 0.022;
+
+        sv("path", { d:arcPath(174, 202, sa0 + .006, sa1 - .006), fill:p.color, opacity:.42, stroke:"#0a1a13", "stroke-width":1.5 }, arcG);
+        tangentText(labelG, (sa0 + sa1) / 2, 218, s.id, 8.5, p.color, 700, ".04em");
+
+        const inset = sSpan * 0.07;
+        const usable = sSpan - inset * 2;
+        s.types.forEach((t, i) => {
+          const a = sa0 + inset + (i + 0.5) / s.types.length * usable + (rnd() - .5) * 0.012;
+          const rr = 292 + ((i * 43 + leafIdx * 17) % 88) + rnd() * 12;
+          const [lx,ly] = polar(CX,CY,rr,a);
+          const [sx,sy] = polar(CX,CY,202,a);
+          const [cx,cy] = polar(CX,CY,(202 + rr) / 2, a + .02);
+          sv("path", { d:`M ${sx} ${sy} Q ${cx} ${cy} ${lx} ${ly}`, fill:"none", stroke:p.color, "stroke-opacity":.42, "stroke-width":1 }, stemG);
+
+          const g = sv("g", { class:"herb-leaf", transform:`rotate(${a * 180 / Math.PI} ${lx} ${ly})` }, leafG);
+          const k = t.kind;
+          if(k === "interface") sv("circle", { cx:lx, cy:ly, r:4.6, fill:"#0d2118", stroke:p.color, "stroke-width":1.8 }, g);
+          else if(k === "record") sv("rect", { x:lx - 3.6, y:ly - 3.6, width:7.2, height:7.2, fill:p.color, stroke:"#0a1a13", "stroke-width":1 }, g);
+          else if(k === "enum") sv("polygon", { points:`${lx},${ly - 5.2} ${lx + 5},${ly + 3.8} ${lx - 5},${ly + 3.8}`, fill:p.color, stroke:"#0a1a13", "stroke-width":1 }, g);
+          else if(k === "static class"){
+            sv("circle", { cx:lx, cy:ly, r:4.8, fill:p.color }, g);
+            sv("circle", { cx:lx, cy:ly, r:2.1, fill:"#0d2118" }, g);
+          } else sv("circle", { cx:lx, cy:ly, r:4.4, fill:p.color, stroke:"#0a1a13", "stroke-width":1 }, g);
+          sv("title", {}, g).textContent = `${t.name} · ${t.kind}`;
+          leafMap[t.name] = { x:lx, y:ly, el:g, type:t };
+          leafIdx++;
+
+          g.addEventListener("mouseenter", () => {
+            tip.innerHTML = `${esc(t.name)} <i>· ${esc(t.kind)}</i>`;
+            tip.style.display = "block";
+            highlightForType(t);
+          });
+          g.addEventListener("mousemove", e => {
+            tip.style.left = Math.min(window.innerWidth - 220, e.clientX + 14) + "px";
+            tip.style.top = (e.clientY + 16) + "px";
+          });
+          g.addEventListener("mouseleave", () => {
+            tip.style.display = "none";
+            restoreHighlight();
+          });
+          g.addEventListener("click", e => {
+            e.stopPropagation();
+            if(didDrag) return;
+            selectType(t);
+          });
+        });
+      });
+    });
+
+    // chords for routes (drawn above stems, below leaves? currently chordG under arcs, good)
+    ALL_ROUTES.forEach(r => {
+      const a = leafMap[r.request], b = leafMap[r.handler];
+      if(!a || !b) return;
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const qx = CX + (mx - CX) * .22, qy = CY + (my - CY) * .22;
+      const path = sv("path", {
+        d:`M ${a.x} ${a.y} Q ${qx} ${qy} ${b.x} ${b.y}`,
+        fill:"none", stroke:"#f1dc86", "stroke-width":1.1, opacity:.11, class:"herb-chord",
+        title:`${r.verb} ${r.template}`
+      }, chordG);
+      chords.push({ r, el:path });
+    });
+
+    // ties list
+    tiesEl.innerHTML = `<h2>Ties · ${ALL_ROUTES.length} routes</h2>` + ALL_ROUTES.map(r =>
+      `<div class="herb-tie" data-route="${r.id}"><b>${r.verb}</b><span>${esc(r.template)}<small>${esc(r.request)} → ${esc(r.handler)}</small></span></div>`).join("");
+
+    tiesEl.addEventListener("click", e => {
+      const row = e.target.closest(".herb-tie"); if(!row) return;
+      selectRoute(ALL_ROUTES.find(r => r.id === Number(row.dataset.route)));
+    });
+    tiesEl.addEventListener("mouseover", e => {
+      const row = e.target.closest(".herb-tie"); if(!row) return;
+      highlightRoute(Number(row.dataset.route));
+    });
+    tiesEl.addEventListener("mouseout", e => {
+      if(e.target.closest(".herb-tie")) restoreHighlight();
+    });
+
+    specEl.addEventListener("click", e => {
+      const rc = e.target.closest("[data-route-chip]");
+      if(rc){ selectRoute(ALL_ROUTES.find(r => r.id === Number(rc.dataset.routeChip))); return; }
+      const tl = e.target.closest("[data-type-link]");
+      if(tl){ const t = TYPE_INDEX[tl.dataset.typeLink]; if(t) selectType(t); }
+    });
+  }
+
+  function restoreHighlight(){
+    if(currentRoute) highlightRoute(currentRoute.id);
+    else if(currentType) highlightForType(currentType);
+    else highlightRoute(null);
+  }
+  function highlightRoute(id){
+    chords.forEach(c => {
+      const on = id === null || c.r.id === id;
+      c.el.setAttribute("opacity", id === null ? .11 : (on ? .9 : .04));
+      c.el.setAttribute("stroke-width", id !== null && on ? 2.2 : 1.1);
+    });
+  }
+  function highlightForType(t){
+    const ids = new Set(ALL_ROUTES.filter(r => r.request === t.name || r.handler === t.name).map(r => r.id));
+    chords.forEach(c => {
+      const on = ids.has(c.r.id);
+      c.el.setAttribute("opacity", on ? .9 : .045);
+      c.el.setAttribute("stroke-width", on ? 2.2 : 1.1);
+    });
+  }
+  function selectType(t){
+    currentType = t; currentRoute = null;
+    tiesEl.querySelectorAll(".herb-tie.sel").forEach(x => x.classList.remove("sel"));
+    highlightForType(t);
+    const rs = ALL_ROUTES.filter(r => r.request === t.name || r.handler === t.name);
+    specEl.innerHTML = `
+      <div class="sp-kicker">Specimen · ${esc(t.kind)}</div>
+      <h3>${esc(t.name)}</h3>
+      <div class="sp-sub">${esc(t.project.name)}</div>
+      <div class="sp-grid">
+        <span>kind</span><span>${esc(t.kind)}</span>
+        <span>family</span><span>${esc(t.project.short)}</span>
+        <span>slice</span><span>${esc(t.slice.id)} (${esc(t.slice.tier)})</span>
+        <span>file</span><span>${esc(t.project.path + "/" + t.file)}</span>
+      </div>
+      <div class="sp-routes">${rs.length
+        ? "ties → " + rs.map(r => `<span data-route-chip="${r.id}" style="cursor:pointer;border-bottom:1px dotted #8d3d20">${r.verb} ${esc(r.template)}</span>`).join(" · ")
+        : "no route touches this specimen"}</div>`;
+  }
+  function selectRoute(r){
+    if(!r) return;
+    currentRoute = r; currentType = null;
+    highlightRoute(r.id);
+    tiesEl.querySelectorAll(".herb-tie").forEach(x => x.classList.toggle("sel", Number(x.dataset.route) === r.id));
+    specEl.innerHTML = `
+      <div class="sp-kicker">Tie · ${esc(r.verb)}</div>
+      <h3 style="font-family:'JetBrains Mono',monospace;font-size:14px;word-break:break-all">${esc(r.template)}</h3>
+      <div class="sp-sub">${esc(r.project.name)}</div>
+      <div class="sp-grid">
+        <span>request</span><span data-type-link="${esc(r.request)}" style="cursor:pointer;text-decoration:underline dotted">${esc(r.request)}</span>
+        <span>handler</span><span data-type-link="${esc(r.handler)}" style="cursor:pointer;text-decoration:underline dotted">${esc(r.handler)}</span>
+        <span>slice</span><span>${esc(r.slice ? r.slice.id : "—")}</span>
+        <span>file</span><span data-type-link="${esc(r.handler)}" style="cursor:pointer;text-decoration:underline dotted">${esc(r.handlerType ? r.handlerType.file : "")}</span>
+      </div>
+      <div class="sp-routes">gold thread = this call. Click either name to mount that specimen.</div>`;
+  }
+
+  function applyRotation(){ wheel.setAttribute("transform", `rotate(${rotation} ${CX} ${CY})`); }
+  function bind(){
+    svgEl.addEventListener("pointerdown", e => {
+      if(e.button !== undefined && e.button !== 0) return;
+      const p = svgPoint(svgEl, e);
+      drag = { start:p, startRotation:rotation };
+      didDrag = false;
+      try{ svgEl.setPointerCapture(e.pointerId); }catch(err){}
+      svgEl.classList.add("dragging");
+    });
+    svgEl.addEventListener("pointermove", e => {
+      if(!drag) return;
+      const p = svgPoint(svgEl, e);
+      if(Math.hypot(p.x - drag.start.x, p.y - drag.start.y) > 4) didDrag = true;
+      const a0 = Math.atan2(drag.start.y - CY, drag.start.x - CX);
+      const a1 = Math.atan2(p.y - CY, p.x - CX);
+      rotation = drag.startRotation + (a1 - a0) * 180 / Math.PI;
+      applyRotation();
+    });
+    const end = () => { if(!drag) return; drag = null; svgEl.classList.remove("dragging"); };
+    svgEl.addEventListener("pointerup", end);
+    svgEl.addEventListener("pointercancel", end);
+    $("#herb-reset").addEventListener("click", () => { rotation = 0; applyRotation(); selectRoute(null); currentType = null; currentRoute = null; highlightRoute(null); tiesEl.querySelectorAll(".herb-tie.sel").forEach(x=>x.classList.remove("sel")); specEl.innerHTML = `<div class="sp-kicker">Select a specimen</div><h3>Press a leaf</h3><div class="sp-sub">Every type is mounted here. Its ties show which routes enter or leave it.</div>`; });
+    $("#herb-spin").addEventListener("click", () => { rotation -= 90; applyRotation(); });
+  }
+
+  build(); bind(); applyRotation();
+  return {};
+})();
+
+/* ================= 03 CALL RIVER ================= */
+const FLOW = (() => {
+  const svgEl = $("#flow-svg"), detail = $("#flow-detail"), filtersEl = $("#flow-filters");
+  const W = 1400;
+  const COLS = [
+    { key:"route", x:140, label:"ROUTE" }, { key:"request", x:470, label:"REQUEST" },
+    { key:"handler", x:790, label:"HANDLER" }, { key:"slice", x:1070, label:"SLICE" },
+    { key:"project", x:1290, label:"PROJECT" }
+  ];
+  let verb = "ALL", locked = null, nodes = {};
+
+  function render(){
+    svgEl.innerHTML = "";
+    nodes = {};
+    const visible = ALL_ROUTES.filter(r => verb === "ALL" || r.verb === verb);
+    const minY = 150, maxY = 150 + Math.max(0, visible.length - 1) * 74;
+    const H = Math.max(600, maxY + 150);
+    svgEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+    // column headers
+    COLS.forEach(c => {
+      const t = sv("text", { x:c.x, y:36, "text-anchor":"middle", fill:"#8aa2b1", "font-family":"JetBrains Mono,monospace", "font-size":9, "font-weight":700, "letter-spacing":".18em" }, svgEl);
+      t.textContent = c.label;
+      sv("line", { x1:c.x, y1:52, x2:c.x, y2:H - 30, stroke:"#d5e0e7", "stroke-width":1, "stroke-dasharray":"2 6" }, svgEl);
+    });
+
+    if(!visible.length){
+      const t = sv("text", { x:W/2, y:H/2, "text-anchor":"middle", fill:"#7d95a4", "font-family":"JetBrains Mono,monospace", "font-size":12 }, svgEl);
+      t.textContent = "this river is dry — no routes with that verb";
+      return;
+    }
+
+    function spread(names, y0, y1){
+      const n = names.length;
+      const map = {};
+      names.forEach((nm, i) => { map[nm] = n === 1 ? (y0 + y1) / 2 : y0 + i * (y1 - y0) / (n - 1); });
+      return map;
+    }
+    const reqNames = [...new Set(visible.map(r => r.request))].sort();
+    const hdlNames = [...new Set(visible.map(r => r.handler))].sort();
+    const sliceObjs = [];
+    DATA.projects.forEach(p => p.slices.forEach(s => { if(visible.some(r => r.slice && r.slice.key === s.key)) sliceObjs.push(s); }));
+    const projects = DATA.projects.filter(p => visible.some(r => r.project === p));
+    const reqY = spread(reqNames, minY, maxY);
+    const hdlY = spread(hdlNames, minY, maxY);
+    const slcY = spread(sliceObjs.map(s => s.key), minY, maxY);
+    const prjY = spread(projects.map(p => p.id), minY, maxY);
+
+    function reg(node){ nodes[node.id] = node; return node; }
+    const routeNodes = visible.map((r, i) => {
+      const n = reg({ id:`route:${r.id}`, kind:"route", x:COLS[0].x, y:150 + i * 74, routeIds:new Set([r.id]), route:r, label:`${r.verb} ${r.template}` });
+      return n;
+    });
+    const reqNodes = {}; reqNames.forEach(nm => { reqNodes[nm] = reg({ id:`request:${nm}`, kind:"request", x:COLS[1].x, y:reqY[nm], routeIds:new Set(), label:nm }); });
+    const hdlNodes = {}; hdlNames.forEach(nm => { hdlNodes[nm] = reg({ id:`handler:${nm}`, kind:"handler", x:COLS[2].x, y:hdlY[nm], routeIds:new Set(), label:nm }); });
+    const slcNodes = {}; sliceObjs.forEach(s => { slcNodes[s.key] = reg({ id:`slice:${s.key}`, kind:"slice", x:COLS[3].x, y:slcY[s.key], routeIds:new Set(), label:`${s.project.short}/${s.id}`, slice:s }); });
+    const prjNodes = {}; projects.forEach(p => { prjNodes[p.id] = reg({ id:`project:${p.id}`, kind:"project", x:COLS[4].x, y:prjY[p.id], routeIds:new Set(), label:p.short, project:p }); });
+
+    visible.forEach(r => {
+      const rn = routeNodes.find(n => n.route === r);
+      const chain = [rn, reqNodes[r.request], hdlNodes[r.handler], r.slice ? slcNodes[r.slice.key] : null, prjNodes[r.project.id]].filter(Boolean);
+      chain.forEach(n => n.routeIds.add(r.id));
+    });
+
+    const linkG = sv("g", {}, svgEl);
+    const nodeG = sv("g", {}, svgEl);
+
+    function linkPath(x1,y1,x2,y2,gap1,gap2){
+      const sx = x1 + gap1, ex = x2 - gap2, mx = (sx + ex) / 2;
+      return `M ${sx} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${ex} ${y2}`;
+    }
+    visible.forEach(r => {
+      const rn = routeNodes.find(n => n.route === r);
+      const steps = [
+        { a:rn, b:reqNodes[r.request], g1:95, g2:8, color:VERB_COLOR[r.verb], w:7, o:.5 },
+        { a:reqNodes[r.request], b:hdlNodes[r.handler], g1:8, g2:10, color:VERB_COLOR[r.verb], w:5, o:.3 },
+        { a:hdlNodes[r.handler], b:slcNodes[r.slice.key], g1:10, g2:70, color:r.project.color, w:3.5, o:.34 },
+        { a:slcNodes[r.slice.key], b:prjNodes[r.project.id], g1:70, g2:75, color:r.project.color, w:5, o:.15 }
+      ];
+      steps.forEach(st => {
+        if(!st.a || !st.b) return;
+        const p = sv("path", {
+          d:linkPath(st.a.x, st.a.y, st.b.x, st.b.y, st.g1, st.g2),
+          class:"flow-link", stroke:st.color, "stroke-width":st.w, opacity:st.o, "stroke-linecap":"round", "data-route":r.id
+        }, linkG);
+        sv("title", {}, p).textContent = `${r.verb} ${r.template} · ${r.request} → ${r.handler}`;
+        p.addEventListener("mouseenter", () => { if(!locked) applyHighlight(new Set([r.id])); });
+        p.addEventListener("mouseleave", () => { if(!locked) applyHighlight(null); });
+        p.addEventListener("click", e => { e.stopPropagation(); selectNode(nodes[`route:${r.id}`]); });
+      });
+    });
+
+    function drawNode(n){
+      const g = sv("g", { class:"flow-node", "data-id":n.id, "data-routes":[...n.routeIds].join(",") }, nodeG);
+      n.el = g;
+      if(n.kind === "route"){
+        const r = n.route;
+        sv("rect", { x:n.x - 95, y:n.y - 19, width:190, height:38, rx:19, fill:VERB_COLOR[r.verb], stroke:"#fff", "stroke-width":2 }, g);
+        const t = sv("text", { x:n.x, y:n.y + 3.6, "text-anchor":"middle", fill:"#fff", "font-family":"JetBrains Mono,monospace", "font-size":9.8, "font-weight":700 }, g);
+        t.textContent = `${r.verb} ${r.template}`;
+      } else if(n.kind === "request"){
+        sv("circle", { cx:n.x, cy:n.y, r:9, fill:"#f5f7f8" }, g);
+        sv("circle", { cx:n.x, cy:n.y, r:7, fill:"#fff", stroke:"#173343", "stroke-width":2.2 }, g);
+        const t = sv("text", { x:n.x, y:n.y - 15, "text-anchor":"middle", fill:"#173343", "font-family":"JetBrains Mono,monospace", "font-size":10.2, "font-weight":700, "paint-order":"stroke", stroke:"#f5f7f8", "stroke-width":4 }, g);
+        t.textContent = n.label;
+      } else if(n.kind === "handler"){
+        const col = TYPE_INDEX[n.label] ? TYPE_INDEX[n.label].project.color : "#173343";
+        sv("rect", { x:n.x - 8, y:n.y - 8, width:16, height:16, fill:col, stroke:"#fff", "stroke-width":2, transform:`rotate(45 ${n.x} ${n.y})` }, g);
+        const t = sv("text", { x:n.x, y:n.y - 17, "text-anchor":"middle", fill:"#173343", "font-family":"JetBrains Mono,monospace", "font-size":10.2, "font-weight":700, "paint-order":"stroke", stroke:"#f5f7f8", "stroke-width":4 }, g);
+        t.textContent = n.label;
+      } else if(n.kind === "slice"){
+        const col = n.slice.project.color;
+        sv("rect", { x:n.x - 70, y:n.y - 14, width:140, height:28, rx:14, fill:"#fff", stroke:col, "stroke-width":1.8 }, g);
+        const t = sv("text", { x:n.x, y:n.y + 3.6, "text-anchor":"middle", fill:"#173343", "font-family":"JetBrains Mono,monospace", "font-size":9.6, "font-weight":700 }, g);
+        t.textContent = n.label;
+      } else if(n.kind === "project"){
+        const col = n.project.color;
+        sv("rect", { x:n.x - 75, y:n.y - 19, width:150, height:38, rx:8, fill:col }, g);
+        const t = sv("text", { x:n.x, y:n.y + 4, "text-anchor":"middle", fill:"#fff", "font-family":"JetBrains Mono,monospace", "font-size":10.5, "font-weight":700 }, g);
+        t.textContent = n.label;
+      }
+      sv("title", {}, g).textContent = `${n.kind}: ${n.label}`;
+      g.addEventListener("mouseenter", () => { if(!locked) applyHighlight(n.routeIds); });
+      g.addEventListener("mouseleave", () => { if(!locked) applyHighlight(null); });
+      g.addEventListener("click", e => { e.stopPropagation(); selectNode(n); });
+    }
+    Object.values(nodes).forEach(drawNode);
+
+    svgEl.onclick = e => {
+      if(e.target.closest(".flow-node") || e.target.closest(".flow-link")) return;
+      clearSelection();
+    };
+  }
+
+  function applyHighlight(ids){
+    svgEl.querySelectorAll(".flow-link").forEach(p => {
+      const on = !ids || ids.has(Number(p.dataset.route));
+      p.classList.toggle("flow-fade", !!ids && !on);
+    });
+    svgEl.querySelectorAll(".flow-node").forEach(g => {
+      const rs = (g.dataset.routes || "").split(",").filter(Boolean).map(Number);
+      const on = !ids || rs.some(id => ids.has(id));
+      g.classList.toggle("flow-fade", !!ids && !on);
+    });
+  }
+
+  function showRouteDetail(r){
+    detail.style.display = "block";
+    detail.innerHTML = `<b>${esc(r.verb)} ${esc(r.template)}</b>
+      <div class="fd-chain">
+        <span class="fd-pill" style="background:${VERB_COLOR[r.verb]};color:#fff;border-color:transparent">${r.verb} ${esc(r.template)}</span>
+        <span class="fd-arrow">→</span><span class="fd-pill">${esc(r.request)}</span>
+        <span class="fd-arrow">→</span><span class="fd-pill">${esc(r.handler)}</span>
+        <span class="fd-arrow">→</span><span class="fd-pill">${r.slice ? esc(r.slice.project.short + "/" + r.slice.id) : "—"}</span>
+        <span class="fd-arrow">→</span><span class="fd-pill">${esc(r.project.short)}</span>
+      </div>
+      <div style="margin-top:7px;color:#688392">${esc(r.handlerType ? r.handlerType.project.path + "/" + r.handlerType.file : "")}</div>`;
+  }
+  function showNodeDetail(n){
+    detail.style.display = "block";
+    const rs = [...n.routeIds].map(id => ALL_ROUTES.find(r => r.id === id)).filter(Boolean);
+    if(n.kind === "route") return showRouteDetail(n.route);
+    detail.innerHTML = `<b>${esc(n.kind)} · ${esc(n.label)}</b> <span style="color:#7d95a4">(${rs.length} route${rs.length === 1 ? "" : "s"})</span>
+      <div class="fd-chain">${rs.map(r => `<span class="fd-pill" style="cursor:pointer" data-pick-route="${r.id}"><span style="color:${VERB_COLOR[r.verb]};font-weight:700">${r.verb}</span> ${esc(r.template)} → ${esc(r.handler)}</span>`).join("")}</div>`;
+    detail.querySelectorAll("[data-pick-route]").forEach(el => el.addEventListener("click", () => {
+      selectNode(nodes[`route:${el.dataset.pickRoute}`]);
+    }));
+  }
+  function selectNode(n){
+    if(!n) return;
+    if(locked === n.id){ clearSelection(); return; }
+    locked = n.id;
+    applyHighlight(n.routeIds);
+    showNodeDetail(n);
+  }
+  function clearSelection(){
+    locked = null;
+    detail.style.display = "none";
+    applyHighlight(null);
+  }
+
+  // filters
+  ["ALL", ...Object.keys(VERB_COLOR)].forEach(v => {
+    const b = document.createElement("button");
+    b.textContent = v; b.dataset.verb = v;
+    if(v === verb) b.classList.add("active");
+    b.addEventListener("click", () => {
+      verb = v; locked = null; detail.style.display = "none";
+      filtersEl.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+      render();
+    });
+    filtersEl.appendChild(b);
+  });
+
+  render();
+  return {};
+})();
+
+/* ================= 04 PINBOARD ================= */
+const PIN = (() => {
+  const cardsEl = $("#pin-cards"), stringsSvg = $("#pin-strings"), legend = $("#pin-legend"),
+        detail = $("#pin-detail"), section = $("#p-pin");
+  const cards = [], links = [];
+  let salt = 1, dragging = null, selected = null, built = false, laidOut = false;
+
+  function hash(str){
+    let h = 2166136261;
+    for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0) / 4294967296;
+  }
+
+  function build(){
+    if(built) return;
+    built = true;
+    legend.innerHTML = DATA.projects.map(p => `<span style="background:${p.color}">${esc(p.short)}</span>`).join("");
+
+    ALL_ROUTES.forEach(r => {
+      const el = document.createElement("div");
+      el.className = "pin-card route";
+      el.dataset.id = `r${r.id}`;
+      el.innerHTML = `<div class="pc-pin"></div>
+        <div class="pc-verb" style="background:${VERB_COLOR[r.verb]}">${r.verb}</div>
+        <div class="pc-route">${esc(r.template)}</div>
+        <div class="pc-req">→ ${esc(r.request)}</div>
+        <div class="pc-proj">${esc(r.project.short)} · route</div>`;
+      cardsEl.appendChild(el);
+      cards.push({ id:`r${r.id}`, kind:"route", route:r, el, w:168, h:0, x:0, y:0, rot:0, jx:0, jy:0 });
+    });
+    const handlerNames = [...new Set(ALL_ROUTES.map(r => r.handler))];
+    handlerNames.forEach(hname => {
+      const t = TYPE_INDEX[hname];
+      const rs = ALL_ROUTES.filter(r => r.handler === hname);
+      const el = document.createElement("div");
+      el.className = "pin-card handler";
+      el.dataset.id = `h${hname}`;
+      el.innerHTML = `<div class="pc-pin"></div>
+        <div class="pc-kind">handler</div>
+        <div class="pc-name">${esc(hname)}</div>
+        <div class="pc-file">${esc(t ? t.file : "")}</div>
+        <div class="pc-proj">${esc(t ? t.project.short + " / " + t.slice.id : "")}</div>`;
+      cardsEl.appendChild(el);
+      cards.push({ id:`h${hname}`, kind:"handler", handler:hname, t, routes:rs, el, w:164, h:0, x:0, y:0, rot:0, jx:0, jy:0 });
+    });
+    ALL_ROUTES.forEach(r => {
+      const from = cards.find(c => c.id === `r${r.id}`);
+      const to = cards.find(c => c.id === `h${r.handler}`);
+      const path = sv("path", { fill:"none", stroke:"#c0392b", "stroke-width":1.9, "stroke-linecap":"round", opacity:.9 }, stringsSvg);
+      if(!to) return;
+      links.push({ routeId:r.id, handler:r.handler, from, to, el:path });
+    });
+
+    // pointer handling on cards
+    cards.forEach(c => {
+      c.el.addEventListener("pointerdown", e => {
+        if(e.pointerType === "mouse" && e.button !== 0) return;
+        if(e.target.closest(".pd-close")) return;
+        e.preventDefault();
+        try{ c.el.setPointerCapture(e.pointerId); }catch(err){}
+        dragging = { card:c, sx:e.clientX, sy:e.clientY, cx:c.x, cy:c.y, moved:false };
+        c.el.classList.add("dragging");
+      });
+    });
+    window.addEventListener("pointermove", e => {
+      if(!dragging) return;
+      const dx = e.clientX - dragging.sx, dy = e.clientY - dragging.sy;
+      if(Math.abs(dx) + Math.abs(dy) > 4) dragging.moved = true;
+      const c = dragging.card;
+      c.x = dragging.cx + dx; c.y = dragging.cy + dy;
+      place(c); drawStrings();
+    });
+    window.addEventListener("pointerup", () => {
+      if(!dragging) return;
+      const c = dragging.card, moved = dragging.moved;
+      dragging = null;
+      c.el.classList.remove("dragging");
+      if(!moved) toggleSelect(c);
+    });
+    window.addEventListener("pointercancel", () => {
+      if(!dragging) return;
+      if(dragging.card) dragging.card.el.classList.remove("dragging");
+      dragging = null;
+    });
+
+    detail.addEventListener("click", e => {
+      if(e.target.closest(".pd-close")) clearSelection();
+    });
+    section.addEventListener("click", e => {
+      if(e.target.closest(".pin-card") || e.target.closest(".pin-detail") || e.target.closest(".pin-tools")) return;
+      clearSelection();
+    });
+    $("#pin-shuffle").addEventListener("click", () => { salt = Math.floor(Math.random() * 99999) + 2; applyJitter(); drawStrings(); });
+    $("#pin-reset").addEventListener("click", () => { salt = 1; clearSelection(); layoutCards(); });
+  }
+
+  function layoutCards(){
+    const vw = window.innerWidth, vh = window.innerHeight;
+    cards.forEach(c => { c.h = c.el.offsetHeight || (c.kind === "route" ? 104 : 112); });
+    const top = 122, bottom = 74;
+    const routeCards = cards.filter(c => c.kind === "route");
+    const handlerCards = cards.filter(c => c.kind === "handler");
+    const leftX0 = 24, leftW = Math.max(220, vw * 0.425);
+    const rightX0 = Math.max(leftX0 + leftW + 20, vw * 0.535);
+    const rightW = Math.max(220, vw - rightX0 - 24);
+
+    function layoutGrid(list, x0, regionW, cw){
+      const cols = regionW >= cw * 2.7 ? 3 : 2;
+      const rows = Math.ceil(list.length / cols);
+      const colGap = cols > 1 ? Math.max(4, (regionW - cols * cw) / (cols - 1)) : 0;
+      const avail = vh - top - bottom - (list[0] ? list[0].h : 100);
+      const yStep = rows > 1 ? avail / (rows - 1) : 0;
+      list.forEach((c, i) => {
+        const row = Math.floor(i / cols), col = i % cols;
+        c.baseX = x0 + col * (cw + colGap);
+        c.baseY = top + row * yStep;
+      });
+    }
+    layoutGrid(routeCards, leftX0, leftW, 168);
+    layoutGrid(handlerCards, rightX0, rightW, 164);
+    // deterministic ordering: spread cards across projects a bit? keep route order
+    applyJitter();
+    cards.forEach(place);
+    drawStrings();
+  }
+
+  function applyJitter(){
+    cards.forEach(c => {
+      c.jx = (hash(c.id + salt + "x") - .5) * 26;
+      c.jy = (hash(c.id + salt + "y") - .5) * 18;
+      c.rot = (hash(c.id + salt + "r") - .5) * 6.5;
+      c.x = c.baseX + c.jx;
+      c.y = c.baseY + c.jy;
+      place(c);
+    });
+  }
+  function place(c){
+    c.el.style.left = c.x + "px";
+    c.el.style.top = c.y + "px";
+    c.el.style.transform = `rotate(${c.rot}deg)`;
+  }
+  function drawStrings(){
+    const vw = window.innerWidth, vh = window.innerHeight;
+    stringsSvg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
+    links.forEach(l => {
+      const a = l.from, b = l.to; if(!a || !b) return;
+      const x1 = a.x + a.w - 21, y1 = a.y + a.h - 16;
+      const x2 = b.x + b.w / 2, y2 = b.y + 12;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + Math.min(70, Math.abs(x2 - x1) * .12 + 26);
+      l.el.setAttribute("d", `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`);
+    });
+  }
+
+  function connectedIds(c){
+    if(!c) return null;
+    const ids = new Set([c.id]);
+    if(c.kind === "route"){
+      ids.add(`h${c.route.handler}`);
+    } else {
+      c.routes.forEach(r => ids.add(`r${r.id}`));
+    }
+    return ids;
+  }
+  function toggleSelect(c){
+    if(selected === c) return clearSelection();
+    selected = c;
+    const ids = connectedIds(c);
+    cards.forEach(k => {
+      k.el.classList.toggle("sel", k === c);
+      k.el.classList.toggle("dim", !ids.has(k.id));
+    });
+    links.forEach(l => {
+      const on = c.kind === "route" ? l.routeId === c.route.id : l.handler === c.handler;
+      l.el.setAttribute("opacity", on ? 1 : .12);
+      l.el.setAttribute("stroke-width", on ? 2.6 : 1.4);
+    });
+    showDetail(c);
+  }
+  function clearSelection(){
+    selected = null;
+    cards.forEach(k => k.el.classList.remove("sel", "dim"));
+    links.forEach(l => { l.el.setAttribute("opacity", .9); l.el.setAttribute("stroke-width", 1.9); });
+    detail.style.display = "none";
+  }
+  function showDetail(c){
+    detail.style.display = "block";
+    if(c.kind === "route"){
+      const r = c.route, h = r.handlerType;
+      detail.innerHTML = `<button class="pd-close">✕</button>
+        <h3 style="font-family:'JetBrains Mono',monospace;font-size:14px;word-break:break-all">${esc(r.verb)} ${esc(r.template)}</h3>
+        <div class="pd-meta">${esc(r.project.name)} · ${esc(r.project.path)}</div>
+        <div>request → <b>${esc(r.request)}</b>${r.requestType ? ` <span style="color:#8a7a62">(${esc(r.requestType.project.short)}/${esc(r.requestType.slice.id)})</span>` : ""}</div>
+        <div>handler → <b>${esc(r.handler)}</b>${h ? ` <span style="color:#8a7a62">(${esc(h.project.short)}/${esc(h.slice.id)})</span>` : ""}</div>
+        ${h ? `<div style="color:#8a7a62;margin-top:5px">${esc(h.project.path + "/" + h.file)}</div>` : ""}`;
+    } else {
+      detail.innerHTML = `<button class="pd-close">✕</button>
+        <h3 style="font-family:'JetBrains Mono',monospace;font-size:14px">${esc(c.handler)}</h3>
+        <div class="pd-meta">${c.t ? esc(c.t.kind + " · " + c.t.project.short + " / " + c.t.slice.id) : "handler"}</div>
+        ${c.t ? `<div style="color:#8a7a62">${esc(c.t.project.path + "/" + c.t.file)}</div>` : ""}
+        <div style="margin-top:7px">accused by → ${c.routes.map(r => `<b>${r.verb} ${esc(r.template)}</b>`).join(", ")}</div>`;
+    }
+  }
+
+  return {
+    activate(){ build(); if(!laidOut){ layoutCards(); laidOut = true; } else drawStrings(); },
+    onResize(){ if(built && $("#p-pin").classList.contains("active")) layoutCards(); }
+  };
+})();
+
+/* ================= 05 REPO SHELL (TERMINAL) ================= */
+const TERM = (() => {
+  const out = $("#term-out"), input = $("#term-in"), inputline = $("#term-inputline");
+  const history = [];
+  let hi = -1, booted = false;
+  const COMMANDS = ["help", "routes", "projects", "slices", "types", "show", "find", "clear", "ls", "tree"];
+
+  function print(html){
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    out.appendChild(div);
+    out.scrollTop = out.scrollHeight;
+  }
+  function link(cmd, text, cls){
+    return `<span class="t-link ${cls || ""}" data-cmd="${esc(cmd)}">${esc(text)}</span>`;
+  }
+  function findProject(arg){
+    if(!arg) return null;
+    const a = arg.toLowerCase();
+    return DATA.projects.find(p => p.id === a || p.short.toLowerCase() === a || p.name.toLowerCase() === a || p.short.toLowerCase().startsWith(a));
+  }
+  function renderRouteTable(rs){
+    const head = `<span class="t-table"><span class="t-row head"><span>VERB</span><span>ROUTE</span><span>REQUEST</span><span>HANDLER</span></span>`;
+    const rows = rs.map(r => `<span class="t-row"><span class="t-verb v-${r.verb}">${r.verb}</span><span>${link(`show ${r.verb} ${r.template}`, r.template)}</span><span>${esc(r.request)}</span><span>${link(`show ${r.handler}`, r.handler)}</span></span>`).join("");
+    return head + rows + `</span>`;
+  }
+  function showType(t){
+    const rs = ALL_ROUTES.filter(r => r.request === t.name || r.handler === t.name);
+    const lines = [
+      `<span class="t-accent">${esc(t.kind.toUpperCase())}  ${esc(t.name)}</span>`,
+      `project : ${esc(t.project.name)}`,
+      `slice   : ${esc(t.slice.id)} (${esc(t.slice.tier)})`,
+      `file    : ${esc(t.project.path + "/" + t.file)}`,
+      `routes  : ${rs.length ? rs.map(r => link(`show ${r.verb} ${r.template}`, `${r.verb} ${r.template}`)).join(" · ") : "—"}`
+    ];
+    print(`<span class="t-box">${lines.join("\n")}</span>`);
+  }
+  function showRoute(r){
+    const h = r.handlerType, q = r.requestType;
+    const lines = [
+      `<span class="t-accent">ROUTE  ${r.verb} ${esc(r.template)}</span>`,
+      `request : ${link(`show ${r.request}`, r.request)}  ${q ? `<span class="t-muted">(${esc(q.project.short)}/${esc(q.slice.id)})</span>` : ""}`,
+      `handler : ${link(`show ${r.handler}`, r.handler)}  ${h ? `<span class="t-muted">(${esc(h.project.short)}/${esc(h.slice.id)})</span>` : ""}`,
+      `project : ${esc(r.project.name)}`,
+      `file    : ${esc(h ? h.project.path + "/" + h.file : "—")}`
+    ];
+    print(`<span class="t-box">${lines.join("\n")}</span>`);
+  }
+  function showProject(p){
+    const count = p.slices.reduce((n,s) => n + s.types.length, 0);
+    const lines = [
+      `<span class="t-accent">PROJECT  ${esc(p.name)}</span>`,
+      `path  : ${esc(p.path)}`,
+      `stats : ${p.slices.length} slices · ${count} types · ${p.routes.length} routes`,
+      p.routes.length ? `routes:\n` + p.routes.map(r => `  ${link(`show ${r.verb} ${r.template}`, `${r.verb} ${r.template}`)}  → ${esc(r.handler)}`).join("\n") : `routes: —`,
+      `slices:\n` + p.slices.map(s => `  ${link(`types ${p.short} ${s.id}`, s.id)}  ${esc(s.tier)} · ${s.types.length} types`).join("\n")
+    ];
+    print(`<span class="t-box">${lines.join("\n")}</span>`);
+  }
+  function showSlice(p, s){
+    const lines = [
+      `<span class="t-accent">SLICE  ${esc(p.short)}/${esc(s.id)}</span>`,
+      `tier  : ${esc(s.tier)}`,
+      `path  : ${esc(p.path)}`,
+      `types :\n` + s.types.map(t => `  ${link(`show ${t.name}`, t.name)}  <span class="t-muted">${esc(t.kind)}</span>`).join("\n")
+    ];
+    print(`<span class="t-box">${lines.join("\n")}</span>`);
+  }
+  function cmdShow(arg){
+    if(!arg){ print(`<span class="t-hot">usage:</span> show &lt;type | route template | VERB template | project | project/slice&gt;`); return; }
+    const low = arg.toLowerCase();
+    // route: "GET api/x" or "api/x"
+    let r = ALL_ROUTES.find(x => `${x.verb.toLowerCase()} ${x.template.toLowerCase()}` === low || x.template.toLowerCase() === low);
+    if(r){ showRoute(r); return; }
+    const t = Object.values(TYPE_INDEX).find(x => x.name.toLowerCase() === low);
+    if(t){ showType(t); return; }
+    const p = DATA.projects.find(x => x.short.toLowerCase() === low || x.name.toLowerCase() === low || x.id === low);
+    if(p){ showProject(p); return; }
+    if(low.includes("/")){
+      const [ps, ss] = arg.split("/");
+      const pr = findProject(ps);
+      if(pr){ const sl = pr.slices.find(s => s.id.toLowerCase() === ss.toLowerCase()); if(sl){ showSlice(pr, sl); return; } }
+    }
+    const sl = ALL_SLICES.find(s => s.project.short.toLowerCase() + "/" + s.id.toLowerCase() === low);
+    if(sl){ showSlice(sl.project, sl); return; }
+    // suggestions
+    const sugg = [
+      ...Object.keys(TYPE_INDEX).filter(n => n.toLowerCase().includes(low)).slice(0, 5).map(n => ({ cmd:`show ${n}`, label:n })),
+      ...ALL_ROUTES.filter(x => x.template.toLowerCase().includes(low)).slice(0, 5).map(x => ({ cmd:`show ${x.verb} ${x.template}`, label:`${x.verb} ${x.template}` }))
+    ];
+    print(`<span class="t-hot">no match:</span> ${esc(arg)}${sugg.length ? `  <span class="t-dim">try</span> ${sugg.map(s => link(s.cmd, s.label)).join(" · ")}` : ""}`);
+  }
+  function cmdFind(term){
+    if(!term){ print(`<span class="t-hot">usage:</span> find &lt;text&gt;`); return; }
+    const q = term.toLowerCase();
+    const hits = [];
+    Object.values(TYPE_INDEX).forEach(t => {
+      if(t.name.toLowerCase().includes(q) || t.file.toLowerCase().includes(q))
+        hits.push(`<span class="t-dim">[type]</span>    ${link(`show ${t.name}`, t.name)} <span class="t-muted">${esc(t.kind)} · ${esc(t.project.short)}/${esc(t.slice.id)}</span>`);
+    });
+    ALL_ROUTES.forEach(r => {
+      if((r.verb + " " + r.template + " " + r.request + " " + r.handler).toLowerCase().includes(q))
+        hits.push(`<span class="t-dim">[route]</span>   ${link(`show ${r.verb} ${r.template}`, `${r.verb} ${r.template}`)} <span class="t-muted">${esc(r.request)} → ${esc(r.handler)}</span>`);
+    });
+    DATA.projects.forEach(p => {
+      if(p.name.toLowerCase().includes(q) || p.short.toLowerCase().includes(q))
+        hits.push(`<span class="t-dim">[project]</span> ${link(`show ${p.short}`, p.name)} <span class="t-muted">${esc(p.path)}</span>`);
+    });
+    if(!hits.length){ print(`<span class="t-muted">0 hits for “${esc(term)}”</span>`); return; }
+    print(`<span class="t-dim">${hits.length} hit${hits.length === 1 ? "" : "s"} for “${esc(term)}”</span>`);
+    hits.slice(0, 40).forEach(h => print(h));
+    if(hits.length > 40) print(`<span class="t-muted">… and ${hits.length - 40} more</span>`);
+  }
+
+  function runCommand(raw){
+    const cmd = raw.trim();
+    if(!cmd) return;
+    print(`<span class="t-prompt">repo›</span> <span class="t-echo">${esc(cmd)}</span>`);
+    history.push(cmd); hi = -1;
+    const [head, ...args] = cmd.split(/\s+/);
+    const name = head.toLowerCase();
+    if(name === "clear" || name === "cls"){ out.innerHTML = ""; return; }
+    if(name === "help" || name === "?"){
+      const rows = [
+        ["help", "this list"],
+        ["routes [verb]", "every [ApiRoute]: request → handler"],
+        ["projects · ls · tree", "projects and slices as a tree"],
+        ["slices <project>", "slices of a project"],
+        ["types <project> [slice]", "types in a project or slice"],
+        ["show <name>", "type, route, project or project/slice"],
+        ["find <text>", "search types, routes, projects, files"],
+        ["clear", "wipe the screen"]
+      ];
+      print(`<span class="t-accent">COMMANDS</span>`);
+      rows.forEach(([c, d]) => print(`  <span class="t-inline" style="display:inline-block;width:190px">${esc(c)}</span> <span class="t-dim">${esc(d)}</span>`));
+      return;
+    }
+    if(name === "routes"){
+      const v = args[0] ? args[0].toUpperCase() : null;
+      const rs = ALL_ROUTES.filter(r => !v || r.verb === v);
+      print(`<span class="t-dim">${rs.length} route${rs.length === 1 ? "" : "s"}${v ? " · " + esc(v) : ""}</span>`);
+      if(rs.length) print(renderRouteTable(rs));
+      return;
+    }
+    if(name === "projects" || name === "ls" || name === "tree"){
+      print(`<span class="t-accent">${esc(DATA.repo)}/</span>`);
+      DATA.projects.forEach((p, pi) => {
+        const lastP = pi === DATA.projects.length - 1;
+        const count = p.slices.reduce((n,s) => n + s.types.length, 0);
+        print(`<span class="t-muted">${lastP ? "└─" : "├─"}</span> ${link(`show ${p.short}`, p.name)} <span class="t-muted">${p.slices.length} slices · ${count} types · ${p.routes.length} routes</span>`);
+        p.slices.forEach((s, si) => {
+          const lastS = si === p.slices.length - 1;
+          print(`<span class="t-muted">${lastP ? "   " : "│  "}${lastS ? "└─" : "├─"}</span> ${link(`types ${p.short} ${s.id}`, s.id + "/")} <span class="t-muted">${s.types.length} types</span>`);
+        });
+      });
+      return;
+    }
+    if(name === "slices"){
+      if(!args[0]){ print(`<span class="t-hot">usage:</span> slices &lt;project&gt;   <span class="t-dim">projects: ${DATA.projects.map(p => p.short).join(", ")}</span>`); return; }
+      const p = findProject(args[0]);
+      if(!p){ print(`<span class="t-hot">no project:</span> ${esc(args[0])}  <span class="t-dim">try ${DATA.projects.map(x => x.short).join(", ")}</span>`); return; }
+      print(`<span class="t-accent">${esc(p.name)}</span> <span class="t-muted">${esc(p.path)}</span>`);
+      p.slices.forEach(s => print(`  ${link(`types ${p.short} ${s.id}`, s.id)}  <span class="t-dim">${esc(s.tier)} · ${s.types.length} types</span>`));
+      return;
+    }
+    if(name === "types"){
+      let p = findProject(args[0]);
+      if(!args[0] || !p){ print(`<span class="t-hot">usage:</span> types &lt;project&gt; [slice]  <span class="t-dim">${DATA.projects.map(x => x.short).join(", ")}</span>`); return; }
+      let slices = p.slices;
+      if(args[1]){ const s = p.slices.find(x => x.id.toLowerCase() === args[1].toLowerCase()); if(!s){ print(`<span class="t-hot">no slice:</span> ${esc(args[1])} in ${esc(p.short)}  <span class="t-dim">${p.slices.map(x => x.id).join(", ")}</span>`); return; } slices = [s]; }
+      print(`<span class="t-accent">${esc(p.short)}</span> <span class="t-muted">${slices.reduce((n,s)=>n+s.types.length,0)} types</span>`);
+      slices.forEach(s => {
+        print(`  <span class="t-inline">${esc(s.id)}/</span> <span class="t-dim">${esc(s.tier)}</span>`);
+        s.types.forEach(t => print(`    ${link(`show ${t.name}`, t.name)} <span class="t-muted">${esc(t.kind)} · ${esc(t.file)}</span>`));
+      });
+      return;
+    }
+    if(name === "show" || name === "open"){ cmdShow(args.join(" ")); return; }
+    if(name === "find" || name === "grep"){ cmdFind(args[0]); return; }
+    if(name === "whoami"){ print(`developer@localhost · ${esc(DATA.repo)} · readonly`); return; }
+    print(`<span class="t-hot">command not found:</span> ${esc(head)}  <span class="t-dim">try</span> ${link("help", "help")}`);
+  }
+
+  function complete(){
+    const v = input.value;
+    const parts = v.split(/\s+/);
+    if(parts.length <= 1){
+      const m = COMMANDS.filter(c => c.startsWith(v.toLowerCase()));
+      if(m.length === 1) input.value = m[0] + " ";
+      else if(m.length > 1) print(`<span class="t-muted">${esc(m.join("  "))}</span>`);
+      return;
+    }
+    let pool = [];
+    if(parts[0] === "show" || parts[0] === "open") pool = [...Object.keys(TYPE_INDEX), ...ALL_ROUTES.map(r => r.template), ...DATA.projects.map(p => p.short)];
+    else if(parts[0] === "types") pool = parts.length >= 3 ? ALL_SLICES.map(s => s.id) : DATA.projects.map(p => p.short);
+    else if(parts[0] === "slices") pool = DATA.projects.map(p => p.short);
+    else if(parts[0] === "routes") pool = Object.keys(VERB_COLOR);
+    if(!pool.length) return;
+    const last = parts[parts.length - 1];
+    const m = [...new Set(pool)].filter(x => x.toLowerCase().startsWith(last.toLowerCase()));
+    if(m.length === 1){ parts[parts.length - 1] = m[0]; input.value = parts.join(" ") + " "; }
+    else if(m.length > 1 && m.length <= 14) print(`<span class="t-muted">${esc(m.join("  "))}</span>`);
+    else if(m.length > 14) print(`<span class="t-muted">${m.length} matches — keep typing</span>`);
+  }
+
+  function boot(){
+    if(booted) return; booted = true;
+    print(`<span class="t-accent">  TIME WARP DEVTOOLS // REPO SHELL</span>`);
+    print(`  <span class="t-dim">target</span> ${esc(DATA.repo)} <span class="t-muted">${esc(DATA.root)}</span>`);
+    print(`  ${DATA.projects.length} projects · ${ALL_SLICES.length} slices · ${TYPE_COUNT} types · ${ALL_ROUTES.length} routes`);
+    print(``);
+    print(`  type ${link("help", "help")} for commands, or jump straight to ${link("routes", "routes")} / ${link("projects", "projects")} / ${link("find repo", "find repo")}.`);
+    print(``);
+    $("#term-target").textContent = DATA.repo;
+  }
+
+  out.addEventListener("click", e => {
+    const l = e.target.closest("[data-cmd]");
+    if(l){ runCommand(l.dataset.cmd); input.focus(); }
+  });
+  inputline.addEventListener("click", e => { if(e.target !== input) input.focus(); });
+  input.addEventListener("keydown", e => {
+    if(e.key === "Enter"){ e.preventDefault(); const v = input.value; input.value = ""; runCommand(v); }
+    else if(e.key === "ArrowUp"){
+      if(!history.length) return; e.preventDefault();
+      hi = hi < 0 ? history.length - 1 : Math.max(0, hi - 1);
+      input.value = history[hi];
+    } else if(e.key === "ArrowDown"){
+      e.preventDefault();
+      if(hi < 0) return;
+      hi++;
+      if(hi >= history.length){ hi = -1; input.value = ""; } else input.value = history[hi];
+    } else if(e.key === "Tab"){ e.preventDefault(); complete(); }
+  });
+  function tick(){
+    const d = new Date();
+    const el = $("#term-clock");
+    if(el) el.textContent = d.toTimeString().slice(0, 8);
+  }
+  setInterval(tick, 1000); tick();
+
+  return { activate(){ boot(); tick(); setTimeout(() => input.focus(), 30); } };
+})();
+
+/* ================= switcher ================= */
+const VIEWS = { metro:"#p-metro", herb:"#p-herb", flow:"#p-flow", pin:"#p-pin", term:"#p-term" };
+let currentView = null;
+function showView(name){
+  if(!VIEWS[name]) name = "metro";
+  currentView = name;
+  document.querySelectorAll(".proto").forEach(el => el.classList.toggle("active", el.id === VIEWS[name].slice(1)));
+  document.querySelectorAll("#switcher button.sw").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  if(name === "pin") PIN.activate();
+  if(name === "term") TERM.activate();
+  try{ history.replaceState(null, "", "#" + name); }catch(e){}
+}
+document.querySelectorAll("#switcher button.sw").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+$("#sw-hide").addEventListener("click", () => document.body.classList.add("sw-hidden"));
+$("#switcher-restore").addEventListener("click", () => document.body.classList.remove("sw-hidden"));
+window.addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  const typing = tag === "input" || tag === "textarea" || e.target.isContentEditable;
+  if(typing){ if(e.key === "Escape") e.target.blur(); return; }
+  if(e.key.toLowerCase() === "h" && !e.metaKey && !e.ctrlKey && !e.altKey){ document.body.classList.toggle("sw-hidden"); return; }
+  const map = { "1":"metro", "2":"herb", "3":"flow", "4":"pin", "5":"term" };
+  if(map[e.key]){ e.preventDefault(); showView(map[e.key]); }
+});
+window.addEventListener("resize", () => PIN.onResize());
+const initialView = (location.hash || "").replace("#", "");
+showView(VIEWS[initialView] ? initialView : "metro");
+</script>
+</body>
+</html>

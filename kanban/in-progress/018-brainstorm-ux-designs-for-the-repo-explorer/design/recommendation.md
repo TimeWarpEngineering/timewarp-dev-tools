@@ -54,6 +54,15 @@ Why the others lost:
 - Progress while a large map loads (T6). Before it lands, the page keeps today's message, moved
   into the bounded layout.
 
+## The lab alternatives
+
+A second session produced five unusual prototypes: Metro, Herbarium, Call River, Pinboard and Repo
+Shell. They are in [alternatives/](alternatives/) with a [readme](alternatives/readme.md) that says
+what each one bets on. They do not change the order above. Two ideas are already inside A: the
+route chain drawn as a ribbon or a thread (T3), and the filter box doubling as an address bar
+(T7). The rest make the cost of a non-list model concrete: Metro and Herbarium need edges between
+slices that the map does not hold, and the Pinboard needs persistence the plugin is not allowed.
+
 ## Decisions for Steven
 
 1. **D1, direction.** A as the frame, with B and C folded in as above? Or one of B, C or D as the
