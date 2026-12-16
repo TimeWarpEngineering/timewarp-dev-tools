@@ -24,21 +24,21 @@ search-first; it lost as a frame but won as the filter's upgrade (T7).
 
 ## Acceptance criteria
 
-- [ ] `Ctrl+K` and `Cmd+K` open the box, `Escape` closes it, and focus returns.
-- [ ] Exact, prefix, substring and capital-initials searches rank as above, on `timewarp-architecture`, with the measurement in `## Results`.
-- [ ] Scope chips filter results and show counts; the cap and total are visible.
-- [ ] Enter opens the result as the tree selection and URL, and Back returns.
-- [ ] Typing in 3,843 types stays responsive, and the box works in both themes.
-- [ ] bUnit tests for ranking and scopes; Playwright test for open, search, Enter and Back.
-- [ ] Evidence screenshots in both themes.
-- [ ] `./bin/dev build` green and existing runfiles pass.
+- [x] `Ctrl+K` and `Cmd+K` open the box, `Escape` closes it, and focus returns.
+- [x] Exact, prefix, substring and capital-initials searches rank as above, on `timewarp-architecture`, with the measurement in `## Results`.
+- [x] Scope chips filter results and show counts; the cap and total are visible.
+- [x] Enter opens the result as the tree selection and URL, and Back returns.
+- [x] Typing in 3,843 types stays responsive, and the box works in both themes.
+- [x] bUnit tests for ranking and scopes; Playwright test for open, search, Enter and Back.
+- [x] Evidence screenshots in both themes.
+- [x] `./bin/dev build` green and existing runfiles pass.
 
 ## Checklist
 
-- [ ] Jump box and shortcut
-- [ ] Ranking, scopes and preview
-- [ ] Open as selection and deep link
-- [ ] Tests, measurement and evidence
+- [x] Jump box and shortcut
+- [x] Ranking, scopes and preview
+- [x] Open as selection and deep link
+- [x] Tests, measurement and evidence
 
 ## Depends on
 
