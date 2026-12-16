@@ -63,6 +63,11 @@ Acceptance, in my words:
   `#type-…` anchor stay in the overview for card `021`; the link's path is now the handler's type
   URL (`/repo-explorer/types/{slug}#type-…`), so it opens the type's pane, and the request column
   links to the request type.
+- Evidence-gate park (2026-12-16): the walk parked asking for `evidence/imports.png` for
+  `components/_Imports.razor` (two `@using` lines added). `_Imports.razor` renders nothing; the
+  gate now excludes it (timewarp-ganda `fd7bd4ef8`, `IsRenderedRazor` in
+  `walk-evidence-gate.routes.cs`), and the installed `ganda` was built after that commit. The resume
+  pass changed no product file, so the gates below still describe this tree.
 - Shell link colour: the shell has no link token, so the detail stylesheet uses the Diagrams
   viewport's accent pair (`#2f5fc4` light, `#8aa4f0` dark).
 
@@ -190,6 +195,7 @@ Expect:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e5e692aa-1a0f-473d-aa2b-35725a8a250d, max-turns 500, Done — 2026-12-16T08:12:50Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e279e80e-2252-4ee2-9d31-84116332e466, max-turns 500, Done — 2026-12-16T08:13:22Z
 - Evidence gate: parked at the evidence gate: missing source/timewarp-dev-tools-repo-explorer/components/_Imports.razor (evidence/imports.png)
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1dc47a17-db5e-4945-b468-617566f39ab9, max-turns 500, Done — 2026-12-16T12:25:17Z
 
 ## Blocked
 
