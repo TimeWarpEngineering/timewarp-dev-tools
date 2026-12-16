@@ -1,0 +1,728 @@
+<!-- Shared by every mockup: shell tokens and frame, shared controls, detail panes, data decoding. -->
+<!-- section: css -->
+<style>
+/* Shell tokens copied from source/timewarp-dev-tools-shell/wwwroot/devtools-tokens.css so the
+   mockups sit in the real shell's frame, in both themes. */
+:root, body {
+  --devtools-space-xs: 2px;
+  --devtools-space-s: 6px;
+  --devtools-space-m: 12px;
+  --devtools-space-l: 20px;
+  --devtools-radius: 6px;
+  --devtools-nav-width: 220px;
+  --devtools-header-height: 48px;
+  --devtools-font-size-brand: 16px;
+  --devtools-font-size-title: 20px;
+  --devtools-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --devtools-surface: #ffffff;
+  --devtools-chrome: #f5f5f5;
+  --devtools-ink: #1b1b1f;
+  --devtools-ink-muted: #5c5c66;
+  --devtools-border: #dcdce0;
+  --devtools-hover: #e8e8ec;
+  --devtools-selected: #dde7f7;
+  --devtools-danger-border: #c50f1f;
+  --devtools-danger-tint: #fdf3f4;
+  --devtools-scrollbar-thumb: #8a8a94;
+  --devtools-scrollbar-track: #f5f5f5;
+  /* Mockup-only tokens: slice tiers and verbs. A real slice would add these to devtools-tokens.css. */
+  --tier-product: #2f6fdb;
+  --tier-platform: #8a4bd6;
+  --tier-substrate: #b36b00;
+  --tier-outside: #8a8a94;
+  --verb-get: #0f7b3f;
+  --verb-post: #2f6fdb;
+  --verb-put: #b36b00;
+  --verb-delete: #c50f1f;
+  --accent: #2f6fdb;
+  color-scheme: light;
+}
+
+body[data-theme="dark"] {
+  --devtools-surface: #1f1f23;
+  --devtools-chrome: #2a2a2f;
+  --devtools-ink: #f0f0f3;
+  --devtools-ink-muted: #a8a8b3;
+  --devtools-border: #3d3d45;
+  --devtools-hover: #34343b;
+  --devtools-selected: #263a5c;
+  --devtools-danger-border: #f1707b;
+  --devtools-danger-tint: #3b1f22;
+  --devtools-scrollbar-thumb: #6e6e7a;
+  --devtools-scrollbar-track: #2a2a2f;
+  --tier-product: #6ea2ff;
+  --tier-platform: #c39bff;
+  --tier-substrate: #f0a845;
+  --tier-outside: #8a8a96;
+  --verb-get: #4cc98a;
+  --verb-post: #6ea2ff;
+  --verb-put: #f0a845;
+  --verb-delete: #f1707b;
+  --accent: #6ea2ff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100dvh;
+  overflow: hidden;
+  font: 14px/1.4 "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--devtools-surface);
+  color: var(--devtools-ink);
+}
+
+/* Shell frame, as DevToolsShell.razor.css, PluginNav.razor.css and PluginHost.razor.css draw it. */
+.devtools-shell {
+  display: grid;
+  grid-template-columns: var(--devtools-nav-width) minmax(0, 1fr);
+  grid-template-rows: var(--devtools-header-height) minmax(0, 1fr);
+  grid-template-areas: "header header" "nav content";
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.devtools-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: var(--devtools-space-l);
+  padding: 0 var(--devtools-space-l);
+  background: var(--devtools-chrome);
+  border-bottom: 1px solid var(--devtools-border);
+}
+
+.devtools-brand { color: var(--devtools-ink); font-weight: 600; font-size: var(--devtools-font-size-brand); text-decoration: none; }
+
+.mockup-tag {
+  padding: 1px 8px;
+  border: 1px dashed var(--devtools-ink-muted);
+  border-radius: 999px;
+  color: var(--devtools-ink-muted);
+  font-size: 12px;
+}
+
+.theme-switch { margin-left: auto; }
+
+.devtools-nav {
+  grid-area: nav;
+  padding: var(--devtools-space-m) var(--devtools-space-s);
+  background: var(--devtools-chrome);
+  border-right: 1px solid var(--devtools-border);
+  overflow-y: auto;
+}
+
+.devtools-nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--devtools-space-xs); }
+
+.devtools-nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--devtools-space-s);
+  padding: var(--devtools-space-s) var(--devtools-space-m);
+  border-radius: var(--devtools-radius);
+  color: var(--devtools-ink);
+  text-decoration: none;
+}
+
+.devtools-nav-link[data-active="true"] { background: var(--devtools-selected); font-weight: 600; }
+
+.nav-icon { width: 16px; text-align: center; color: var(--devtools-ink-muted); }
+
+.devtools-content {
+  grid-area: content;
+  min-height: 0;
+  padding: var(--devtools-space-l);
+  overflow: auto;
+  scrollbar-color: var(--devtools-scrollbar-thumb) var(--devtools-scrollbar-track);
+}
+
+.plugin-host { height: 100%; min-height: 0; }
+
+/* Shared controls. */
+button, .button {
+  font: inherit;
+  padding: 3px 10px;
+  border: 1px solid var(--devtools-border);
+  border-radius: var(--devtools-radius);
+  background: var(--devtools-chrome);
+  color: var(--devtools-ink);
+  cursor: pointer;
+}
+
+button:hover { background: var(--devtools-hover); }
+button[aria-pressed="true"] { background: var(--devtools-selected); border-color: var(--accent); }
+
+input[type="text"], input[type="search"], select {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--devtools-border);
+  border-radius: var(--devtools-radius);
+  background: var(--devtools-surface);
+  color: var(--devtools-ink);
+}
+
+input:focus-visible, button:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.mono { font-family: var(--devtools-font-mono); font-size: 13px; }
+.muted { color: var(--devtools-ink-muted); }
+.danger { color: var(--devtools-danger-border); }
+.nowrap { white-space: nowrap; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+kbd {
+  font-family: var(--devtools-font-mono);
+  font-size: 11px;
+  padding: 0 4px;
+  border: 1px solid var(--devtools-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--devtools-ink-muted);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  color: var(--devtools-ink-muted);
+  font-size: 12px;
+}
+
+.tier {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.tier-Product { color: var(--tier-product); }
+.tier-Platform { color: var(--tier-platform); }
+.tier-Substrate { color: var(--tier-substrate); }
+.tier-Outside { color: var(--tier-outside); }
+.fill-Product { background: var(--tier-product); }
+.fill-Platform { background: var(--tier-platform); }
+.fill-Substrate { background: var(--tier-substrate); }
+.fill-Outside { background: var(--tier-outside); }
+
+.verb {
+  display: inline-block;
+  min-width: 52px;
+  font-family: var(--devtools-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.verb-GET { color: var(--verb-get); }
+.verb-POST { color: var(--verb-post); }
+.verb-PUT { color: var(--verb-put); }
+.verb-DELETE { color: var(--verb-delete); }
+
+/* The repository bar every option shares: one line that names the map and opens the chooser. */
+.repo-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--devtools-space-s) var(--devtools-space-m);
+  padding-bottom: var(--devtools-space-m);
+  border-bottom: 1px solid var(--devtools-border);
+}
+
+.repo-bar h1 { margin: 0; font-size: var(--devtools-font-size-title); font-weight: 600; white-space: nowrap; }
+.repo-name { font-weight: 600; }
+.repo-root { min-width: 0; flex: 0 1 auto; }
+.repo-stats { white-space: nowrap; }
+.repo-actions { margin-left: auto; display: flex; gap: var(--devtools-space-s); position: relative; }
+
+.diag-badge {
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--devtools-danger-border);
+  background: var(--devtools-danger-tint);
+  color: var(--devtools-danger-border);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  width: min(640px, 80vw);
+  padding: var(--devtools-space-m);
+  border: 1px solid var(--devtools-border);
+  border-radius: var(--devtools-radius);
+  background: var(--devtools-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-s);
+}
+
+.popover[hidden] { display: none; }
+.popover h2 { margin: 0; font-size: 13px; color: var(--devtools-ink-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.popover .row { display: flex; gap: var(--devtools-space-s); }
+.popover .row input { flex: 1; }
+.recent { list-style: none; margin: 0; padding: 0; }
+.recent li { display: flex; gap: var(--devtools-space-m); padding: 4px 6px; border-radius: var(--devtools-radius); cursor: pointer; align-items: baseline; }
+.recent li:hover, .recent li[aria-current="true"] { background: var(--devtools-hover); }
+.diag-list { margin: 0; padding-left: 18px; font-size: 12px; }
+
+.crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 13px; }
+.crumbs a { color: var(--accent); text-decoration: none; cursor: pointer; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs .sep { color: var(--devtools-ink-muted); }
+
+.deep-link {
+  display: flex;
+  gap: var(--devtools-space-s);
+  align-items: center;
+  font-size: 12px;
+  color: var(--devtools-ink-muted);
+  min-width: 0;
+}
+
+.deep-link code { font-family: var(--devtools-font-mono); color: var(--devtools-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.empty { padding: var(--devtools-space-l); color: var(--devtools-ink-muted); text-align: center; }
+
+table.grid { border-collapse: collapse; width: 100%; }
+table.grid th, table.grid td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--devtools-border); vertical-align: baseline; }
+table.grid th { font-size: 12px; color: var(--devtools-ink-muted); font-weight: 600; position: sticky; top: 0; background: var(--devtools-surface); }
+table.grid tr.clickable { cursor: pointer; }
+table.grid tr.clickable:hover { background: var(--devtools-hover); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+a.link { color: var(--accent); cursor: pointer; text-decoration: none; }
+a.link:hover { text-decoration: underline; }
+
+.scroll { overflow: auto; min-height: 0; scrollbar-color: var(--devtools-scrollbar-thumb) var(--devtools-scrollbar-track); }
+
+
+/* Shared detail views: overview cards, facts, tier bars, the route chain. */
+.pane h2 { margin: 0 0 4px; font-size: 20px; }
+.pane h3 { margin: var(--devtools-space-l) 0 var(--devtools-space-s); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--devtools-ink-muted); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--devtools-space-l); font-size: 13px; margin-top: var(--devtools-space-s); }
+.facts dt { color: var(--devtools-ink-muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--devtools-space-m); margin-top: var(--devtools-space-m); }
+.card { border: 1px solid var(--devtools-border); border-radius: var(--devtools-radius); padding: var(--devtools-space-m); }
+.card .big { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card .rows { font-size: 12px; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; margin-top: 4px; }
+.bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; min-width: 80px; background: var(--devtools-hover); }
+.bar span { display: block; height: 100%; }
+.chain { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--devtools-space-s); align-items: stretch; margin-top: var(--devtools-space-m); }
+.chain .arrow { align-self: center; color: var(--devtools-ink-muted); font-size: 18px; }
+.chain .card { min-width: 0; }
+.chain .card h4 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--devtools-ink-muted); }
+.chain .card .mono { overflow-wrap: anywhere; }
+.chain .card.missing { border-color: var(--devtools-danger-border); background: var(--devtools-danger-tint); }
+mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; border-radius: 2px; }
+.pane .list { list-style: none; margin: 0; padding: 0; columns: 2 280px; font-size: 13px; }
+.pane .list li { padding: 1px 0; break-inside: avoid; }
+.pane { container-type: inline-size; }
+@container (max-width: 760px) {
+  .chain { grid-template-columns: minmax(0, 1fr); }
+  .chain .arrow { justify-self: center; transform: rotate(90deg); }
+}
+</style>
+<!-- section: js -->
+<script>
+// Shared by every mockup: decode the real maps, theme and repository switching, the repository bar,
+// and the deep-link scheme. Plain browser JavaScript; no framework, no network.
+'use strict';
+
+const RAW_MAPS = JSON.parse(document.getElementById('map-data').textContent);
+const PARAMS = new URLSearchParams(location.search);
+const REPO_KEYS = Object.keys(RAW_MAPS);
+const REPO_KEY = REPO_KEYS.includes(PARAMS.get('repo')) ? PARAMS.get('repo') : 'timewarp-dev-tools';
+
+const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const fmt = n => n.toLocaleString('en-US');
+const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+function isTestProject(project) {
+  return project.path.startsWith('tests/') || /-tests?$/.test(project.name) || /-test-/.test(project.name);
+}
+
+function decodeMap(raw) {
+  const map = {
+    key: '', source: raw.source, root: raw.root, loadTime: raw.loadTime,
+    projectCount: raw.projectCount, typeCount: raw.typeCount, routeCount: raw.routeCount,
+    diagnostics: raw.diagnostics, projects: [], slices: [], types: [], routes: [], byFullName: new Map(), byAnchor: new Map(),
+  };
+  for (const p of raw.projects) {
+    const project = { kind: 'project', name: p.n, path: p.p, sliceRoot: p.r, typeCount: p.c, slices: [] };
+    project.isTest = isTestProject(project);
+    for (const [label, tier, types] of p.s) {
+      const slice = { kind: 'slice', label, tier, project, types: [], slug: slug(label) };
+      for (const [k, name, ns, folder, file, anchor] of types) {
+        const namespace = raw.namespaces[ns];
+        const type = {
+          kind: 'type', typeKind: raw.kinds[k], name, namespace,
+          fullName: namespace ? namespace + '.' + name : name,
+          location: (raw.folders[folder] ? raw.folders[folder] + '/' : '') + file,
+          anchor, slug: anchor.replace(/^type-/, ''), slice, project, handles: [], requestOf: [],
+        };
+        slice.types.push(type);
+        map.types.push(type);
+        map.byFullName.set(type.fullName, type);
+        map.byAnchor.set(type.slug, type);
+      }
+      project.slices.push(slice);
+      map.slices.push(slice);
+    }
+    map.projects.push(project);
+  }
+  for (const [verb, template, request, requestFullName, handler, handlerLocation] of raw.routes) {
+    const route = {
+      kind: 'route', verb, template, request, requestFullName, handler, handlerLocation,
+      requestType: map.byFullName.get(requestFullName) ?? null,
+      handlerType: handler ? map.byFullName.get(handler) ?? null : null,
+    };
+    route.group = groupOf(template);
+    if (route.requestType) route.requestType.requestOf.push(route);
+    if (route.handlerType) route.handlerType.handles.push(route);
+    map.routes.push(route);
+  }
+  map.routes.sort((a, b) => a.template < b.template ? -1 : a.template > b.template ? 1 : a.verb < b.verb ? -1 : 1);
+  return map;
+}
+
+// The first template segment after api/, the way a person groups endpoints by area.
+function groupOf(template) {
+  const parts = template.split('/').filter(Boolean);
+  const start = parts[0] === 'api' ? 1 : 0;
+  const head = parts[start] ?? '(root)';
+  return head === 'admin' && parts[start + 1] ? 'admin/' + parts[start + 1] : head;
+}
+
+const MAP = decodeMap(RAW_MAPS[REPO_KEY]);
+MAP.key = REPO_KEY;
+
+// Deep links. The shell's route is /{PluginId}/{*SubPath:nonfile}: a last segment with a dot reads
+// as a file and does not match, so ids are slugs (TypeMap.Anchor's form), never dotted names.
+const HOST = 'http://localhost:5290';
+function subPathOf(node) {
+  if (!node) return '';
+  switch (node.kind) {
+    case 'project': return 'projects/' + node.name;
+    case 'slice': return 'projects/' + node.project.name + '/slices/' + node.slug;
+    case 'type': return 'types/' + node.slug;
+    case 'route': return 'routes/' + node.verb.toLowerCase() + '/' + node.template;
+    default: return '';
+  }
+}
+
+function deepLinkOf(node, extra = '') {
+  const sub = subPathOf(node);
+  return HOST + '/repo-explorer' + (sub ? '/' + sub : '') + '?repo=' + MAP.root.replace(/^\/home\/[^/]+/, '~') + extra;
+}
+
+function nodeFromHash() {
+  const hash = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  if (!hash) return null;
+  let m;
+  if ((m = hash.match(/^types\/(.+)$/))) return MAP.byAnchor.get(m[1]) ?? null;
+  if ((m = hash.match(/^projects\/([^/]+)\/slices\/(.+)$/))) return MAP.slices.find(s => s.project.name === m[1] && s.slug === m[2]) ?? null;
+  if ((m = hash.match(/^projects\/([^/]+)$/))) return MAP.projects.find(p => p.name === m[1]) ?? null;
+  if ((m = hash.match(/^routes\/([a-z]+)\/(.+)$/))) return MAP.routes.find(r => r.verb.toLowerCase() === m[1] && r.template === m[2]) ?? null;
+  return null;
+}
+
+function hashOf(node) {
+  const sub = subPathOf(node);
+  return sub ? '#/' + sub : '#';
+}
+
+function navigate(node) {
+  const target = hashOf(node);
+  if (location.hash !== target) history.pushState(null, '', target);
+  window.dispatchEvent(new Event('mockup-navigate'));
+}
+
+// Theme: ?theme=dark|light, mirrored on body[data-theme] like devtools-theme.js does.
+function setTheme(theme) {
+  document.body.dataset.theme = theme;
+  $('#theme-switch').textContent = 'Theme: ' + (theme === 'dark' ? 'Dark' : 'Light');
+  const params = new URLSearchParams(location.search);
+  params.set('theme', theme);
+  history.replaceState(null, '', '?' + params + location.hash);
+}
+
+setTheme(PARAMS.get('theme') === 'dark' ? 'dark' : 'light');
+$('#theme-switch').addEventListener('click', () => setTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+function openRepository(key) {
+  const params = new URLSearchParams(location.search);
+  params.set('repo', key);
+  location.href = '?' + params;
+}
+
+// The repository bar: name, root, counts, load time, diagnostics, Reload, and the chooser popover
+// with the path box, Browse..., and recent repositories (here: the two maps this mockup carries).
+function renderRepoBar(host, options = {}) {
+  const repoName = MAP.source.replace(/\.slnx$/, '');
+  const stats = `${fmt(MAP.projectCount)} projects · ${fmt(MAP.typeCount)} types · ${fmt(MAP.routeCount)} routes · loaded in ${MAP.loadTime}`;
+  host.innerHTML = `
+    <div class="repo-bar">
+      ${options.hideTitle ? '' : '<h1>Repo explorer</h1>'}
+      <span class="repo-name" title="${esc(MAP.source)}">${esc(repoName)}</span>
+      <span class="repo-root mono muted ellipsis" title="${esc(MAP.root)}">${esc(MAP.root.replace(/^\/home\/[^/]+/, '~'))}</span>
+      <span class="repo-stats muted">${stats}</span>
+      ${MAP.diagnostics.length ? `<button type="button" class="diag-badge" data-pop="diag">${MAP.diagnostics.length} diagnostics</button>` : ''}
+      <span class="repo-actions">
+        <button type="button" title="Map the repository again">Reload</button>
+        <button type="button" data-pop="chooser">Change repository…</button>
+        <div class="popover" data-popover="chooser" hidden>
+          <h2>Open a repository</h2>
+          <div class="row"><input type="text" class="mono" value="${esc(MAP.root.replace(/^\/home\/[^/]+/, '~'))}" spellcheck="false"><button type="button">Open</button><button type="button">Browse...</button></div>
+          <h2>Recent on this host</h2>
+          <ul class="recent">
+            ${REPO_KEYS.map(key => {
+              const raw = RAW_MAPS[key];
+              return `<li data-repo="${key}" aria-current="${key === REPO_KEY}"><strong>${esc(raw.source.replace(/\.slnx$/, ''))}</strong>
+                <span class="mono muted ellipsis">${esc(raw.root.replace(/^\/home\/[^/]+/, '~'))}</span>
+                <span class="count nowrap">${fmt(raw.projectCount)} projects · ${fmt(raw.typeCount)} types</span></li>`;
+            }).join('')}
+          </ul>
+        </div>
+        <div class="popover" data-popover="diag" hidden>
+          <h2>Workspace diagnostics</h2>
+          <ul class="diag-list mono">${MAP.diagnostics.map(d => `<li>${esc(d.replace(/\/home\/[^/]+/g, '~'))}</li>`).join('')}</ul>
+        </div>
+      </span>
+    </div>`;
+  $$('[data-pop]', host).forEach(button => button.addEventListener('click', event => {
+    event.stopPropagation();
+    const pop = $(`[data-popover="${button.dataset.pop}"]`, host);
+    const show = pop.hidden;
+    $$('.popover', host).forEach(p => { p.hidden = true; });
+    pop.hidden = !show;
+  }));
+  $$('.recent li', host).forEach(li => li.addEventListener('click', () => openRepository(li.dataset.repo)));
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.popover')) $$('.popover', host).forEach(p => { p.hidden = true; });
+  });
+}
+
+function tierBadge(tier) {
+  return `<span class="tier tier-${tier}">${tier}</span>`;
+}
+
+function verbBadge(verb) {
+  return `<span class="verb verb-${verb}">${verb}</span>`;
+}
+
+// Case-insensitive match on the name, with CamelHump initials (CRH finds CreateRole.Handler).
+function matchScore(text, query) {
+  if (!query) return 1;
+  const t = text.toLowerCase();
+  const q = query.toLowerCase();
+  if (t === q) return 100;
+  if (t.startsWith(q)) return 80;
+  const i = t.indexOf(q);
+  if (i >= 0) return 60 - Math.min(i, 30);
+  const initials = text.replace(/[^A-Z]/g, '').toLowerCase();
+  if (q.length > 1 && initials.startsWith(q)) return 40;
+  return 0;
+}
+
+function highlight(text, query) {
+  if (!query) return esc(text);
+  const i = text.toLowerCase().indexOf(query.toLowerCase());
+  if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + query.length)) + '</mark>' + esc(text.slice(i + query.length));
+}
+
+
+// Shared detail panes: repository overview, project, slice, type, and the route chain.
+// Every link carries data-go with the node's hash; one delegated listener navigates.
+'use strict';
+
+const TIERS = ['Product', 'Platform', 'Substrate', 'Outside'];
+
+document.addEventListener('click', event => {
+  const target = event.target.closest('[data-go]');
+  if (!target) return;
+  event.preventDefault();
+  history.pushState(null, '', target.dataset.go || '#');
+  window.dispatchEvent(new Event('mockup-navigate'));
+});
+window.addEventListener('popstate', () => window.dispatchEvent(new Event('mockup-navigate')));
+
+const go = node => `data-go="${esc(hashOf(node))}"`;
+const linkTo = (node, text, cls = '') => `<a class="link ${cls}" ${go(node)} href="${esc(hashOf(node))}">${text}</a>`;
+
+function tierCounts(slices) {
+  const counts = Object.fromEntries(TIERS.map(t => [t, 0]));
+  for (const s of slices) counts[s.tier] += s.types.length;
+  return counts;
+}
+
+function tierBar(slices, width = '') {
+  const counts = tierCounts(slices);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
+  return `<span class="bar" style="${width}" title="${TIERS.map(t => `${t} ${counts[t]}`).join(', ')}">${TIERS.filter(t => counts[t])
+    .map(t => `<span class="fill-${t}" style="width:${(counts[t] / total * 100).toFixed(2)}%"></span>`).join('')}</span>`;
+}
+
+function routesIn(predicate) {
+  return MAP.routes.filter(r => (r.handlerType && predicate(r.handlerType)) || (r.requestType && predicate(r.requestType)));
+}
+
+function routeTable(routes, empty) {
+  if (!routes.length) return `<p class="muted">${empty}</p>`;
+  return `<table class="grid"><thead><tr><th>Verb</th><th>Route</th><th>Request</th><th>Handler</th></tr></thead><tbody>
+    ${routes.map(r => `<tr class="clickable" ${go(r)}><td>${verbBadge(r.verb)}</td><td class="mono">${esc(r.template)}</td>
+      <td class="mono">${esc(r.request)}</td><td class="mono">${r.handlerType ? esc(r.handlerType.name) : '<span class="danger">No handler</span>'}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+function overviewPane(options = {}) {
+  const visible = MAP.projects.filter(p => !(options.hideTests && p.isTest));
+  const tests = MAP.projects.filter(p => p.isTest).length;
+  const tiers = Object.fromEntries(TIERS.map(t => [t, MAP.slices.filter(s => s.tier === t).length]));
+  const kinds = {};
+  for (const t of MAP.types) kinds[t.typeKind] = (kinds[t.typeKind] ?? 0) + 1;
+  const verbs = {};
+  for (const r of MAP.routes) verbs[r.verb] = (verbs[r.verb] ?? 0) + 1;
+  const missing = MAP.routes.filter(r => !r.handler).length;
+  const largest = [...visible].sort((a, b) => b.typeCount - a.typeCount).slice(0, options.top ?? 12);
+  return `<div class="pane">
+    <h2>${esc(MAP.source.replace(/\.slnx$/, ''))}</h2>
+    <div class="muted mono">${esc(MAP.source)} · loaded in ${MAP.loadTime}</div>
+    <div class="cards">
+      <div class="card"><div class="muted">Projects</div><div class="big">${fmt(MAP.projectCount)}</div>
+        <div class="rows"><span>source</span><span class="count">${MAP.projectCount - tests}</span><span>tests</span><span class="count">${tests}</span></div></div>
+      <div class="card"><div class="muted">Slices</div><div class="big">${fmt(MAP.slices.length)}</div>
+        <div class="rows">${TIERS.map(t => `<span class="tier-${t}">${t}</span><span class="count">${tiers[t]}</span>`).join('')}</div></div>
+      <div class="card"><div class="muted">Types</div><div class="big">${fmt(MAP.typeCount)}</div>
+        <div class="rows">${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span>${esc(k)}</span><span class="count">${fmt(n)}</span>`).join('')}</div></div>
+      <div class="card"><div class="muted">Routes</div><div class="big">${fmt(MAP.routeCount)}</div>
+        <div class="rows">${Object.entries(verbs).map(([v, n]) => `<span>${verbBadge(v)}</span><span class="count">${n}</span>`).join('')}
+        ${MAP.routeCount ? `<span class="danger">No handler</span><span class="count danger">${missing}</span>` : '<span class="muted">No [ApiRoute] routes</span><span></span>'}</div></div>
+    </div>
+    <h3>Largest projects${options.hideTests ? ' (tests hidden)' : ''}</h3>
+    <table class="grid"><thead><tr><th>Project</th><th>Path</th><th class="num">Slices</th><th class="num">Types</th><th>Tiers</th></tr></thead><tbody>
+      ${largest.map(p => `<tr class="clickable" ${go(p)}><td><strong>${esc(p.name)}</strong></td><td class="mono muted ellipsis" style="max-width:360px">${esc(p.path)}</td>
+        <td class="num">${p.slices.length}</td><td class="num">${fmt(p.typeCount)}</td><td>${tierBar(p.slices)}</td></tr>`).join('')}
+    </tbody></table>
+  </div>`;
+}
+
+function projectPane(p) {
+  const routes = routesIn(t => t.project === p);
+  return `<div class="pane">
+    <h2>${esc(p.name)} ${p.isTest ? '<span class="tier tier-Outside">tests</span>' : ''}</h2>
+    <dl class="facts"><dt>Project</dt><dd class="mono">${esc(p.path)}</dd><dt>Slice root</dt><dd class="mono">${esc(p.sliceRoot)}</dd>
+      <dt>Types</dt><dd>${fmt(p.typeCount)} in ${p.slices.length} slice${p.slices.length === 1 ? '' : 's'}</dd></dl>
+    <h3>Slices</h3>
+    <table class="grid"><thead><tr><th>Slice</th><th>Tier</th><th class="num">Types</th><th></th></tr></thead><tbody>
+      ${p.slices.map(s => `<tr class="clickable" ${go(s)}><td>${esc(s.label)}</td><td>${tierBadge(s.tier)}</td><td class="num">${s.types.length}</td>
+        <td style="width:40%"><span class="bar"><span class="fill-${s.tier}" style="width:${(s.types.length / Math.max(...p.slices.map(x => x.types.length)) * 100).toFixed(1)}%"></span></span></td></tr>`).join('')}
+    </tbody></table>
+    <h3>Routes served or declared here</h3>
+    ${routeTable(routes, 'No route has its request or handler in this project.')}
+  </div>`;
+}
+
+function typeRows(types, limit = 400) {
+  const shown = types.slice(0, limit);
+  return `<table class="grid"><thead><tr><th>Kind</th><th>Type</th><th>Location</th></tr></thead><tbody>
+    ${shown.map(t => `<tr class="clickable" ${go(t)}><td class="muted">${esc(t.typeKind)}</td><td class="mono">${esc(t.name)}${t.handles.length ? ' <span class="tier tier-Product">handler</span>' : ''}${t.requestOf.length ? ' <span class="tier tier-Platform">route</span>' : ''}</td>
+      <td class="mono muted ellipsis" style="max-width:520px">${esc(t.location)}</td></tr>`).join('')}
+    ${types.length > limit ? `<tr><td colspan="3" class="muted">${fmt(types.length - limit)} more rows load as the list scrolls (virtualized).</td></tr>` : ''}
+  </tbody></table>`;
+}
+
+function slicePane(s) {
+  const routes = routesIn(t => t.slice === s);
+  return `<div class="pane">
+    <h2>${esc(s.label)} ${tierBadge(s.tier)}</h2>
+    <dl class="facts"><dt>Project</dt><dd>${linkTo(s.project, esc(s.project.name))}</dd>
+      <dt>Namespace</dt><dd class="mono">${esc(s.tier === 'Product' || s.tier === 'Platform' ? s.project.sliceRoot + '.' + s.label : s.tier === 'Substrate' ? s.project.sliceRoot : '(outside ' + s.project.sliceRoot + ')')}</dd>
+      <dt>Types</dt><dd>${fmt(s.types.length)}</dd></dl>
+    ${routes.length ? `<h3>Routes</h3>${routeTable(routes, '')}` : ''}
+    <h3>Types</h3>
+    ${typeRows(s.types)}
+  </div>`;
+}
+
+function typePane(t) {
+  const siblings = t.slice.types.filter(x => x !== t);
+  return `<div class="pane">
+    <div class="muted">${esc(t.typeKind)}</div>
+    <h2 class="mono" style="font-size:20px">${esc(t.name)}</h2>
+    <dl class="facts"><dt>Full name</dt><dd class="mono">${esc(t.fullName)}</dd>
+      <dt>Location</dt><dd class="mono">${esc(t.location)}</dd>
+      <dt>Project</dt><dd>${linkTo(t.project, esc(t.project.name))}</dd>
+      <dt>Slice</dt><dd>${linkTo(t.slice, esc(t.slice.label))} ${tierBadge(t.slice.tier)}</dd></dl>
+    ${t.handles.length ? `<h3>Handles</h3>${t.handles.map(chainHtml).join('')}` : ''}
+    ${t.requestOf.length ? `<h3>Request of</h3>${t.requestOf.map(chainHtml).join('')}` : ''}
+    <h3>Same slice (${siblings.length})</h3>
+    <ul class="list">${siblings.slice(0, 40).map(x => `<li><span class="muted" style="display:inline-block;width:56px">${esc(x.typeKind)}</span>${linkTo(x, esc(x.name), 'mono')}</li>`).join('')}
+      ${siblings.length > 40 ? `<li class="muted">${siblings.length - 40} more in ${linkTo(t.slice, esc(t.slice.label))}</li>` : ''}</ul>
+  </div>`;
+}
+
+function typeCard(title, typeName, fullName, type, location) {
+  if (!type) {
+    return `<div class="card missing"><h4>${title}</h4><div class="mono">${esc(typeName ?? 'No handler')}</div>
+      <div class="danger" style="font-size:12px;margin-top:4px">${typeName ? 'Not in this map' : 'No IRequestHandler&lt;' + '…&gt; for this request in the solution'}</div></div>`;
+  }
+  return `<div class="card"><h4>${title}</h4>
+    <div>${linkTo(type, esc(type.name), 'mono')}</div>
+    <div class="muted" style="font-size:12px;margin-top:4px">${linkTo(type.project, esc(type.project.name))} › ${linkTo(type.slice, esc(type.slice.label))} ${tierBadge(type.slice.tier)}</div>
+    <div class="mono muted" style="font-size:12px;margin-top:2px;overflow-wrap:anywhere">${esc(location ?? type.location)}</div></div>`;
+}
+
+function chainHtml(r) {
+  return `<div class="chain">
+    <div class="card"><h4>Route</h4><div>${verbBadge(r.verb)}</div><div class="mono" style="margin-top:2px">${linkTo(r, esc(r.template))}</div></div>
+    <div class="arrow">&rarr;</div>
+    ${typeCard('Request', r.request, r.requestFullName, r.requestType)}
+    <div class="arrow">&rarr;</div>
+    ${typeCard('Handler', r.handler ? r.handler.split('.').slice(-2).join('.') : null, r.handler, r.handlerType, r.handlerLocation)}
+  </div>`;
+}
+
+function routePane(r) {
+  const sameTemplate = MAP.routes.filter(x => x.template === r.template && x !== r);
+  const sameGroup = MAP.routes.filter(x => x.group === r.group && x !== r && x.template !== r.template);
+  return `<div class="pane">
+    <h2 class="mono" style="font-size:18px">${verbBadge(r.verb)} ${esc(r.template)}</h2>
+    ${chainHtml(r)}
+    ${sameTemplate.length ? `<h3>Same template</h3>${routeTable(sameTemplate, '')}` : ''}
+    <h3>Same area: ${esc(r.group)}</h3>
+    ${routeTable(sameGroup, 'No other routes in this area.')}
+  </div>`;
+}
+
+function paneFor(node, options) {
+  if (!node) return overviewPane(options);
+  return { project: projectPane, slice: slicePane, type: typePane, route: routePane }[node.kind](node);
+}
+
+function crumbsFor(node) {
+  const repo = `<a data-go="#" href="#">${esc(MAP.source.replace(/\.slnx$/, ''))}</a>`;
+  const sep = '<span class="sep">›</span>';
+  if (!node) return repo;
+  if (node.kind === 'route') return [repo, '<span>Routes</span>', esc(node.group), `<span class="mono">${esc(node.verb)} ${esc(node.template)}</span>`].join(sep);
+  const parts = [repo];
+  const project = node.kind === 'project' ? node : node.project;
+  parts.push(node.kind === 'project' ? `<strong>${esc(project.name)}</strong>` : linkTo(project, esc(project.name)));
+  if (node.kind !== 'project') {
+    const slice = node.kind === 'slice' ? node : node.slice;
+    parts.push(node.kind === 'slice' ? `<strong>${esc(slice.label)}</strong>` : linkTo(slice, esc(slice.label)));
+  }
+  if (node.kind === 'type') parts.push(`<strong class="mono">${esc(node.name)}</strong>`);
+  return parts.join(sep);
+}
+</script>

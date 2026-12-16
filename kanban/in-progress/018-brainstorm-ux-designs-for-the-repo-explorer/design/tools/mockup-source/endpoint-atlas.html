@@ -1,0 +1,263 @@
+<!-- title: C · Endpoint atlas -->
+<!-- section: css -->
+<style>
+.atlas { display: flex; flex-direction: column; gap: var(--devtools-space-s); height: 100%; min-height: 0; }
+
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--devtools-border); }
+.tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 6px 14px; font-weight: 600; color: var(--devtools-ink-muted); }
+.tabs button[aria-selected="true"] { color: var(--devtools-ink); border-bottom-color: var(--accent); }
+.tabs button .count { margin-left: 6px; font-weight: 400; }
+.tabs .hint { margin-left: auto; align-self: center; font-size: 12px; color: var(--devtools-ink-muted); }
+
+.atlas-body { flex: 1; min-height: 0; }
+.atlas-body[hidden] { display: none; }
+#tab-routes { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); border: 1px solid var(--devtools-border); border-radius: var(--devtools-radius); overflow: hidden; }
+#tab-routes[hidden] { display: none; }
+.atlas-body.single { padding: var(--devtools-space-s) 0; }
+
+.route-index { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--devtools-border); background: var(--devtools-chrome); }
+.index-tools { display: flex; flex-direction: column; gap: var(--devtools-space-s); padding: var(--devtools-space-s); border-bottom: 1px solid var(--devtools-border); }
+.index-tools input { width: 100%; }
+.verbs { display: flex; flex-wrap: wrap; gap: 4px; }
+.verbs button { font-size: 12px; padding: 1px 8px; border-radius: 999px; }
+.verbs button .count { margin-left: 3px; }
+.verbs .missing-toggle { margin-left: auto; }
+
+.route-list { flex: 1; outline: none; }
+.route-group { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 4px 10px; background: var(--devtools-chrome); border-bottom: 1px solid var(--devtools-border); font-family: var(--devtools-font-mono); font-size: 12px; font-weight: 700; }
+.route-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 10px; gap: 6px; align-items: baseline; padding: 3px 10px; cursor: pointer; font-size: 13px; }
+.route-row:hover { background: var(--devtools-hover); }
+.route-row[aria-selected="true"] { background: var(--devtools-selected); box-shadow: inset 3px 0 0 var(--accent); }
+.route-row .tpl { font-family: var(--devtools-font-mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.route-row .tpl .param { color: var(--devtools-ink-muted); }
+.route-row .req { grid-column: 2 / 4; font-size: 11.5px; color: var(--devtools-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.trace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.trace-head { display: flex; align-items: center; gap: var(--devtools-space-m); padding: var(--devtools-space-s) var(--devtools-space-m); border-bottom: 1px solid var(--devtools-border); min-width: 0; }
+.trace-head .deep-link { margin-left: auto; max-width: 55%; }
+.trace-head .deep-link button { font-size: 11px; padding: 0 6px; }
+.trace-body { flex: 1; padding: var(--devtools-space-m) var(--devtools-space-l); }
+
+.family { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--devtools-space-m); }
+.family .card h4 { margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.family .card ul { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.family .card li { padding: 1px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.family .card li .kind { display: inline-block; width: 48px; color: var(--devtools-ink-muted); font-size: 11px; }
+
+.matrix-wrap { overflow: auto; border: 1px solid var(--devtools-border); border-radius: var(--devtools-radius); max-height: 100%; }
+table.matrix { border-collapse: separate; border-spacing: 0; font-size: 12px; }
+table.matrix th, table.matrix td { padding: 3px 6px; border-bottom: 1px solid var(--devtools-border); text-align: right; font-variant-numeric: tabular-nums; }
+table.matrix thead th { position: sticky; top: 0; z-index: 2; background: var(--devtools-chrome); vertical-align: bottom; height: 128px; }
+table.matrix thead th span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-weight: 600; }
+table.matrix tbody th { position: sticky; left: 0; z-index: 1; background: var(--devtools-surface); text-align: left; white-space: nowrap; font-weight: 600; }
+table.matrix thead th:first-child { left: 0; z-index: 3; text-align: left; }
+table.matrix td.cell { cursor: pointer; min-width: 34px; }
+table.matrix td.cell:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+table.matrix td.total, table.matrix th.total { color: var(--devtools-ink-muted); border-left: 1px solid var(--devtools-border); }
+.matrix-note { font-size: 12px; color: var(--devtools-ink-muted); margin: 0 0 var(--devtools-space-s); }
+.route-row { scroll-margin-top: 30px; }
+.matrix-wrap { width: fit-content; max-width: 100%; max-height: calc(100% - 40px); }
+</style>
+<!-- section: body -->
+<section class="atlas" data-qa="repo-explorer">
+  <div id="repo-bar"></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="atlas-body" id="tab-routes" role="tabpanel">
+    <aside class="route-index">
+      <div class="index-tools">
+        <input type="search" id="route-filter" placeholder="Filter routes, requests, handlers" spellcheck="false" autocomplete="off">
+        <div class="verbs" id="verbs"></div>
+      </div>
+      <div class="route-list scroll" id="route-list" tabindex="0"></div>
+    </aside>
+    <section class="trace">
+      <div class="trace-head">
+        <nav class="crumbs" id="crumbs" aria-label="Breadcrumbs"></nav>
+        <div class="deep-link"><span>Link</span><code id="deep-link"></code><button type="button">Copy</button></div>
+      </div>
+      <div class="trace-body scroll" id="trace"></div>
+    </section>
+  </div>
+  <div class="atlas-body single scroll" id="tab-features" role="tabpanel" hidden></div>
+  <div class="atlas-body single scroll" id="tab-projects" role="tabpanel" hidden></div>
+</section>
+<!-- section: js -->
+<script>
+// Option C, Endpoint atlas: routes first. A route index on the left; on the right the route traced
+// to its request contract and handler, and every type of that request's family across projects.
+// A Features tab lays the feature slices out against the projects they span.
+'use strict';
+
+renderRepoBar($('#repo-bar'));
+
+const VERBS = ['GET', 'POST', 'PUT', 'DELETE'];
+const state = {
+  tab: PARAMS.get('tab') ?? (MAP.routeCount ? 'routes' : 'features'),
+  query: '', verbs: new Set(VERBS), missingOnly: false,
+};
+
+function renderTabs() {
+  const sliceLabels = new Set(MAP.slices.filter(s => s.tier !== 'Outside').map(s => s.label));
+  const tabs = [
+    ['routes', 'Routes', MAP.routeCount],
+    ['features', 'Features × projects', sliceLabels.size],
+    ['projects', 'Projects', MAP.projectCount],
+  ];
+  $('#tabs').innerHTML = tabs.map(([id, text, n]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${state.tab === id}">${text}<span class="count">${fmt(n)}</span></button>`).join('')
+    + '<span class="hint">Route → request → handler, across projects</span>';
+  for (const [id] of tabs) $('#tab-' + id).hidden = state.tab !== id;
+}
+
+$('#tabs').addEventListener('click', event => {
+  const b = event.target.closest('[data-tab]');
+  if (!b) return;
+  state.tab = b.dataset.tab;
+  const params = new URLSearchParams(location.search);
+  params.set('tab', state.tab);
+  history.replaceState(null, '', '?' + params + location.hash);
+  render();
+});
+
+function templateHtml(template, q) {
+  const text = template.replace(/^api\//, '');
+  return highlight(text, q).replace(/\{[^}]*\}/g, m => `<span class="param">${m}</span>`);
+}
+
+function visibleRoutes() {
+  const q = state.query.trim();
+  return MAP.routes.filter(r => state.verbs.has(r.verb) && (!state.missingOnly || !r.handler)
+    && (!q || matchScore(r.template, q) || matchScore(r.request, q) || (r.handler && matchScore(r.handler.split('.').slice(-2).join('.'), q))));
+}
+
+function renderRouteIndex(selected) {
+  const counts = Object.fromEntries(VERBS.map(v => [v, MAP.routes.filter(r => r.verb === v).length]));
+  const missing = MAP.routes.filter(r => !r.handler).length;
+  $('#verbs').innerHTML = VERBS.filter(v => counts[v]).map(v => `<button type="button" data-verb="${v}" aria-pressed="${state.verbs.has(v)}">${verbBadge(v)}<span class="count">${counts[v]}</span></button>`).join('')
+    + (missing ? `<button type="button" class="missing-toggle" data-missing aria-pressed="${state.missingOnly}"><span class="danger">●</span> No handler <span class="count">${missing}</span></button>` : '');
+  if (!MAP.routeCount) {
+    $('#route-list').innerHTML = `<div class="empty">No <span class="mono">[ApiRoute]</span> contracts in ${esc(MAP.source)}.<br>This repository's map is its projects and slices: see Features × projects.</div>`;
+    return;
+  }
+  const q = state.query.trim();
+  const html = [];
+  let group = null;
+  const routes = visibleRoutes();
+  const groupCounts = {};
+  for (const r of routes) groupCounts[r.group] = (groupCounts[r.group] ?? 0) + 1;
+  for (const r of routes) {
+    if (r.group !== group) {
+      group = r.group;
+      html.push(`<div class="route-group"><span>${esc(group)}</span><span class="count">${groupCounts[group]}</span></div>`);
+    }
+    html.push(`<div class="route-row" ${go(r)} aria-selected="${r === selected}">${verbBadge(r.verb)}<span class="tpl">${templateHtml(r.template, q)}</span>
+      <span class="danger" title="No handler">${r.handler ? '' : '●'}</span>
+      <span class="req">${highlight(r.request, q)}${r.handlerType ? ' → ' + esc(r.handlerType.project.name) : ' → no handler'}</span></div>`);
+  }
+  if (!routes.length) html.push('<div class="empty">No route matches.</div>');
+  $('#route-list').innerHTML = html.join('');
+  $('.route-row[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+}
+
+// The request's family: every type named after the request's first segment (CreateRole.Command ->
+// CreateRole), in any project. It shows the whole vertical slice of one endpoint.
+function familyOf(route) {
+  const base = route.request.split('.')[0];
+  const re = new RegExp('(^|\\.)' + base.replace(/[^A-Za-z0-9_]/g, '') + '(\\b|\\.|ActionSet|Action|Page|Model)');
+  const byProject = new Map();
+  for (const t of MAP.types) {
+    if (t.name === base || t.name.startsWith(base + '.') || re.test(t.name)) {
+      if (!byProject.has(t.project)) byProject.set(t.project, []);
+      byProject.get(t.project).push(t);
+    }
+  }
+  return { base, byProject };
+}
+
+function traceHtml(r) {
+  const { base, byProject } = familyOf(r);
+  const sameTemplate = MAP.routes.filter(x => x.template === r.template && x !== r);
+  return `<div class="pane">
+    <h2 class="mono" style="font-size:18px">${verbBadge(r.verb)} ${esc(r.template)}</h2>
+    ${chainHtml(r)}
+    <h3>The ${esc(base)} family across projects (${[...byProject.values()].reduce((n, l) => n + l.length, 0)} types in ${byProject.size} projects)</h3>
+    <div class="family">${[...byProject].map(([p, types]) => `<div class="card"><h4>${linkTo(p, esc(p.name))}<span class="count">${types.length}</span></h4>
+      <ul>${types.map(t => `<li><span class="kind">${esc(t.typeKind)}</span>${linkTo(t, highlight(t.name, base), 'mono')} <span class="muted" style="font-size:11px">${esc(t.slice.label)}</span></li>`).join('')}</ul></div>`).join('')}</div>
+    ${sameTemplate.length ? `<h3>Other verbs on this template</h3>${routeTable(sameTemplate, '')}` : ''}
+  </div>`;
+}
+
+function renderRoutes() {
+  const node = nodeFromHash();
+  const selected = node?.kind === 'route' ? node : (node ? null : visibleRoutes()[0] ?? null);
+  renderRouteIndex(selected);
+  const shown = node ?? selected;
+  $('#crumbs').innerHTML = crumbsFor(shown);
+  $('#deep-link').textContent = deepLinkOf(shown);
+  $('#trace').innerHTML = shown?.kind === 'route' ? traceHtml(shown) : paneFor(shown, { hideTests: false });
+}
+
+function renderFeatures() {
+  const node = nodeFromHash();
+  const sliced = MAP.slices.filter(s => s.tier !== 'Outside');
+  const labels = new Map();
+  const projectTotals = new Map();
+  for (const s of sliced) {
+    if (!labels.has(s.label)) labels.set(s.label, { tier: s.tier, total: 0, cells: new Map() });
+    const row = labels.get(s.label);
+    row.total += s.types.length;
+    row.cells.set(s.project, s);
+    projectTotals.set(s.project, (projectTotals.get(s.project) ?? 0) + s.types.length);
+  }
+  const rows = [...labels].sort((a, b) => (a[1].tier === 'Substrate') - (b[1].tier === 'Substrate') || b[1].total - a[1].total);
+  const columns = [...projectTotals].sort((a, b) => b[1] - a[1]).map(([p]) => p);
+  const max = Math.max(1, ...sliced.map(s => s.types.length));
+  const outside = MAP.slices.filter(s => s.tier === 'Outside');
+  const shade = n => `background: color-mix(in srgb, var(--accent) ${Math.round(12 + 70 * Math.sqrt(n / max))}%, transparent)`;
+  const matrix = !rows.length ? `<div class="empty">No type in ${esc(MAP.source)} sits under a project's slice root, so there are no feature slices to lay out.
+      ${fmt(outside.reduce((n, s) => n + s.types.length, 0))} types are outside slices; the Projects tab lists them by project.</div>` : `
+    <p class="matrix-note">Rows are feature slices (namespace under each project's slice root, TWA0009). Columns are the ${columns.length} projects that have them. A cell is that slice's type count in that project; click it to open the slice. ${fmt(outside.reduce((n, s) => n + s.types.length, 0))} types sit outside any slice root and are not shown.</p>
+    <div class="matrix-wrap"><table class="matrix"><thead><tr><th>Slice</th>${columns.map(p => `<th><span>${esc(p.name)}</span></th>`).join('')}<th class="total"><span>Total</span></th></tr></thead><tbody>
+      ${rows.map(([label, row]) => `<tr><th>${esc(label)} <span class="dot fill-${row.tier}" style="display:inline-block;width:8px;height:8px;border-radius:50%" title="${row.tier}"></span></th>
+        ${columns.map(p => { const s = row.cells.get(p); return s ? `<td class="cell" ${go(s)} style="${shade(s.types.length)}" title="${esc(label)} in ${esc(p.name)}: ${s.types.length} types">${s.types.length}</td>` : '<td></td>'; }).join('')}
+        <td class="total">${fmt(row.total)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  $('#tab-features').innerHTML = `<div class="pane">${matrix}${node && node.kind !== 'route' ? `<div style="margin-top:var(--devtools-space-l)"><nav class="crumbs">${crumbsFor(node)}</nav><div class="deep-link"><span>Link</span><code>${esc(deepLinkOf(node))}</code></div>${paneFor(node)}</div>` : ''}</div>`;
+}
+
+function renderProjects() {
+  $('#tab-projects').innerHTML = overviewPane({ hideTests: false, top: MAP.projectCount });
+}
+
+function render() {
+  renderTabs();
+  if (state.tab === 'routes') renderRoutes();
+  if (state.tab === 'features') renderFeatures();
+  if (state.tab === 'projects') renderProjects();
+}
+
+$('#route-filter').addEventListener('input', event => { state.query = event.target.value; render(); });
+$('#verbs').addEventListener('click', event => {
+  const b = event.target.closest('button');
+  if (!b) return;
+  if (b.dataset.verb) { if (state.verbs.has(b.dataset.verb)) state.verbs.delete(b.dataset.verb); else state.verbs.add(b.dataset.verb); }
+  if (b.hasAttribute('data-missing')) state.missingOnly = !state.missingOnly;
+  render();
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === '/' && document.activeElement.tagName !== 'INPUT') { event.preventDefault(); $('#route-filter').focus(); return; }
+  if (state.tab !== 'routes' || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  const routes = visibleRoutes();
+  const current = nodeFromHash();
+  const i = Math.max(-1, routes.indexOf(current?.kind === 'route' ? current : routes[0]));
+  const next = routes[Math.max(0, Math.min(routes.length - 1, i + (event.key === 'ArrowDown' ? 1 : -1)))];
+  if (next) { event.preventDefault(); navigate(next); }
+});
+
+window.addEventListener('mockup-navigate', () => {
+  const node = nodeFromHash();
+  if (node?.kind === 'route') state.tab = 'routes';
+  render();
+});
+render();
+</script>
