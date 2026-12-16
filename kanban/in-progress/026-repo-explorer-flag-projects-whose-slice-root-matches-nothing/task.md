@@ -23,18 +23,18 @@ repository has very few slices when the real problem is a missing `TimeWarpSlice
 
 ## Acceptance criteria
 
-- [ ] `RepositoryMap` carries the unmatched flag per project, and a fixture test proves a matched project is not flagged and an unmatched one is.
-- [ ] The overview and the tree show the flag and hint on the flagged projects only.
-- [ ] The overview states the outside-slices count and the total.
-- [ ] `timewarp-architecture`'s and this repository's counts are in `## Results`.
-- [ ] Evidence screenshot of a flagged project in both themes.
-- [ ] `./bin/dev build` green and existing runfiles pass.
+- [x] `RepositoryMap` carries the unmatched flag per project, and a fixture test proves a matched project is not flagged and an unmatched one is.
+- [x] The overview and the tree show the flag and hint on the flagged projects only.
+- [x] The overview states the outside-slices count and the total.
+- [x] `timewarp-architecture`'s and this repository's counts are in `## Results`.
+- [x] Evidence screenshot of a flagged project in both themes.
+- [x] `./bin/dev build` green and existing runfiles pass.
 
 ## Checklist
 
-- [ ] Match fact on the project map
-- [ ] Flag and hint in overview and tree
-- [ ] Counts and evidence
+- [x] Match fact on the project map
+- [x] Flag and hint in overview and tree
+- [x] Counts and evidence
 
 ## Depends on
 
