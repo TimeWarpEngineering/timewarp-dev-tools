@@ -80,3 +80,7 @@ timewarp-architecture the overview reads 43 of 55.
 - "Matched" is read as at least one type at or under the slice root (any slice that is not Outside),
   so a project with no types is flagged too: its slice root matches nothing, and the task says the
   builder does not invent a match.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 78f2666c-7470-485f-b692-1d1a502ff616, max-turns 500, Done — 2026-12-16T16:47:17Z
