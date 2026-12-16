@@ -184,3 +184,7 @@ Expect:
 - The handler link opens the handler type's pane (URL `/repo-explorer/types/…#type-…`).
 - A repository with no routes shows "0 (no [ApiRoute] routes in this repository)" on the overview
   and "No [ApiRoute] route names this type…" on a type pane.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e5e692aa-1a0f-473d-aa2b-35725a8a250d, max-turns 500, Done — 2026-12-16T08:12:50Z
