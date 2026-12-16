@@ -4,8 +4,10 @@ T5 of task 018's follow-up table (card `023`). Depends on `020`.
 
 ## Description
 
-`timewarp-architecture` has 3,843 types and 55 projects. The tree from `019` renders every type in
-an expanded slice, and works only with Tab and Enter. Task 018 chose (T5) to virtualize long lists
+`timewarp-architecture` has 3,879 types, 55 projects and 94 routes (re-measured by card `021`). The
+tree from `019`–`021` renders every row in an expanded project, slice or route area, works only
+with Tab and Enter, and does not scroll a selected row into view: a cold deep link selects a node
+that can sit below the sidebar's fold (card `020`'s refactor proposal; its evidence scrolled by hand). Task 018 chose (T5) to virtualize long lists
 and to make the tree navigable from the keyboard.
 
 ## Requirements
@@ -18,6 +20,10 @@ and to make the tree navigable from the keyboard.
   Focus stays visible in both themes.
 - Filtering and hiding tests keep working with virtualization on, and a filtered tree still scrolls
   to a selected node.
+- **Scroll to selected.** When a node becomes selected by a URL (cold load, Back/Forward, a pane
+  link) the sidebar scrolls so its row is visible, for project, slice, type and route rows alike. A
+  tree click does not jump the sidebar.
+- The **Routes** group (card `021`) is part of the same virtualized, keyboard-navigable tree.
 - The type list inside a pane keeps its own scroll and its own keyboard reachability.
 - No version bump and no release.
 
@@ -26,6 +32,7 @@ and to make the tree navigable from the keyboard.
 - [ ] On `timewarp-architecture`, expanding the largest project and scrolling stays responsive, measured and recorded.
 - [ ] `/`, `Escape`, arrows, Home/End and Enter work as above, and focus is always visible.
 - [ ] Filter, hide tests and selection still work with virtualization on, including scroll-to-selected.
+- [ ] A cold link to a type, a slice and a route deep in `timewarp-architecture` shows the selected row in the sidebar without manual scrolling.
 - [ ] bUnit test for keyboard movement and fold state; Playwright test for the large list and focus visibility.
 - [ ] Evidence screenshot of a scrolled, focused row in both themes.
 - [ ] `./bin/dev build` green and existing runfiles pass.
