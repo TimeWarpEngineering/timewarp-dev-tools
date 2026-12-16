@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1796
-- Effort: 3
+- Lines changed: 146
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,3 +26,11 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-16
+**Diff scope:** commits `2600567` and `24e4484` since round 1 (`d6da949`). Product delta is `.route-row .node-name` wrapping in `RepoExplorerPage.razor.css` and the recaptured `repo-explorer-routes-post-api-admin-roles-*` screenshots. Kitchen notes in the same commits.
+**Effort:** 1 (general only). Roster axes: general. Turn cap 80.
+**Re-review:** M1 (route-template ellipsis), plus the fix delta for new defects.
+**Session IDs:** review-2 oracle on this walk (Grok).
