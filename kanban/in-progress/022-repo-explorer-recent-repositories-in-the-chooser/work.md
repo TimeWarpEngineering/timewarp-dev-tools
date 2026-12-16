@@ -69,6 +69,14 @@ Delete the second copy and pick it: the "does not exist" message shows with the 
 the list still there; picking the fixture maps it again. Restart the host: the list holds only the
 fixture.
 
+### Review
+
+Round 1, general, effort 2. Counts: bug 1 open, suggestion 0, nit 0. M1 is open, so disposition is not written. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1: Blocked — open M1
+
 ## Notes
 
 - Port 5290 was held by another session's host from the master checkout during evidence capture;
@@ -77,6 +85,12 @@ fixture.
 - The branch was rebased onto origin/master (task 024 had landed) before any change; the only branch
   commit was the kanban move, which master already had.
 
+## Learnings
+
+- Misread: the acceptance asks for a bUnit test of the list's order, dedupe, cap, and reload. The goal restatement puts those cases on the `RepositoryExplorer` runfile and limits the bUnit test to the popover, picking, and a removed path. The runfile does cover order, dedupe, the cap, and reload. Not a finding: that file owns the list rules, and a second copy in the bUnit test would duplicate them.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9dd32fed-fb44-49d2-a6db-e8ebbe1cfc5a, max-turns 500, Done — 2026-12-16T15:15:38Z
+- Review oracle: general, effort 2, grok session 01a27f6c-e899-7961-869f-3f7070fab079, turn cap 120, round 1, M1 open — 2026-12-16
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27f6c-e899-7961-869f-3f7070fab079, max-turns 120, artifacts general.md, merged.md — 2026-12-16T15:25:46Z
