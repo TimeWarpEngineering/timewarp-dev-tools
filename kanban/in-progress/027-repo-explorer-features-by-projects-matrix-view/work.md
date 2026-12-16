@@ -94,6 +94,26 @@ Gates on the committed tree:
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-route-tree.render.cs`: 5 passed (covers FollowRoute and the page).
 - `./bin/dev deps check`: not run; no package reference changed.
 
+Fix pass (implement-fix-2, CI red):
+
+- `./bin/dev build`: green (0 warnings, 0 errors).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-progress.render.cs`: 3 passed, 8 runs in a row (before the fix it failed about 1 run in 2 to 3 locally, at line 168).
+
+### CI fix: SupersededLoad_Should_ShowTheNewLoadsStageOnly
+
+CI run 49901739160 failed on both attempts with one test,
+`repo-explorer-progress.render.cs` `SupersededLoad_Should_ShowTheNewLoadsStageOnly` (line 168: the
+bar's root stayed empty for 30 s). Master is red with the same test since PR #26 (run 49894220522),
+so this diff did not cause it. The failure is a test thread-starvation flake. Instrumented runs
+showed `Adopt` for the later load landing exactly 30 s after the last render, when the wait timed
+out. The later load is a `Task.Run` task. The test's `await later.WaitAsync(Wait)` resumed inline on
+the pool thread that finished it, ahead of the page's `LatestAsync` continuation. That continuation
+is registered only once the earlier load's map build ends, and that build was often still running.
+The test then called the blocking `WaitForAssertion`, which held that thread, so the page's
+continuation (and the render that shows the root) could not run until the timeout. Fix: that one wait is now
+`await WaitForAssertionAsync(...)`, which frees the thread. The Design region records why. No
+product change: the product's load path never blocks a pool thread.
+
 ### Review
 
 Round 1, effort 3, roster general, turn cap 200. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean. No open findings and no wontfix. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Gates were not re-run; the record above is the build and the named runfiles.
@@ -129,3 +149,4 @@ Misread, recorded and not filed. The requirements bullet says "a project outside
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 48caacae-5bfd-48e8-b605-dbd5df8691c8, max-turns 500, Done — 2026-12-16T20:39:08Z
 - Review oracle: general, grok, session 01a28095-0ca3-7aa1-8d69-5f5521974fee, effort 3, roster general, round 1, turn cap 200, artifacts round-1/general.md, round-1/merged.md, disposition.md — 2026-12-17
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28095-0ca3-7aa1-8d69-5f5521974fee, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T20:50:26Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 46135843-938b-4f21-b9c3-88fa58649e5f, max-turns 500, Done — 2026-12-16T21:11:13Z
