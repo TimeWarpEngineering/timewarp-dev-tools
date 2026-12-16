@@ -189,3 +189,7 @@ Expect:
   At 1280 the chain stacks vertically.
 - The overview has no routes table; it lists Routes, Route areas and Without a handler. This
   repository shows no Routes group and "0 (no [ApiRoute] routes in this repository)".
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b86f0fe9-3557-4f1d-a22e-52afecaad818, max-turns 500, Done — 2026-12-16T13:49:19Z
