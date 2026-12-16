@@ -24,7 +24,7 @@ partial class RepoExplorerState
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         RepositoryExplorerResult repositoryExplorerResult = await repositoryExplorer.LatestAsync(repositoryExplorer.ReloadAsync());
-        RepoExplorerState.Adopt(repositoryExplorerResult);
+        RepoExplorerState.Adopt(repositoryExplorerResult, repositoryExplorer.RecentRepositories);
       }
     }
   }
