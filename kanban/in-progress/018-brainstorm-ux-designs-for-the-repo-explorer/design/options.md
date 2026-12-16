@@ -308,3 +308,12 @@ the theme, and **Change repository…** switches between the two maps.
 `tools/build-mockups.py` rebuilds `mockups/*.html` from `tools/mockup-source/` and `data/`.
 `tools/extract-map.py` turned the live page's HTML into `data/*.json`, and asserts that its counts
 match the page's own summary line. `tools/take-screenshots.sh` takes the screenshots in `evidence/`.
+
+## Alternative ideas: the Repo Lab
+
+A second session produced five deliberately unusual prototypes — a transit map, a radial taxonomy,
+a call-flow river, a pinboard, and a terminal — as idea generators, not as options. They are in
+[alternatives/](alternatives/) with their own [readme](alternatives/readme.md), and their data is a
+hand-written sample of this repository rather than the live map. They do not change the side-by-side
+table. They sharpen two pieces that are already inside A: the route chain drawn as a ribbon or a
+thread (T3), and the filter box doubling as an address bar (T7).
