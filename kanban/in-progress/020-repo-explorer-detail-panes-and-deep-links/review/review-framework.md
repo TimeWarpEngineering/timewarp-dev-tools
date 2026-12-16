@@ -26,3 +26,12 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-16
+**Diff scope:** delta since round 1. Product change is `2293b54` (`RepoExplorerPage.FollowRouteAsync` re-follows until `RouteSubPath` matches the current sub-path). Kitchen notes for that fix are in the same commit. Round 1 files stay frozen.
+**Plan / brief:** `task.md`, compared again with `## Goal (implementer restatement)`. The fix restores "a load of that URL selects the matching node" when a follow of the overview overlaps a later navigation.
+**Effort:** 1 (this round's prompt). Roster axes: general.
+**Reviewer roster:** general
+**Session IDs:** review oracle, grok; no vendor session id was supplied in the walk prompt.
