@@ -37,6 +37,7 @@ Acceptance, in my words:
 
 - Round 1: Done
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 - `NodeRoute` (`map/node-route.cs`) owns the slug rule, the three node sub-paths and `Match`
@@ -224,7 +225,9 @@ Expect:
 
 Round 1, effort 3, roster general (one reviewer). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition at the time: clean (no findings).
 
-Round 2, effort 1, roster general (one reviewer), delta `2293b54` only. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean (no findings across both rounds). Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 files were not overwritten. This review read the follow-loop diff, the `FollowRoute` handler, and the CI-fix gates recorded above; it did not re-run `./bin/dev build`, the runfiles, or `ganda repo audit`. It viewed `evidence/repo-explorer-type-dark-1886.png`.
+Round 2, effort 1, roster general (one reviewer), delta `2293b54` only. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition at the time: clean (no findings across both rounds). Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 files were not overwritten. This review read the follow-loop diff, the `FollowRoute` handler, and the CI-fix gates recorded above; it did not re-run `./bin/dev build`, the runfiles, or `ganda repo audit`. It viewed `evidence/repo-explorer-type-dark-1886.png`.
+
+Round 3, effort 1, roster general (one reviewer), delta `f7b84e6` only. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean (no findings across all three rounds). Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`. Earlier round files were not overwritten. This review read the harness diff, bUnit's `NavigateToCore` (decompiled; `Uri` is set on the renderer dispatcher, and with no location-changing handler that assignment does not yield), and the CI-fix-pass-2 gates recorded above; it did not re-run `./bin/dev build`, the runfiles, or `ganda repo audit`. It viewed `evidence/repo-explorer-type-dark-1886.png`.
 
 ## Session
 
@@ -237,6 +240,7 @@ Round 2, effort 1, roster general (one reviewer), delta `2293b54` only. Counts: 
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 735dc7a8-73e8-4c9b-a891-b59abfcc2c3c, max-turns 500, Done — 2026-12-16T12:49:43Z
 - Review oracle: grok, round 2, effort 1, roster general, disposition clean (2026-12-16). No vendor session id in the walk prompt. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 51bfc122-8321-4874-b823-d077b4b32a81, max-turns 500, Done — 2026-12-16T13:13:39Z
+- Review oracle: grok, round 3, effort 1, roster general, disposition clean (2026-12-16). Session `01a27efd-1d69-7370-916d-cd4448677a26`. Artifacts: `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Learnings
 
@@ -245,6 +249,8 @@ The goal restatement treats every URL segment as a slug, including the project. 
 The restatement's "diagnostics whose text names the project file" matches the map: workspace diagnostics are plain messages (`RepositoryLoad.Diagnostics`), so the text of the project path is the attribution the map has.
 
 Round 2 compared the restatement with the task again. No new mismatch. The slug notes above still stand; the follow-loop fix does not change them.
+
+Round 3 compared the restatement with the task again. No new mismatch. The slug notes above still stand; the routes-harness fix does not change panes, slugs, or URLs.
 
 ## Blocked
 
