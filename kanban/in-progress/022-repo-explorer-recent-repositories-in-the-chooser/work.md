@@ -80,12 +80,14 @@ fixture.
 
 ### Review
 
-Round 1, general, effort 2. Counts: bug 1 open, suggestion 0, nit 0. M1 is open, so disposition is not written. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+Round 1, general, effort 2. Counts then: bug 1 open (M1). Paths: `review/round-1/general.md`, `review/round-1/merged.md`.
+
+Round 2, general, effort 1. Re-reviewed the M1 fix delta (commit `96e48b9`) and `evidence/repo-explorer.png`. M1 is fixed. Final counts: bug 0 open, 1 fixed; suggestion 0; nit 0. Disposition: clean. No wontfix, no escalation. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - Review M1 fix (implement-fix-2): `RepositoryExplorer.Remember` no longer skips a load another
@@ -112,3 +114,4 @@ Round 1, general, effort 2. Counts: bug 1 open, suggestion 0, nit 0. M1 is open,
 - Review oracle: general, effort 2, grok session 01a27f6c-e899-7961-869f-3f7070fab079, turn cap 120, round 1, M1 open — 2026-12-16
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27f6c-e899-7961-869f-3f7070fab079, max-turns 120, artifacts general.md, merged.md — 2026-12-16T15:25:46Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session ec69a500-8d1a-4d4a-b8ee-de17368bf2e3, max-turns 500, Done — 2026-12-16T15:27:49Z
+- Review oracle: general, effort 1, grok session 01a27f77-ed32-7c73-ae77-88a9bf7a563a, turn cap 80, round 2, M1 fixed, disposition clean — 2026-12-16
