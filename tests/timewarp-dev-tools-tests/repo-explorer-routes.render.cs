@@ -23,7 +23,11 @@
 // what the shell's PluginHost cascades. RoutedPage stands in for the shell's router: Follow reads
 // bUnit's NavigationManager URL and cascades a new context with its sub-path, the way the router
 // does after a navigation (a tree click, a link, Back or Forward); the browser's own history is
-// covered by repo-explorer-deep-links.browser.cs.
+// covered by repo-explorer-deep-links.browser.cs. A step from one type to another waits on the
+// pane's node key (WaitForNode), since the pane kind is already "type" before the follow lands.
+// bUnit's NavigateTo sets Uri in a work item it queues on the renderer's dispatcher, so Follow reads
+// the URL inside its own dispatcher work item, which runs after that one; read from the test thread,
+// the URL can still be the old one and the page is handed the old sub-path.
 // The repository is in memory (an AdhocWorkspace, sources as strings, the runtime's core library as
 // the only reference): app-domain has an Orders slice with a route and its handler, an Admin.Roles
 // slice with a nested and a generic type, the platform slice, substrate and outside types; App.Web
@@ -128,7 +132,7 @@ namespace RepoExplorerRoutes_
 
       await routedPage.NavigateAsync("types/app-features-orders-order");
 
-      routedPage.WaitForPane("type");
+      routedPage.WaitForNode("type:type-app-features-orders-order");
       routedPage.Find("[data-qa=repo-explorer-type-no-routes]").TextContent.ShouldBe("No [ApiRoute] route names this type as its request or its handler.");
     }
 
@@ -301,26 +305,30 @@ namespace RepoExplorerRoutes_
     public void WaitForPane(string pane) =>
       WaitForAssertion(() => Find("[data-qa=repo-explorer-pane]").GetAttribute("data-pane").ShouldBe(pane, Find("[data-qa=repo-explorer-pane]").TextContent));
 
+    public void WaitForNode(string nodeKey) =>
+      WaitForAssertion(() => Find("[data-qa=repo-explorer-pane]").GetAttribute("data-node-key").ShouldBe(nodeKey, Find("[data-qa=repo-explorer-pane]").TextContent));
+
     public string[] Crumbs() =>
       [.. FindAll("[data-qa=repo-explorer-crumb]").Select(element => $"{element.GetAttribute("data-crumb")}={element.TextContent}={element.GetAttribute("href")}")];
 
     public Task ClickNodeAsync(string nodeKey) => RenderedComponent.InvokeAsync(() => Node(nodeKey).ClickAsync(new()));
 
-    public Task FollowAsync()
-    {
-      string relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-      string path = relative.Split('#', '?')[0];
-      string subPath = path.Length > RepoExplorerPlugin.Id.Length ? path[(RepoExplorerPlugin.Id.Length + 1)..] : "";
-      return RenderedComponent.InvokeAsync
+    public Task FollowAsync() =>
+      RenderedComponent.InvokeAsync
       (
-        () => RenderedComponent.Render
-        (
-          parameters => parameters
-            .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
-            .AddChildContent<RepoExplorerPage>()
-        )
+        () =>
+        {
+          string relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+          string path = relative.Split('#', '?')[0];
+          string subPath = path.Length > RepoExplorerPlugin.Id.Length ? path[(RepoExplorerPlugin.Id.Length + 1)..] : "";
+          RenderedComponent.Render
+          (
+            parameters => parameters
+              .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
+              .AddChildContent<RepoExplorerPage>()
+          );
+        }
       );
-    }
 
     public async Task NavigateAsync(string subPath)
     {

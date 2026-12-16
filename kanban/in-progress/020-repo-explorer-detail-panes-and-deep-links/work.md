@@ -175,6 +175,18 @@ segment is dot-free) is `EveryNode_Should_RoundTripThroughItsSubPath` in `node-r
   `./bin/dev build`: green, 0 warnings, 0 errors.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-routes.render.cs`: 7/7 passed (holds the CI failure).
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs`: 7/7 passed.
+- CI fix pass 2 (CI run 49801680827 red: `HandlerTypeLink_Should_ListItsRouteAsTheHandler` and
+  `TestProjectLink_Should_ShowTestProjectsSoItsRowShows` in `repo-explorer-routes.render.cs`).
+  Reproduced locally: 2 of 3 runs failed before the fix. Cause was the test harness, not the page.
+  bUnit 2.15's `NavigateToCore` sets `Uri` in a work item it queues on the renderer's dispatcher.
+  `RoutedPage.FollowAsync` read the URL from the test thread, so it could hand the page the old
+  sub-path. A trace of the page's follow loop showed the page following `sub=` after the test
+  navigated to `types/app-tests-ordertests`. Fix: `FollowAsync` reads the URL inside its own
+  dispatcher work item, which runs after bUnit's. The handler test waits on the pane's
+  `data-node-key` (`WaitForNode`), because the pane kind is already `type` before the follow lands.
+  No product change.
+  `./bin/dev build`: green, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-routes.render.cs`: 7/7 passed, 6 runs in a row (edited).
 
 ### How to validate
 
