@@ -111,3 +111,7 @@ Gates on the committed tree:
   checkbox, shared, and the matrix bar says how many test projects it hides.
 - A label URL clears the tree selection, as the overview does: a label is not a tree node.
 - Evidence host ran on port 5297: another session's host held 5290, so `dev run` could not bind.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 48caacae-5bfd-48e8-b605-dbd5df8691c8, max-turns 500, Done — 2026-12-16T20:39:08Z
