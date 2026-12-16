@@ -74,6 +74,16 @@ Acceptance, in my words:
   pass changed no product file, so the gates below still describe this tree.
 - Shell link colour: the shell has no link token, so the detail stylesheet uses the Diagrams
   viewport's accent pair (`#2f5fc4` light, `#8aa4f0` dark).
+- CI fix pass 1 (2026-12-16): PR #20 CI run 49798723757 failed
+  `TestProjectLink_Should_ShowTestProjectsSoItsRowShows` (pane stayed `overview` after the test
+  navigated to `types/app-tests-ordertests`). The cause was a race in the page. The overview shows as
+  soon as `LoadRepository` adopts the map, but the cold load's `FollowRoute("")` runs only after
+  that, in the first `OnParametersSetAsync`. A navigation landing in between dispatches a second
+  `FollowRoute`, and when the stale `""` follow finished last it left the overview selected with no
+  later parameter change to re-follow. `FollowRouteAsync` in `RepoExplorerPage.razor` now re-reads
+  the current sub-path after each dispatch and follows until `RouteSubPath` matches it, so the last
+  finisher always applies the URL on screen. The page looks the same, so the existing evidence
+  still covers it.
 
 ## Spec corrections
 
@@ -161,6 +171,10 @@ segment is dot-free) is `EveryNode_Should_RoundTripThroughItsSubPath` in `node-r
 - `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs`: 5/5 passed (covers the page in the standalone host).
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer.references.cs`: 2/2 passed (the plugin still references no HTTP client or shell).
 - `./bin/dev deps check`: not run (no package reference changed; the dev CLI has no such command).
+- CI fix pass 1 (page change only, no test file edited; covering files by `RepoExplorerPage`):
+  `./bin/dev build`: green, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-routes.render.cs`: 7/7 passed (holds the CI failure).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs`: 7/7 passed.
 
 ### How to validate
 
@@ -206,6 +220,7 @@ Round 1, effort 3, roster general (one reviewer). Counts: bug 0 open / 0 fixed /
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1dc47a17-db5e-4945-b468-617566f39ab9, max-turns 500, Done — 2026-12-16T12:25:17Z
 - Review oracle: grok, round 1, effort 3, roster general, disposition clean (2026-12-16). No vendor session id in the walk prompt.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27ed1-351f-7ef2-b5f7-275614e023f8, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T12:39:35Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 735dc7a8-73e8-4c9b-a891-b59abfcc2c3c, max-turns 500, Done — 2026-12-16T12:49:43Z
 
 ## Learnings
 
