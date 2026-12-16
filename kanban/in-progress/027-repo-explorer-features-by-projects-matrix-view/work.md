@@ -94,6 +94,10 @@ Gates on the committed tree:
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-route-tree.render.cs`: 5 passed (covers FollowRoute and the page).
 - `./bin/dev deps check`: not run; no package reference changed.
 
+### Review
+
+Round 1, effort 3, roster general, turn cap 200. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean. No open findings and no wontfix. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Gates were not re-run; the record above is the build and the named runfiles.
+
 ## Spec corrections
 
 - Original: "a project outside slices is a row of its own at the end". Read as: the types that sit
@@ -104,6 +108,10 @@ Gates on the committed tree:
   no label view, so this task adds one: `/repo-explorer/labels/{label}`, a pane listing that label's
   slices across projects, each linking to its slice pane.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - The matrix filter is its own box, not the sidebar filter: the sidebar's matches project and type
@@ -112,6 +120,12 @@ Gates on the committed tree:
 - A label URL clears the tree selection, as the overview does: a label is not a tree node.
 - Evidence host ran on port 5297: another session's host held 5290, so `dev run` could not bind.
 
+## Learnings
+
+Misread, recorded and not filed. The requirements bullet says "a project outside slices is a row of its own at the end." The restatement reads that as one Outside slices row (the glossary's Outside slices group: types whose namespace is outside the slice root), pinned last, with projects staying columns. A project with an unmatched slice root then shows its count in that row, not as a row of its own. That reading matches the acceptance criterion ("an outside slices row"), task 018's T9, and the spec correction already in this file. The matrix that shipped follows the restatement.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 48caacae-5bfd-48e8-b605-dbd5df8691c8, max-turns 500, Done — 2026-12-16T20:39:08Z
+- Review oracle: general, grok, session 01a28095-0ca3-7aa1-8d69-5f5521974fee, effort 3, roster general, round 1, turn cap 200, artifacts round-1/general.md, round-1/merged.md, disposition.md — 2026-12-17
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28095-0ca3-7aa1-8d69-5f5521974fee, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T20:50:26Z
