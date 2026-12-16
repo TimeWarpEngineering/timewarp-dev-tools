@@ -28,6 +28,9 @@
 // It lives here so a re-render during the load keeps it. StartLoading and Adopt clear it, so a new
 // load never starts on the previous load's last stage and a finished or failed load shows its
 // summary or message alone.
+// Recent repositories (task 022): RecentRepositories is the chooser's list, copied from
+// RepositoryExplorer.RecentRepositories (the singleton owns it) each time a load is adopted and each
+// time the popover opens, so a repository another circuit mapped shows when this page next looks.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -43,6 +46,8 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
   public FolderListing? FolderListing { get; private set; }
 
   public bool ChooserOpen { get; private set; }
+
+  public ImmutableArray<string> RecentRepositories { get; private set; } = [];
 
   public string Filter { get; private set; } = "";
 
@@ -67,6 +72,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     RepositoryLoadStatus = null;
     FolderListing = null;
     ChooserOpen = false;
+    RecentRepositories = [];
     Filter = "";
     HideTests = true;
     ExpandedNodes = [];
@@ -79,10 +85,11 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
   public bool IsOpen(string key, bool autoOpen) =>
     Filtered ? autoOpen ^ FilterToggledNodes.Contains(key) : ExpandedNodes.Contains(key);
 
-  private void Adopt(RepositoryExplorerResult repositoryExplorerResult)
+  private void Adopt(RepositoryExplorerResult repositoryExplorerResult, ImmutableArray<string> recentRepositories)
   {
     string? previousRoot = RepositoryExplorerResult?.RepositoryMap?.RepositoryRoot;
     RepositoryExplorerResult = repositoryExplorerResult;
+    RecentRepositories = recentRepositories;
     Loading = false;
     RepositoryLoadStatus = null;
     if (repositoryExplorerResult.RepositoryMap is not RepositoryMap repositoryMap)

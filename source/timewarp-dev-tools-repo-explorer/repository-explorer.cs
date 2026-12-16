@@ -32,6 +32,15 @@
 // GateLock. The event fires on a worker thread; a page marshals it onto its circuit. Each stage start
 // and completion is logged at Information with its elapsed time, which is how the boundaries in task
 // 024 were measured.
+// Recent repositories (task 022, decision D3 of task 018): RecentRepositories is the roots this host
+// run mapped, once each, at most RecentRepositoryLimit, ordered by when each load started, most
+// recent first. Every load that brings a map records its root with the generation StartLocked gave it
+// (RunAsync, under GateLock), even when another choice replaced it. A late finish slots behind the
+// loads that started after it, so a replaced load is listed but does not jump ahead of the choice
+// that replaced it, and a root already listed from a later load is not moved. A load that fails leaves the list alone, so a removed
+// path stays listed and picking it shows the load's message. The list is this singleton's field only:
+// a restart starts it empty, and it is never written to disk, the browser, or the URL (D2). Roots
+// compare ordinally on Linux and ignoring case elsewhere, the file systems' usual behavior.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer;
@@ -44,6 +53,8 @@ public sealed class RepositoryExplorer
   private string? RequestedRoot;
   private Task<RepositoryExplorerResult>? Current;
   private LoadRun? CurrentLoadRun;
+  private ImmutableArray<RecentRoot> RecentRoots = [];
+  private long LoadGeneration;
 
   public RepositoryExplorer(IOptions<RepoExplorerOptions> repoExplorerOptions, IRepositoryLoader repositoryLoader, ILogger<RepositoryExplorer> logger)
   {
@@ -53,7 +64,11 @@ public sealed class RepositoryExplorer
     RequestedRoot = repoExplorerOptions.Value.RepositoryRoot;
   }
 
+  public const int RecentRepositoryLimit = 8;
+
   public static TimeSpan HeartbeatInterval { get; } = TimeSpan.FromSeconds(1);
+
+  private static StringComparer RootStringComparer { get; } = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
 
   public event Action? LoadStatusChanged;
 
@@ -64,6 +79,17 @@ public sealed class RepositoryExplorer
       lock (GateLock)
       {
         return CurrentLoadRun is { Finished: false } loadRun ? loadRun.RepositoryLoadStatus : null;
+      }
+    }
+  }
+
+  public ImmutableArray<string> RecentRepositories
+  {
+    get
+    {
+      lock (GateLock)
+      {
+        return [.. RecentRoots.Select(recentRoot => recentRoot.Root)];
       }
     }
   }
@@ -141,7 +167,7 @@ public sealed class RepositoryExplorer
   private Task<RepositoryExplorerResult> StartLocked()
   {
     string? requestedRoot = RequestedRoot;
-    LoadRun loadRun = new(this, requestedRoot);
+    LoadRun loadRun = new(this, requestedRoot, ++LoadGeneration);
     CurrentLoadRun = loadRun;
     Current = Task.Run(() => RunAsync(requestedRoot, loadRun));
     return Current;
@@ -151,11 +177,37 @@ public sealed class RepositoryExplorer
   {
     try
     {
-      return await LoadAsync(requestedRoot, loadRun).ConfigureAwait(false);
+      RepositoryExplorerResult repositoryExplorerResult = await LoadAsync(requestedRoot, loadRun).ConfigureAwait(false);
+      if (repositoryExplorerResult is { RepositoryMap: not null, RepositoryRoot: string mappedRoot })
+      {
+        Remember(mappedRoot, loadRun);
+      }
+
+      return repositoryExplorerResult;
     }
     finally
     {
       loadRun.Finish();
+    }
+  }
+
+  private void Remember(string mappedRoot, LoadRun loadRun)
+  {
+    lock (GateLock)
+    {
+      if (RecentRoots.Any(recentRoot => recentRoot.Generation > loadRun.Generation && RootStringComparer.Equals(recentRoot.Root, mappedRoot)))
+      {
+        return;
+      }
+
+      RecentRoots =
+      [
+        .. RecentRoots
+          .Where(recentRoot => !RootStringComparer.Equals(recentRoot.Root, mappedRoot))
+          .Append(new RecentRoot(mappedRoot, loadRun.Generation))
+          .OrderByDescending(recentRoot => recentRoot.Generation)
+          .Take(RecentRepositoryLimit)
+      ];
     }
   }
 
@@ -229,12 +281,15 @@ public sealed class RepositoryExplorer
     private readonly Timer HeartbeatTimer;
     private RepositoryLoadProgress LatestRepositoryLoadProgress = RepositoryLoadProgress.Started(RepositoryLoadStage.OpeningSolution);
 
-    public LoadRun(RepositoryExplorer repositoryExplorer, string? requestedRoot)
+    public LoadRun(RepositoryExplorer repositoryExplorer, string? requestedRoot, long generation)
     {
       RepositoryExplorer = repositoryExplorer;
       RequestedRoot = requestedRoot;
+      Generation = generation;
       HeartbeatTimer = new Timer(_ => RepositoryExplorer.Publish(this), null, TimeSpan.Zero, HeartbeatInterval);
     }
+
+    public long Generation { get; }
 
     public bool Finished { get; private set; }
 
@@ -279,6 +334,8 @@ public sealed class RepositoryExplorer
       HeartbeatTimer.Dispose();
     }
   }
+
+  private readonly record struct RecentRoot(string Root, long Generation);
 }
 
 public sealed record RepositoryExplorerResult(string? RepositoryRoot, string? Message, RepositoryMap? RepositoryMap)
