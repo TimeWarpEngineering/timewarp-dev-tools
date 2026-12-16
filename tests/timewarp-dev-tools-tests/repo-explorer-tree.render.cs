@@ -34,7 +34,7 @@
 // waits for the render.
 // Slice roots (task 026): every project's slice root is App.Features. app-domain and app-web have
 // types under it, so they are matched; app-specs, app-tests and legacy-checks have none, so the map
-// flags them (3 of 5 outside slices). The builder test also maps a project with no types, which is
+// flags them (3 of 5 unmatched slice roots). The builder test also maps a project with no types, which is
 // not matched either.
 #endregion
 
@@ -261,7 +261,7 @@ namespace RepoExplorerTree_
 
       repositoryMap.Projects.Select(projectMap => $"{projectMap.Name}={projectMap.SliceRoot}:{projectMap.SliceRootMatched}")
         .ShouldBe(["app-domain=App.Features:True", "app-specs=App.Features:False", "app-web=App.Features:True", "app-tests=App.Features:False", "legacy-checks=App.Features:False"]);
-      repositoryMap.OutsideSlicesProjectCount.ShouldBe(3);
+      repositoryMap.UnmatchedSliceRootProjectCount.ShouldBe(3);
       repositoryMap.Projects.Single(projectMap => projectMap.Name == "app-web").Slices.Select(sliceMap => sliceMap.SliceTier).ShouldContain(SliceTier.Outside);
       repositoryMap.Projects.Single(projectMap => projectMap.Name == "app-specs").Slices.Select(sliceMap => sliceMap.Label).ShouldBe(["Outside slices"]);
 
@@ -271,7 +271,7 @@ namespace RepoExplorerTree_
       RepositoryMap emptyRepositoryMap = await RepositoryMapBuilder.BuildAsync(RepositoryRoot, emptyRepositoryLoad, null, cancellationTokenSource.Token);
 
       emptyRepositoryMap.Projects.Single().SliceRootMatched.ShouldBeFalse();
-      emptyRepositoryMap.OutsideSlicesProjectCount.ShouldBe(1);
+      emptyRepositoryMap.UnmatchedSliceRootProjectCount.ShouldBe(1);
     }
 
     public static async Task SliceRootMiss_Should_FlagOnlyUnmatchedProjectsInTheOverviewAndTheTree()
@@ -279,11 +279,12 @@ namespace RepoExplorerTree_
       await using BunitContext bunitContext = TreeHost.NewContext(RepositoryRoot);
       IRenderedComponent<RepoExplorerPage> renderedComponent = Render(bunitContext);
 
-      IElement outsideElement = renderedComponent.Find("[data-qa=repo-explorer-overview-outside-slices]");
-      outsideElement.GetAttribute("data-outside").ShouldBe("3");
-      outsideElement.GetAttribute("data-total").ShouldBe("5");
-      outsideElement.TextContent.ShouldContain("3 of 5 projects");
-      outsideElement.TextContent.ShouldContain("set TimeWarpSliceRoot");
+      IElement unmatchedElement = renderedComponent.Find("[data-qa=repo-explorer-overview-unmatched-slice-roots]");
+      unmatchedElement.PreviousElementSibling.ShouldNotBeNull().TextContent.ShouldBe("Unmatched slice roots");
+      unmatchedElement.GetAttribute("data-unmatched").ShouldBe("3");
+      unmatchedElement.GetAttribute("data-total").ShouldBe("5");
+      unmatchedElement.TextContent.ShouldContain("3 of 5 projects");
+      unmatchedElement.TextContent.ShouldContain("set TimeWarpSliceRoot");
 
       renderedComponent.FindAll("[data-qa=repo-explorer-project-row]")
         .Select(element => $"{element.GetAttribute("data-project")}={element.GetAttribute("data-slice-root-matched")}:{element.QuerySelectorAll("[data-qa=repo-explorer-slice-root-unmatched]").Length}/{element.QuerySelectorAll("[data-qa=repo-explorer-slice-root-hint]").Length}")
@@ -299,7 +300,7 @@ namespace RepoExplorerTree_
         .Select(element => $"{element.GetAttribute("data-project")}={element.GetAttribute("data-slice-root-matched")}:{element.QuerySelectorAll("[data-qa=repo-explorer-slice-root-unmatched]").Length}")
         .ShouldBe(["app-domain=true:0", "app-specs=false:1", "app-web=true:0", "app-tests=false:1", "legacy-checks=false:1"]);
       IElement specsMarkElement = Project(renderedComponent, "app-specs").QuerySelector("[data-qa=repo-explorer-slice-root-unmatched]")!;
-      specsMarkElement.TextContent.ShouldBe("no slices");
+      specsMarkElement.TextContent.ShouldBe("unmatched root");
       specsMarkElement.GetAttribute("title").ShouldBe("Slice root App.Features matches no namespace in this project; set TimeWarpSliceRoot.");
       Node(renderedComponent, "project:source/app-specs/app-specs.csproj").GetAttribute("title").ShouldEndWith("set TimeWarpSliceRoot.");
       Node(renderedComponent, "project:source/app-domain/app-domain.csproj").GetAttribute("title").ShouldBe("source/app-domain/app-domain.csproj");
@@ -308,6 +309,7 @@ namespace RepoExplorerTree_
 
       renderedComponent.WaitForAssertion(() => SliceCounts(renderedComponent).ShouldBe(["Outside slices/Outside=1"]), Wait);
       renderedComponent.Find("[data-qa=repo-explorer-project-slice-root-hint]").TextContent.ShouldBe("Slice root App.Features matches no namespace in this project; set TimeWarpSliceRoot.");
+      renderedComponent.Find("[data-qa=repo-explorer-project-slice-root-hint]").PreviousElementSibling.ShouldNotBeNull().TextContent.ShouldBe("Slice root match");
 
       await ClickNodeAsync(renderedComponent, "project:source/app-domain/app-domain.csproj");
 

@@ -334,6 +334,6 @@ body[data-theme="dark"] .verb-delete {
   color: var(--devtools-danger-border, firebrick);
 }
 
-.outside-hint {
+.unmatched-hint {
   margin-left: var(--devtools-space-xs, 0.25rem);
 }

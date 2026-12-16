@@ -27,11 +27,12 @@ The Repo Explorer now records, per project, whether its slice root matched any n
 (`ProjectMap.SliceRootMatched`), and flags the projects where it did not. The builder sets the
 fact from the slices `SliceRule` already produced: true only when some type sits at or under the
 slice root; a project with no types or no compilation is not matched. `RepositoryMap` gains
-`OutsideSlicesProjectCount`. The overview gets an "Outside slices: N of M projects" fact, and each
-flagged project gets a dashed "no slices" mark on its overview row and tree row, with the hint
-"Slice root X matches no namespace in this project; set TimeWarpSliceRoot." (title on the marks,
-inline under the slice root in the overview, and as a fact in the project pane). The "Outside
-slices" grouping and the slice rule are unchanged. No version bump, no release.
+`UnmatchedSliceRootProjectCount`. The overview gets an "Unmatched slice roots: N of M projects" fact,
+and each flagged project gets a dashed "unmatched root" mark on its overview row and tree row, with
+the hint "Slice root X matches no namespace in this project; set TimeWarpSliceRoot." (title on the
+marks, inline under the slice root in the overview, and as a "Slice root match" fact in the project
+pane). The "Outside slices" grouping and the slice rule are unchanged; `glossary.md` separates that
+group from an unmatched slice root. No version bump, no release.
 
 Counts (measured with `SolutionRepositoryLoader` + `RepositoryMapBuilder` on 2026-12-16):
 
@@ -42,7 +43,8 @@ Counts (measured with `SolutionRepositoryLoader` + `RepositoryMapBuilder` on 202
   with slice root `TimeWarp.Architecture.Features`. The design doc's 43-of-55 figure holds.
 
 Evidence: [evidence/repo-explorer-light.png](evidence/repo-explorer-light.png),
-[evidence/repo-explorer-dark.png](evidence/repo-explorer-dark.png) (lines in
+[evidence/repo-explorer-dark.png](evidence/repo-explorer-dark.png),
+[evidence/repo-explorer-project-pane.png](evidence/repo-explorer-project-pane.png) (lines in
 [evidence/readme.md](evidence/readme.md)).
 
 Gates:
@@ -53,6 +55,8 @@ Gates:
 - `dotnet run --file tests/timewarp-dev-tools-tests/node-route.match.cs` — passed (constructor gained the flag).
 - `dotnet run --file tests/timewarp-dev-tools-tests/test-project-rule.classify.cs` — passed (constructor gained the flag).
 - `./bin/dev test <files>` — not used: the dev CLI's `test` has no files parameter.
+- Fix pass 1 (review round 1 M1): `./bin/dev build` — passed, 0 warnings, 0 errors (final tree).
+- Fix pass 1: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs` — 9/9 passed (asserts the renamed mark, the "Unmatched slice roots" overview label and the "Slice root match" pane label).
 - `./bin/dev deps check` — not run: no package reference changed.
 
 ### Review
@@ -69,17 +73,22 @@ Smoke:
 3. Click `timewarp-dev-tools-abstractions` in the tree, then `timewarp-dev-tools-diagrams`.
 4. Optional: `./bin/dev run ../timewarp-architecture` and read the overview.
 
-Expect: "Outside slices 6 of 10 projects (slice root matches no namespace; set TimeWarpSliceRoot)".
+Expect: "Unmatched slice roots 6 of 10 projects (slice root matches no namespace; set TimeWarpSliceRoot)".
 abstractions, host and hosting (and, with tests shown, the three test projects) carry a dashed
-"no slices" mark in the tree and the table; hovering it shows "Slice root … matches no namespace in
+"unmatched root" mark in the tree and the table; hovering it shows "Slice root … matches no namespace in
 this project; set TimeWarpSliceRoot.". The table shows "matches no namespace; set TimeWarpSliceRoot"
-under those slice roots only. The abstractions pane has a "Slices" fact with the hint and still lists
+under those slice roots only. The abstractions pane has a "Slice root match" fact with the hint and still lists
 its types under "Outside slices"; the diagrams pane has no hint and no mark. For
 timewarp-architecture the overview reads 43 of 55.
 
 ## Review
 
 - Round 1: Blocked — open M1
+- Fix pass 1: M1 fixed. The mark reads "unmatched root", the pane fact "Slice root match", the
+  overview fact "Unmatched slice roots" (`RepositoryMap.UnmatchedSliceRootProjectCount`, data-qa
+  `repo-explorer-overview-unmatched-slice-roots`). The hint sentences are unchanged. `glossary.md`
+  gains rows for Outside slices (the group) and unmatched slice root (the project fact). M2 stays
+  wontfix as the review oracle disposed it.
 
 ## Notes
 

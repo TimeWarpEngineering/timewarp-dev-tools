@@ -18,10 +18,10 @@
   // routes table, its #type-… handler link and the tree's element ids are gone: the route pane
   // reaches the handler, and the overview gives the route and area counts.
   // Project diagnostics are the workspace messages that name the project file (NodePath.DiagnosticsOf).
-  // Slice root misses (task 026): the overview states how many projects are outside slices out of the
-  // total, and a project whose slice root matches no namespace (ProjectMap.SliceRootMatched) carries a
-  // "no slices" mark on its overview row with the hint beside its slice root, and the hint in its
-  // pane's slice root fact. Its types still list under Outside slices.
+  // Slice root misses (task 026): the overview's Unmatched slice roots fact counts the projects whose
+  // slice root matches no namespace (ProjectMap.SliceRootMatched false) out of the total. Each one
+  // carries an "unmatched root" mark on its overview row with the hint beside its slice root, and the
+  // hint in its pane's Slice root match fact. Its types still list under the Outside slices group.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
   [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
@@ -321,7 +321,7 @@
         <dd class="mono" data-qa="repo-explorer-project-slice-root">@projectMap.SliceRoot</dd>
         @if (!projectMap.SliceRootMatched)
         {
-          <dt>Slices</dt>
+          <dt>Slice root match</dt>
           <dd class="slice-root-miss" data-qa="repo-explorer-project-slice-root-hint">@DisplayText.SliceRootHint(projectMap)</dd>
         }
         <dt>Types</dt>
@@ -383,12 +383,12 @@
         <dd data-qa="repo-explorer-overview-projects">@DisplayText.Number(RepositoryMap.Projects.Length)</dd>
         <dt>Types</dt>
         <dd data-qa="repo-explorer-overview-types">@DisplayText.Number(RepositoryMap.TypeCount)</dd>
-        <dt>Outside slices</dt>
-        <dd data-qa="repo-explorer-overview-outside-slices" data-outside="@RepositoryMap.OutsideSlicesProjectCount" data-total="@RepositoryMap.Projects.Length">
-          @DisplayText.Number(RepositoryMap.OutsideSlicesProjectCount) of @DisplayText.Count(RepositoryMap.Projects.Length, "project", "projects")
-          @if (RepositoryMap.OutsideSlicesProjectCount > 0)
+        <dt>Unmatched slice roots</dt>
+        <dd data-qa="repo-explorer-overview-unmatched-slice-roots" data-unmatched="@RepositoryMap.UnmatchedSliceRootProjectCount" data-total="@RepositoryMap.Projects.Length">
+          @DisplayText.Number(RepositoryMap.UnmatchedSliceRootProjectCount) of @DisplayText.Count(RepositoryMap.Projects.Length, "project", "projects")
+          @if (RepositoryMap.UnmatchedSliceRootProjectCount > 0)
           {
-            <span class="muted outside-hint">(slice root matches no namespace; set TimeWarpSliceRoot)</span>
+            <span class="muted unmatched-hint">(slice root matches no namespace; set TimeWarpSliceRoot)</span>
           }
         </dd>
         <dt>Routes</dt>

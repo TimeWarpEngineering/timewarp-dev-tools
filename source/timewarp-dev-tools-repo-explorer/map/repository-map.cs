@@ -29,7 +29,7 @@ public sealed record RepositoryMap
 
   public int TypeCount => Projects.Sum(projectMap => projectMap.TypeCount);
 
-  public int OutsideSlicesProjectCount => Projects.Count(projectMap => !projectMap.SliceRootMatched);
+  public int UnmatchedSliceRootProjectCount => Projects.Count(projectMap => !projectMap.SliceRootMatched);
 }
 
 public sealed record ProjectMap

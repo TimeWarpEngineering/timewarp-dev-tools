@@ -34,7 +34,7 @@
   // RecentRepositories, most recent first, one button each, so Tab reaches them. A pick calls the
   // same OpenAsync as Open with a typed path; the repository on screen is marked aria-current. The
   // list shows in the in-place chooser too, so it keeps working after a removed path's message.
-  // Slice root misses (task 026): a project whose slice root matches no namespace carries a "no slices"
+  // Slice root misses (task 026): a project whose slice root matches no namespace carries an "unmatched root"
   // mark on its tree row, titled with the hint (the root it looked for, set TimeWarpSliceRoot).
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 

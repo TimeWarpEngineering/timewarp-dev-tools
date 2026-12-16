@@ -38,7 +38,7 @@ internal static class DisplayText
     };
   }
 
-  public const string SliceRootMark = "no slices";
+  public const string SliceRootMark = "unmatched root";
 
   public static string SliceRootHint(Map.ProjectMap projectMap)
   {
