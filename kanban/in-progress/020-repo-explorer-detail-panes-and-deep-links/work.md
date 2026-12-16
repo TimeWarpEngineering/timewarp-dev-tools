@@ -63,6 +63,11 @@ Acceptance, in my words:
   `#type-…` anchor stay in the overview for card `021`; the link's path is now the handler's type
   URL (`/repo-explorer/types/{slug}#type-…`), so it opens the type's pane, and the request column
   links to the request type.
+- Evidence-gate park (2026-12-16): the walk parked asking for `evidence/imports.png` for
+  `components/_Imports.razor` (two `@using` lines added). `_Imports.razor` renders nothing; the
+  gate now excludes it (timewarp-ganda `fd7bd4ef8`, `IsRenderedRazor` in
+  `walk-evidence-gate.routes.cs`), and the installed `ganda` was built after that commit. The resume
+  pass changed no product file, so the gates below still describe this tree.
 - Shell link colour: the shell has no link token, so the detail stylesheet uses the Diagrams
   viewport's accent pair (`#2f5fc4` light, `#8aa4f0` dark).
 
