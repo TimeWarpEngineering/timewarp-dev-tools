@@ -69,6 +69,10 @@ Ranking on the same map (match class | kind | name | project › slice):
 - Also run because they render the page whose bar changed: `repo-explorer-keyboard.render.cs` 3/3, `repo-explorer-progress.render.cs` 3/3, `repo-explorer-recent.render.cs` 2/2, `repo-explorer-routes.render.cs` 7/7, `repo-explorer-route-tree.render.cs` 5/5, `repo-explorer-tree.render.cs` 9/9, `repo-explorer-plugin.render.cs` 14/14, `repo-explorer-layout.browser.cs` 3/3.
 - `./bin/dev deps check`: not run (no package reference changed; the dev CLI has no such command). The full `./bin/dev test` is left to CI.
 
+### Review (round 1)
+
+General reviewer, effort 3. One open nit, M1: the jump preview's `overflow-wrap: anywhere` splits `Handler` so the CRH screenshot shows a lone `r`. Disposition is not written while M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
 ### How to validate
 
 Smoke:
@@ -88,11 +92,19 @@ Expect:
 - The highlighted row's kind, project › slice and `path:line` show at the right. Enter closes the box, the URL becomes the node's deep link, the tree row is selected and in view, the pane shows the node; Back returns to the previous pane without a reload.
 - Typing stays immediate on about 3,900 types. The box reads well in light and dark.
 
+## Review
+
+- Round 1: Blocked — open M1
+
 ## Notes
 
 - The search runs on the server (Blazor Server); each key is one round trip, which is the ~14 ms above on a local host. The index is built on the first open per map (the 63 ms first open) and reused; a render that changes neither the query nor the scopes reuses the last result.
 - `CreateRoleHandler` itself has no match on timewarp-architecture: the type there is the nested `CreateRole.Handler`, and its short name carries the dot. `CRH` (initials) and `CreateRole` (prefix) find it.
 - Empty query: the chips show every entry of each kind and the list is empty ("Type to search the map.").
+
+## Learnings
+
+- No misread. The implementer restatement matches the task: Ctrl+K and Cmd+K, Escape restores focus, the four rank classes with ties by project order then name, scope chips with counts, a capped list that states the total, Enter as the 020/021 deep link, responsive search on the large map, both themes, bUnit and a browser test, screenshots, and no version bump. "While a map is on screen" is the bound the page already uses: the box is on the bar only when a map is shown, and "from anywhere on the page" is the shortcut's reach while that map is up.
 
 ## Refactor proposal
 
@@ -101,3 +113,5 @@ Expect:
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 90401980-6dad-409a-9afe-2ae8d46a90af, max-turns 500, Done — 2026-12-16T19:10:12Z
+- Review oracle round 1: general only, effort 3, Grok. M1 open. 2026-12-17
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28043-b719-7160-ac96-7ee4d2c0aedd, max-turns 200, artifacts general.md, merged.md — 2026-12-16T19:27:15Z
