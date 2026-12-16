@@ -63,28 +63,28 @@ route chain drawn as a ribbon or a thread (T3), and the filter box doubling as a
 (T7). The rest make the cost of a non-list model concrete: Metro and Herbarium need edges between
 slices that the map does not hold, and the Pinboard needs persistence the plugin is not allowed.
 
-## Decisions for Steven
+## Decisions taken
 
-1. **D1, direction.** A as the frame, with B and C folded in as above? Or one of B, C or D as the
-   frame?
-2. **D2, repository in the URL.** Put the repository in every link as `?repo=<path>`, so a link
-   opens the repository it was copied from, and a reload or host restart keeps it? Or keep today's
-   rule, where the host holds the choice and a link opens whatever it last mapped? A pasted
-   `?repo=` link starts a design-time build of that local path (63 s for `timewarp-architecture`).
-   That is a local read on localhost, but it is a side effect of opening a link.
-3. **D3, recent repositories.** Keep a list of repositories mapped since the host started, in
-   memory only (gone on restart)? Keep one in the browser's localStorage, which survives restarts
-   but is storage, even if client-side? Or offer no list?
-4. **D4, what is a test project.** The mockups use "path under `tests/` or name ending `-tests`",
-   which finds 22 of 55 in `timewarp-architecture` and 3 of 10 here. The alternative is a rule the
-   loader reads from the project, such as a reference to `Microsoft.NET.Test.Sdk` or
-   `TimeWarp.Jaribu`, or `IsTestProject`. `IsTestProject` would need a CompilerVisibleProperty in
-   the mapped repository, which this plugin cannot add.
-5. **D5, unsliced projects.** Show the 43 of 55 projects whose slice root matches no namespace
-   quietly as "Outside slices", as today? Or flag them with a hint to set `TimeWarpSliceRoot`
-   (T8)? The hint is a map fact. It is not a rule this plugin enforces.
-6. **D6, the old flat list.** Drop it, or keep a "show everything" link for people who Ctrl+F the
-   page today?
+Recorded 2026-12-16, session `ses_d8322d261ffe1uYI44tW99M5wH`, after Steven took all six: "lets take
+all D4 is the most uncertain but we gotta start somewhere."
+
+1. **D1, direction.** A Outline is the frame, with B's ranked search and C's route chain and matrix
+   folded in later (T7, T3, T9). The other three are not the frame.
+2. **D2, repository in the URL.** Not in the first version. A link carries no `?repo=`; the host's
+   in-memory choice applies, as today, so opening a link does not start a design-time build by
+   itself. Revisit if a link ever has to leave the host.
+3. **D3, recent repositories.** A list in `RepositoryExplorer` memory, shown in the chooser, gone on
+   restart. No localStorage: the plugin writes nothing.
+4. **D4, what is a test project.** A project is a test project when its evaluated project references
+   `Microsoft.NET.Test.Sdk`, `TimeWarp.Jaribu`, xunit, NUnit or MSTest; otherwise the path/name rule
+   (path under `tests/`, or a name ending `-tests`) decides. **This is the least certain of the
+   six.** T1 records, for this repository and for `timewarp-architecture`, how many projects each
+   half of the rule classifies and where they disagree. A project that declares no test reference
+   and sits outside `tests/` is the known open case.
+5. **D5, unsliced projects.** Flag them (T8) and keep them listed as "Outside slices" in the
+   overview. The flag is a map note with a hint to set `TimeWarpSliceRoot`, not an enforced rule.
+6. **D6, the flat list.** Drop it. The filter and the jump box (T7) replace Ctrl+F; no "show
+   everything" page.
 
 ## Follow-up implementation tasks
 
@@ -96,9 +96,12 @@ independent once T2 has landed.
 | T1 | Repo Explorer: bounded split pane with a project / slice / type tree | Bound the page to the plugin host (task 015 pattern). Move the chooser into a repository-bar popover. Add a sidebar tree, collapsed by default, with counts, a filter, and hide tests (rule per D4). The right pane shows the repository overview. |
 | T2 | Repo Explorer: detail panes and deep links | Project, slice and type panes with breadcrumbs. Plugin sub-path routes `projects/{name}`, `projects/{name}/slices/{slug}` and `types/{slug}` (slugs, because `{*SubPath:nonfile}` rejects a dotted last segment). The tree follows the URL, and Back / Forward work. |
 | T3 | Repo Explorer: routes in the tree and the route → request → handler chain | A Routes group by area with no-handler markers. A route pane with the chain card, and `routes/{verb}/{template}` links. Retire the anchor-based handler link and the flat routes table. |
-| T4 | Repo Explorer: repository in the URL and recent repositories | Per D2 and D3: `?repo=` on every link, and a recent list in `RepositoryExplorer` memory shown in the chooser popover. |
+| T4 | Repo Explorer: recent repositories in the chooser | Per D3: a recent list in `RepositoryExplorer` memory shown in the chooser popover. D2 keeps the repository out of the URL, so no `?repo=` and no link-started load. |
 | T5 | Repo Explorer: virtualize long lists and keyboard tree navigation | Render tree rows past a few hundred with `<Virtualize>`. Add `/` to filter, arrows to move and fold, and Enter to open. |
 | T6 | Repo Explorer: show load progress for a large map | The loader reports stages (opening the solution, design-time build, mapping project n of N) and the page shows them. Check on `timewarp-architecture` (63 s today). |
 | T7 | Repo Explorer: Ctrl+K jump box | Ranked search (exact, prefix, substring, capital initials) over types, routes, slices and projects, with scope chips, preview, and a `?q=` link (option B). |
 | T8 | Repo Explorer: flag projects whose slice root matches nothing | Per D5: a map note on each project whose `SliceRoot` matches no namespace, with a hint to set `TimeWarpSliceRoot`. |
 | T9 | Repo Explorer: Features × projects view | A matrix of slice labels against projects with type counts. Each cell links to the slice (option C). |
+
+Filed as cards: T1 `019`, T2 `020`, T3 `021`, T4 `022`, T5 `023`, T6 `024`, T7 `025`,
+T8 `026`, T9 `027`.
