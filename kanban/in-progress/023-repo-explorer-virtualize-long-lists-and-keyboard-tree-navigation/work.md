@@ -100,3 +100,7 @@ Expect:
 
 - `RepoExplorerTree` calls JS interop directly for focus and scroll. That is allowed here as presentational UI state (tw-blazor exempts focus and scroll-into-view). If dev-tools adopts the TWA0026 analyzer, mark the component `[DirectComponentSideEffect("focus and scroll")]`.
 - The deep-links Back/Forward flake (see Gates) deserves its own task. `GoBackAsync` with `WaitUntil = Commit`, or a wait on the URL instead of the navigation, would likely remove it.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0bd28f74-aadc-4d26-aaa8-bd87dfb94215, max-turns 500, Done — 2026-12-16T18:29:32Z
