@@ -74,26 +74,26 @@ project and the rule misses it, say so and name it; do not quietly widen the rul
 
 ## Acceptance criteria
 
-- [ ] The page is viewport-bounded on `timewarp-architecture`: the shell content does not scroll and the sidebar and detail pane scroll independently, at 1886 x 1030 and 1280 x 800 in dark and light.
-- [ ] The tree shows projects, slices and types with counts, opens collapsed, filters case-insensitively, and hides test projects with a stated count.
-- [ ] The D4 rule is implemented and measured on this repository and `timewarp-architecture`; the counts and disagreements are in `## Results`.
-- [ ] The **Change repository…** popover reproduces task 012's typed-path and browse behavior, including the missing-path and no-`.slnx` messages, and works at 1280.
-- [ ] The overview shows projects, types, routes, load time, diagnostics and the projects table, and a no-route repository still reads as complete.
-- [ ] Selecting a tree node shows its one-line summary; no dead controls.
-- [ ] A bUnit test covers the tree's counts, filter, hide-tests toggle and collapse; a Playwright test asserts the bounded layout and fails on the old page.
-- [ ] Evidence screenshots exist in both themes at both widths.
-- [ ] `./bin/dev build` is green with 0 warnings and the repo explorer, state, diagrams and standalone host runfiles pass.
-- [ ] No version bump, no release, no change to the loader or the map model.
+- [x] The page is viewport-bounded on `timewarp-architecture`: the shell content does not scroll and the sidebar and detail pane scroll independently, at 1886 x 1030 and 1280 x 800 in dark and light.
+- [x] The tree shows projects, slices and types with counts, opens collapsed, filters case-insensitively, and hides test projects with a stated count.
+- [x] The D4 rule is implemented and measured on this repository and `timewarp-architecture`; the counts and disagreements are in `## Results`.
+- [x] The **Change repository…** popover reproduces task 012's typed-path and browse behavior, including the missing-path and no-`.slnx` messages, and works at 1280.
+- [x] The overview shows projects, types, routes, load time, diagnostics and the projects table, and a no-route repository still reads as complete.
+- [x] Selecting a tree node shows its one-line summary; no dead controls.
+- [x] A bUnit test covers the tree's counts, filter, hide-tests toggle and collapse; a Playwright test asserts the bounded layout and fails on the old page.
+- [x] Evidence screenshots exist in both themes at both widths.
+- [x] `./bin/dev build` is green with 0 warnings and the repo explorer, state, diagrams and standalone host runfiles pass.
+- [x] No version bump, no release, no change to the loader or the map model.
 
 ## Checklist
 
-- [ ] Bound the page and split it into sidebar and detail pane
-- [ ] Sidebar tree with counts, filter, hide tests and collapsed start
-- [ ] D4 test-project rule and its measurement on both repositories
-- [ ] Repository bar and the **Change repository…** popover
-- [ ] Overview pane with diagnostics and projects table
-- [ ] bUnit and Playwright tests, evidence in both themes
-- [ ] Existing runfiles green
+- [x] Bound the page and split it into sidebar and detail pane
+- [x] Sidebar tree with counts, filter, hide tests and collapsed start
+- [x] D4 test-project rule and its measurement on both repositories
+- [x] Repository bar and the **Change repository…** popover
+- [x] Overview pane with diagnostics and projects table
+- [x] bUnit and Playwright tests, evidence in both themes
+- [x] Existing runfiles green
 
 ## Session
 

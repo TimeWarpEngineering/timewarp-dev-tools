@@ -1,15 +1,44 @@
+/* The page takes exactly the shell's content height and never grows it, the Diagrams page's
+   pattern (task 015): the repository bar keeps its height and .explorer-body gets the rest. Inside
+   the body the sidebar tree and the detail pane scroll on their own. The shell's content area
+   already pads the page, so the page adds none. With no map, the chooser and the message sit under
+   the bar; .repo-explorer > .message and the in-place chooser keep their height. */
 .repo-explorer {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--devtools-space-m, 0.75rem);
-  padding: var(--devtools-space-l, 1rem);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   color: var(--devtools-ink, inherit);
 }
 
+.repo-explorer > * {
+  flex: 0 0 auto;
+}
+
+.mono,
+.explorer-root {
+  font-family: var(--devtools-font-mono, monospace);
+}
+
+.muted,
+.explorer-root,
+.repo-stats {
+  color: var(--devtools-ink-muted, gray);
+}
+
+/* The repository bar: title, root, counts, then Reload and Change repository at the right. The
+   root gives way first and is cut with an ellipsis; its title holds the whole path. */
 .explorer-header {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--devtools-space-m, 0.75rem);
+  gap: var(--devtools-space-xs, 0.25rem) var(--devtools-space-m, 0.75rem);
+  padding-bottom: var(--devtools-space-s, 0.5rem);
+  border-bottom: 1px solid var(--devtools-border, #ccc);
 }
 
 .explorer-title {
@@ -18,22 +47,50 @@
   font-size: var(--devtools-font-size-title, 1.25rem);
 }
 
-.explorer-root,
-.mono {
-  font-family: var(--devtools-font-mono, monospace);
-}
-
-.explorer-root,
-.muted {
-  color: var(--devtools-ink-muted, gray);
-}
-
 .explorer-root {
-  overflow-wrap: anywhere;
+  flex: 0 1 auto;
+  min-width: 6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.reload {
+.repo-stats {
+  white-space: nowrap;
+}
+
+.bar-actions {
+  display: flex;
+  gap: var(--devtools-space-s, 0.5rem);
   margin-left: auto;
+}
+
+/* With no map the chooser is a full-width row under the bar; with a map it is a popover anchored
+   under the bar's right end, over the panes. */
+.chooser-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.chooser-panel.in-place {
+  flex: 1 0 100%;
+  padding-top: var(--devtools-space-s, 0.5rem);
+}
+
+.chooser-panel.popover {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  width: min(44rem, 100%);
+  margin-top: var(--devtools-space-xs, 0.25rem);
+  padding: var(--devtools-space-m, 0.75rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-surface, Canvas);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
 }
 
 .chooser,
@@ -49,7 +106,7 @@
 }
 
 .chooser-path {
-  flex: 1 1 24rem;
+  flex: 1 1 20rem;
   min-width: 12rem;
   padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
   border: 1px solid var(--devtools-border, #ccc);
@@ -99,7 +156,8 @@
   background: var(--devtools-hover, #eee);
 }
 
-.slnx-mark {
+.slnx-mark,
+.test-mark {
   padding: 0 var(--devtools-space-s, 0.5rem);
   border-radius: var(--devtools-radius, 4px);
   background: var(--devtools-selected, #dde7f7);
@@ -107,9 +165,279 @@
   font-size: 0.85em;
 }
 
-.message,
-.summary {
+.test-mark {
+  font-family: inherit;
+  font-size: 0.75em;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.message {
   margin: 0;
+}
+
+/* The split: a sidebar of fixed range and the detail pane; each scrolls on its own. */
+.repo-explorer > .explorer-body {
+  flex: 1 1 auto;
+}
+
+.explorer-body {
+  display: grid;
+  grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
+  gap: var(--devtools-space-m, 0.75rem);
+  align-items: stretch;
+  min-height: 0;
+}
+
+.explorer-sidebar,
+.explorer-detail {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: var(--devtools-scrollbar-thumb, gray) var(--devtools-scrollbar-track, transparent);
+}
+
+.explorer-sidebar {
+  display: flex;
+  flex-direction: column;
+  padding-right: var(--devtools-space-xs, 0.25rem);
+  border-right: 1px solid var(--devtools-border, #ccc);
+}
+
+/* The filter and the toggle stay at the top of the sidebar while the tree scrolls. */
+.tree-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-xs, 0.25rem);
+  padding-bottom: var(--devtools-space-s, 0.5rem);
+  border-bottom: 1px solid var(--devtools-border, #ccc);
+  background: var(--devtools-surface, Canvas);
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.filter {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-surface, transparent);
+  color: var(--devtools-ink, inherit);
+}
+
+.test-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--devtools-space-xs, 0.25rem);
+  cursor: pointer;
+  font-size: 0.85em;
+}
+
+.tree-root {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--devtools-space-s, 0.5rem);
+  padding: 0 var(--devtools-space-s, 0.5rem);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.tree,
+.tree-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tree-children {
+  padding-left: var(--devtools-space-m, 0.75rem);
+}
+
+/* One row per node: the twisty, the name (cut with an ellipsis) and the count at the right. */
+.tree-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--devtools-space-s, 0.5rem);
+  width: 100%;
+  border: none;
+  border-radius: var(--devtools-radius, 4px);
+  background: none;
+  color: var(--devtools-ink, inherit);
+  cursor: pointer;
+  padding: 1px var(--devtools-space-s, 0.5rem);
+  text-align: left;
+  font: inherit;
+}
+
+.tree-row:hover {
+  background: var(--devtools-hover, #eee);
+}
+
+.tree-row.selected {
+  background: var(--devtools-selected, #dde7f7);
+  box-shadow: inset 3px 0 0 var(--devtools-ink-muted, gray);
+}
+
+.tree-row:focus-visible {
+  outline: 2px solid var(--devtools-ink-muted, gray);
+  outline-offset: -2px;
+}
+
+.twisty::before {
+  content: "\25B8";
+  display: inline-block;
+  width: 0.8em;
+  color: var(--devtools-ink-muted, gray);
+  transition: transform 0.1s;
+}
+
+.tree-row[aria-expanded="true"] > .twisty::before {
+  transform: rotate(90deg);
+}
+
+.node-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-count {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--devtools-ink-muted, gray);
+  font-size: 0.85em;
+}
+
+.tier-dot {
+  flex: 0 0 auto;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: var(--devtools-ink-muted, gray);
+  align-self: center;
+}
+
+.tier-dot.tier-product {
+  background: #3b82f6;
+}
+
+.tier-dot.tier-platform {
+  background: #a855f7;
+}
+
+.tier-dot.tier-substrate {
+  background: #10b981;
+}
+
+.type-row .kind {
+  flex: 0 0 4.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8em;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.type-node:target > .tree-row {
+  background: var(--devtools-selected, #dde7f7);
+}
+
+.empty {
+  margin: var(--devtools-space-s, 0.5rem) 0 0;
+  color: var(--devtools-ink-muted, gray);
+}
+
+/* The detail pane: the selection line stays at the top while the overview scrolls under it. It is
+   one line: the location gives way first and is cut with an ellipsis; its title holds all of it. */
+.explorer-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-m, 0.75rem);
+  min-width: 0;
+}
+
+.selection {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: var(--devtools-space-m, 0.75rem);
+  margin: 0;
+  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-chrome, Canvas);
+}
+
+.selection-name,
+.selection-kind {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.selection-name {
+  font-weight: 600;
+}
+
+.selection-kind {
+  color: var(--devtools-ink-muted, gray);
+}
+
+.selection-location {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.overview-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--devtools-space-xs, 0.25rem) var(--devtools-space-m, 0.75rem);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--devtools-ink-muted, gray);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.diagnostics > summary {
+  cursor: pointer;
+}
+
+.diagnostics ul {
+  margin: var(--devtools-space-xs, 0.25rem) 0 0;
 }
 
 .section-title {
@@ -117,16 +445,26 @@
   font-size: 1rem;
 }
 
-.routes {
+.grid {
   border-collapse: collapse;
   width: 100%;
 }
 
-.routes th,
-.routes td {
+.grid th,
+.grid td {
   text-align: left;
+  vertical-align: baseline;
   padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
   border-bottom: 1px solid var(--devtools-border, #ccc);
+}
+
+.grid td {
+  overflow-wrap: anywhere;
+}
+
+.grid .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .verb {
@@ -135,53 +473,4 @@
 
 .missing {
   color: var(--devtools-danger-border, firebrick);
-}
-
-.project {
-  border: 1px solid var(--devtools-border, #ccc);
-  border-radius: var(--devtools-radius, 4px);
-  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
-  background: var(--devtools-surface, transparent);
-}
-
-.project > summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--devtools-space-m, 0.75rem);
-  cursor: pointer;
-}
-
-.project-name {
-  font-weight: 600;
-}
-
-.slice-title {
-  margin: var(--devtools-space-s, 0.5rem) 0 var(--devtools-space-xs, 0.25rem);
-  font-size: 0.95rem;
-}
-
-.tier {
-  font-weight: 400;
-  color: var(--devtools-ink-muted, gray);
-}
-
-.types {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 var(--devtools-space-m, 0.75rem);
-}
-
-.type {
-  display: flex;
-  gap: var(--devtools-space-s, 0.5rem);
-  padding: 1px 0;
-}
-
-.type:target {
-  background: var(--devtools-selected, #ffeeaa);
-}
-
-.kind {
-  min-width: 6rem;
-  color: var(--devtools-ink-muted, gray);
 }

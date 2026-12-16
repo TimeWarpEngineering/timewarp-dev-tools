@@ -5,7 +5,9 @@
 #region Design
 // RepositoryExplorer keeps the choice in memory for the running host; nothing is written to a
 // settings file. A path that does not exist, cannot be read, or has no .slnx at its root comes
-// back as a result message, so the page keeps its chooser. Picking closes the browse control.
+// back as a result message, so the page keeps its chooser. Picking closes the browse control, and a
+// result with a map closes the Change repository popover and, for another repository, starts the
+// tree over (Adopt).
 // LatestAsync keeps an earlier, slower Open from writing its result over a later choice.
 #endregion
 
@@ -31,8 +33,7 @@ partial class RepoExplorerState
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        RepoExplorerState.RepositoryExplorerResult = await repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(action.RepositoryRoot));
-        RepoExplorerState.Loading = false;
+        RepoExplorerState.Adopt(await repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(action.RepositoryRoot)));
         RepoExplorerState.FolderListing = null;
       }
     }
