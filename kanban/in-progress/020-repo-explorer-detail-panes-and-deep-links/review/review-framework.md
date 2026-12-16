@@ -35,3 +35,12 @@
 **Effort:** 1 (this round's prompt). Roster axes: general.
 **Reviewer roster:** general
 **Session IDs:** review oracle, grok; no vendor session id was supplied in the walk prompt.
+
+## Round 3
+
+**Date:** 2026-12-16
+**Diff scope:** delta since round 2. The behavior change is `f7b84e6` (`RoutedPage.FollowAsync` reads the URL inside its dispatcher work item; `HandlerTypeLink` waits on `data-node-key`). No product source change. Kitchen lands around it stay out of the product diff. Round 1 and round 2 files stay frozen.
+**Plan / brief:** `task.md`, compared again with `## Goal (implementer restatement)`. The fix is the test harness for "a load of that URL selects the matching node" under bUnit, where `NavigateTo` publishes `Uri` on the renderer dispatcher.
+**Effort:** 1 (this round's prompt). Roster axes: general.
+**Reviewer roster:** general
+**Session IDs:** grok, `GROK_SESSION_ID=01a27efd-1d69-7370-916d-cd4448677a26`.
