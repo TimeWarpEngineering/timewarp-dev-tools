@@ -36,7 +36,7 @@ Acceptance, in my words:
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - `NodeRoute` (`map/node-route.cs`) owns the slug rule, the three node sub-paths and `Match`
@@ -210,7 +210,9 @@ Expect:
 
 ### Review
 
-Round 1, effort 3, roster general (one reviewer). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean (no findings). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. This review read the diff and the gates recorded above; it did not re-run `./bin/dev build`, the runfiles, or `ganda repo audit`.
+Round 1, effort 3, roster general (one reviewer). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition at the time: clean (no findings).
+
+Round 2, effort 1, roster general (one reviewer), delta `2293b54` only. Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean (no findings across both rounds). Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Round 1 files were not overwritten. This review read the follow-loop diff, the `FollowRoute` handler, and the CI-fix gates recorded above; it did not re-run `./bin/dev build`, the runfiles, or `ganda repo audit`. It viewed `evidence/repo-explorer-type-dark-1886.png`.
 
 ## Session
 
@@ -221,12 +223,15 @@ Round 1, effort 3, roster general (one reviewer). Counts: bug 0 open / 0 fixed /
 - Review oracle: grok, round 1, effort 3, roster general, disposition clean (2026-12-16). No vendor session id in the walk prompt.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27ed1-351f-7ef2-b5f7-275614e023f8, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T12:39:35Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 735dc7a8-73e8-4c9b-a891-b59abfcc2c3c, max-turns 500, Done — 2026-12-16T12:49:43Z
+- Review oracle: grok, round 2, effort 1, roster general, disposition clean (2026-12-16). No vendor session id in the walk prompt. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Learnings
 
 The goal restatement treats every URL segment as a slug, including the project. The task writes that route as `projects/{name}` and gives the slug rule for a type's full name and a slice's label. `## Spec corrections` records the project change: a dotted project name is a dotted last segment, which `{*SubPath:nonfile}` refuses. The restatement's fold list matches the task: dot, backtick, plus, angle brackets, and slash. Results and Spec corrections also fold whitespace, and the restatement still lists the task's characters.
 
 The restatement's "diagnostics whose text names the project file" matches the map: workspace diagnostics are plain messages (`RepositoryLoad.Diagnostics`), so the text of the project path is the attribution the map has.
+
+Round 2 compared the restatement with the task again. No new mismatch. The slug notes above still stand; the follow-loop fix does not change them.
 
 ## Blocked
 
