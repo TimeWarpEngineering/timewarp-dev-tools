@@ -33,6 +33,10 @@ Acceptance, in my words:
   cold deep links, Back/Forward and the unknown node; screenshots in both themes at 1886 and 1280;
   `./bin/dev build` green; the existing repo explorer runfiles pass.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - `NodeRoute` (`map/node-route.cs`) owns the slug rule, the three node sub-paths and `Match`
@@ -190,12 +194,24 @@ Expect:
 - A repository with no routes shows "0 (no [ApiRoute] routes in this repository)" on the overview
   and "No [ApiRoute] route names this type…" on a type pane.
 
+### Review
+
+Round 1, effort 3, roster general (one reviewer). Counts: bug 0 open / 0 fixed / 0 wontfix, suggestion 0, nit 0. Disposition: clean (no findings). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. This review read the diff and the gates recorded above; it did not re-run `./bin/dev build`, the runfiles, or `ganda repo audit`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e5e692aa-1a0f-473d-aa2b-35725a8a250d, max-turns 500, Done — 2026-12-16T08:12:50Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e279e80e-2252-4ee2-9d31-84116332e466, max-turns 500, Done — 2026-12-16T08:13:22Z
 - Evidence gate: parked at the evidence gate: missing source/timewarp-dev-tools-repo-explorer/components/_Imports.razor (evidence/imports.png)
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1dc47a17-db5e-4945-b468-617566f39ab9, max-turns 500, Done — 2026-12-16T12:25:17Z
+- Review oracle: grok, round 1, effort 3, roster general, disposition clean (2026-12-16). No vendor session id in the walk prompt.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27ed1-351f-7ef2-b5f7-275614e023f8, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T12:39:35Z
+
+## Learnings
+
+The goal restatement treats every URL segment as a slug, including the project. The task writes that route as `projects/{name}` and gives the slug rule for a type's full name and a slice's label. `## Spec corrections` records the project change: a dotted project name is a dotted last segment, which `{*SubPath:nonfile}` refuses. The restatement's fold list matches the task: dot, backtick, plus, angle brackets, and slash. Results and Spec corrections also fold whitespace, and the restatement still lists the task's characters.
+
+The restatement's "diagnostics whose text names the project file" matches the map: workspace diagnostics are plain messages (`RepositoryLoad.Diagnostics`), so the text of the project path is the attribution the map has.
 
 ## Blocked
 
