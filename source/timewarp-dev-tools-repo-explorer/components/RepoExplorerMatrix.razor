@@ -1,0 +1,119 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components
+@inherits TimeWarpStateComponent
+
+@code {
+  // Purpose: the Repo Explorer's Features by projects view (task 027, T9 of task 018): slice labels
+  // against projects, each cell the type count of that project's slice of the label.
+  // Design: FeatureMatrix of the map, built each render from the matrix filter and the sidebar's
+  // Hide tests, so both show at once. Rows are labels by total types, the Outside slices row last;
+  // columns are projects in map order. Every way out is a plain link (NodeRoute), as in
+  // RepoExplorerDetail: a cell with types to its slice pane, a column header to the project pane, a
+  // row header to the label pane (labels/{label}). An empty cell is an empty td, no link, so the eye
+  // finds the counts. The table sits in a box that scrolls both ways with sticky headers: the row
+  // labels on the left, the project names (rotated) on top, the Total column pinned at the right edge.
+  // A header longer than its box is cut with an ellipsis and its title holds the whole name.
+  // The filter input only dispatches SetMatrixFilter; Hide tests is the sidebar's checkbox, and the
+  // bar here says how many test projects it hides.
+  [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
+
+  [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
+
+  /// <summary>The plugin's base path (/repo-explorer); links go under it.</summary>
+  [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
+
+  private RepoExplorerState RepoExplorerState => GetState<RepoExplorerState>();
+
+  private string Link(string subPath) => BasePath.TrimEnd('/') + "/" + subPath;
+
+  private Task FilterAsync(ChangeEventArgs changeEventArgs) => RepoExplorerState.SetMatrixFilter(changeEventArgs.Value as string ?? "");
+
+  private Task ClearFilterAsync() => RepoExplorerState.SetMatrixFilter("");
+
+  private static string CellTitle(MatrixRow matrixRow, MatrixCell matrixCell) =>
+    matrixRow.Label + " in " + matrixCell.ProjectMap.Name + ": " + DisplayText.Count(matrixCell.Count, "type", "types");
+
+  private RenderFragment Row(MatrixRow matrixRow) =>
+    @<tr class="@(matrixRow.IsOutside ? "outside" : null)" data-qa="repo-explorer-matrix-row" data-label="@matrixRow.Label" data-total="@matrixRow.Total"
+         data-outside="@(matrixRow.IsOutside ? "true" : "false")">
+      <th scope="row" class="label">
+        <a href="@Link(NodeRoute.LabelSubPath(matrixRow.Label))" title="@matrixRow.Label: every project's slice" data-qa="repo-explorer-matrix-label">@matrixRow.Label</a>
+      </th>
+      @foreach (MatrixCell matrixCell in matrixRow.Cells)
+      {
+        <td class="cell" data-qa="repo-explorer-matrix-cell" data-project="@matrixCell.ProjectMap.Name" data-count="@matrixCell.Count">
+          @if (matrixCell.SliceMap is SliceMap cellSliceMap && matrixCell.Count > 0)
+          {
+            <a href="@Link(NodeRoute.SliceSubPath(matrixCell.ProjectMap, cellSliceMap))" title="@CellTitle(matrixRow, matrixCell)"
+               aria-label="@CellTitle(matrixRow, matrixCell)">@DisplayText.Number(matrixCell.Count)</a>
+          }
+        </td>
+      }
+      <td class="total" data-qa="repo-explorer-matrix-total">@DisplayText.Number(matrixRow.Total)</td>
+    </tr>;
+}
+
+@{
+  FeatureMatrix featureMatrix = FeatureMatrix.Of(RepositoryMap, TestFrameworks, RepoExplorerState.MatrixFilter, RepoExplorerState.HideTests);
+}
+<section class="matrix-view" data-qa="repo-explorer-matrix-view" aria-label="Features by projects">
+  <header class="matrix-bar">
+    <h2 class="matrix-title">Features × projects</h2>
+    <div class="matrix-filter-row">
+      <input type="search" class="matrix-filter" placeholder="Filter slice labels" aria-label="Filter the matrix rows by slice label"
+             spellcheck="false" autocomplete="off" data-qa="repo-explorer-matrix-filter"
+             value="@RepoExplorerState.MatrixFilter" @oninput="FilterAsync" />
+      @if (RepoExplorerState.MatrixFilter.Length > 0)
+      {
+        <button type="button" data-qa="repo-explorer-matrix-filter-clear" @onclick="ClearFilterAsync">Clear</button>
+      }
+    </div>
+    <span class="matrix-counts muted" data-qa="repo-explorer-matrix-counts" data-labels="@featureMatrix.ShownLabelCount" data-total-labels="@featureMatrix.TotalLabelCount"
+          data-projects="@featureMatrix.Columns.Length">
+      @(featureMatrix.Filtered ? DisplayText.Number(featureMatrix.ShownLabelCount) + " of " + DisplayText.Count(featureMatrix.TotalLabelCount, "label", "labels") : DisplayText.Count(featureMatrix.TotalLabelCount, "label", "labels"))
+      @(" · " + DisplayText.Count(featureMatrix.Columns.Length, "project", "projects"))
+      @if (RepoExplorerState.HideTests && featureMatrix.HiddenTestCount > 0)
+      {
+        <span data-qa="repo-explorer-matrix-hidden-tests" data-count="@featureMatrix.HiddenTestCount">@(" · " + DisplayText.Count(featureMatrix.HiddenTestCount, "test project", "test projects") + " hidden (Hide tests)")</span>
+      }
+      @if (featureMatrix.EmptyProjectCount > 0)
+      {
+        <span data-qa="repo-explorer-matrix-empty-projects" data-count="@featureMatrix.EmptyProjectCount">@(" · " + DisplayText.Count(featureMatrix.EmptyProjectCount, "project", "projects") + " with no types left out")</span>
+      }
+    </span>
+  </header>
+
+  @if (featureMatrix.Columns.IsEmpty)
+  {
+    <p class="empty" data-qa="repo-explorer-matrix-empty">No project to show.@(featureMatrix.HiddenTestCount > 0 ? " Test projects are hidden." : "")</p>
+  }
+  else if (featureMatrix.ShownLabelCount == 0)
+  {
+    <p class="empty" data-qa="repo-explorer-matrix-no-matches">No slice label matches the filter.</p>
+  }
+  else
+  {
+    <div class="matrix-wrap" data-qa="repo-explorer-matrix-wrap">
+      <table class="matrix" data-qa="repo-explorer-matrix">
+        <thead>
+          <tr>
+            <th scope="col" class="corner">Slice label</th>
+            @foreach (MatrixColumn matrixColumn in featureMatrix.Columns)
+            {
+              <th scope="col" class="project" data-qa="repo-explorer-matrix-project" data-project="@matrixColumn.ProjectMap.Name"
+                  data-test="@(matrixColumn.IsTestProject ? "true" : "false")">
+                <a href="@Link(NodeRoute.ProjectSubPath(matrixColumn.ProjectMap))" title="@matrixColumn.ProjectMap.Name"><span class="project-name">@matrixColumn.ProjectMap.Name</span></a>
+              </th>
+            }
+            <th scope="col" class="total"><span class="project-name">Total</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (MatrixRow matrixRow in featureMatrix.AllRows)
+          {
+            @Row(matrixRow)
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

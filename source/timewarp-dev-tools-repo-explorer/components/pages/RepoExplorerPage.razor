@@ -43,6 +43,11 @@
   // Jump box (task 025): while a map is on screen the repository bar carries RepoExplorerJumpBox,
   // whose Ctrl+K / Cmd+K shortcut works anywhere on the page. A result it opens is a deep link
   // (NavigateToNode), so this page follows it like any other URL.
+  // Features by projects (task 027): the bar carries a view switch of two links, Detail and Features
+  // × projects. The matrix is the URL /repo-explorer/matrix: FollowRoute shows it in the detail area
+  // (RepoExplorerMatrix) and keeps the selection, so the tree keeps its row. Detail links back to that
+  // selection's URL (the overview with none), and Back returns to the URL the person came from, as
+  // any link does. Both are plain links, so the shell's router hands the new sub-path here.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft. A finished load writes its root here only when
@@ -175,14 +180,30 @@
   // click on the node already in the URL adds no history entry.
   private async Task NavigateToSelectionAsync()
   {
-    RepositoryMap? repositoryMap = RepoExplorerState.RepositoryExplorerResult?.RepositoryMap;
-    string? selectedNodeKey = RepoExplorerState.SelectedNodeKey;
-    string? selectedSubPath = NodePath.Find(repositoryMap, selectedNodeKey)?.SubPath ?? RoutePath.Find(repositoryMap, selectedNodeKey)?.SubPath;
+    string? selectedSubPath = SelectedSubPath(RepoExplorerState.RepositoryExplorerResult?.RepositoryMap);
     if (selectedSubPath is not null && selectedSubPath != SubPath)
     {
       await RepoExplorerState.NavigateToNode(BasePath + "/" + selectedSubPath);
     }
   }
+
+  private string? SelectedSubPath(RepositoryMap? repositoryMap)
+  {
+    string? selectedNodeKey = RepoExplorerState.SelectedNodeKey;
+    return NodePath.Find(repositoryMap, selectedNodeKey)?.SubPath ?? RoutePath.Find(repositoryMap, selectedNodeKey)?.SubPath;
+  }
+
+  // The Detail link: from the matrix, the selection's URL (or the overview); elsewhere the URL on
+  // screen, so it is the current view.
+  private string DetailLink(RepositoryMap repositoryMap)
+  {
+    string subPath = RepoExplorerState.MatrixShown ? SelectedSubPath(repositoryMap) ?? "" : SubPath;
+    return subPath.Length == 0 ? BasePath : BasePath.TrimEnd('/') + "/" + subPath;
+  }
+
+  private string MatrixLink => BasePath.TrimEnd('/') + "/" + NodeRoute.MatrixSegment;
+
+  private static string? Current(bool current) => current ? "page" : null;
 }
 
 <section class="repo-explorer" data-qa="repo-explorer" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
@@ -201,6 +222,15 @@
       <span class="repo-stats" data-qa="repo-explorer-summary">
         @DisplayText.Count(barRepositoryMap.Projects.Length, "project", "projects") · @DisplayText.Count(barRepositoryMap.TypeCount, "type", "types") · @DisplayText.Count(barRepositoryMap.Routes.Count(), "route", "routes") · loaded in <span data-qa="repo-explorer-load-time">@DisplayText.Milliseconds(barRepositoryMap.LoadTime)</span>
       </span>
+    }
+    @if (shownRepositoryMap is RepositoryMap viewRepositoryMap)
+    {
+      bool matrixShown = RepoExplorerState.MatrixShown && RepoExplorerState.RouteMessage is null;
+      <nav class="view-switch" aria-label="Views" data-qa="repo-explorer-views">
+        <a href="@DetailLink(viewRepositoryMap)" data-qa="repo-explorer-view-detail" aria-current="@Current(!matrixShown)">Detail</a>
+        <a href="@MatrixLink" data-qa="repo-explorer-view-matrix" aria-current="@Current(matrixShown)"
+           title="Slice labels against projects, with type counts">Features × projects</a>
+      </nav>
     }
     <span class="bar-actions">
       @if (shownRepositoryMap is RepositoryMap jumpRepositoryMap)
@@ -326,8 +356,16 @@
                         OnSelectionChanged="NavigateToSelectionAsync" />
 
       <div class="explorer-detail" data-qa="repo-explorer-detail">
-        <RepoExplorerDetail RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks"
-                            SelectedNodeKey="@RepoExplorerState.SelectedNodeKey" RouteMessage="@RepoExplorerState.RouteMessage" BasePath="@BasePath" />
+        @if (RepoExplorerState.MatrixShown && RepoExplorerState.RouteMessage is null)
+        {
+          <RepoExplorerMatrix RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks" BasePath="@BasePath" />
+        }
+        else
+        {
+          <RepoExplorerDetail RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks"
+                              SelectedNodeKey="@RepoExplorerState.SelectedNodeKey" RouteMessage="@RepoExplorerState.RouteMessage"
+                              SelectedLabel="@RepoExplorerState.SelectedLabel" BasePath="@BasePath" />
+        }
       </div>
     </div>
   }

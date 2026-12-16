@@ -1,0 +1,113 @@
+# Work: Repo Explorer Features by projects matrix view (027)
+
+## Goal (implementer restatement)
+
+Add a second view to the Repo Explorer page: a matrix of slice labels (rows) against projects
+(columns), each cell the number of types that project's slice with that label holds. It shows a
+feature that spans projects at a glance, which the one-project-at-a-time tree hides.
+
+Acceptance, in my words:
+
+- Rows are slice labels, sorted by their total type count (most first, ties by label); columns are
+  the projects in `RepositoryMap` order. A project with no slice of a row's label has an empty
+  cell. The types that sit outside every slice root form their own "Outside slices" row, pinned at
+  the end whatever its total (so a project that is wholly outside slices still shows its count).
+  Each row shows its total.
+- Every cell with types links to that slice's pane (task 020's `projects/{p}/slices/{s}`). A
+  column header links to the project pane; a row header links to a label view that lists that
+  label's slices across the projects (a new deep link, `labels/{label}`, with its own pane).
+- A filter box on the matrix narrows rows to labels that contain the text (case-insensitive).
+  The sidebar's Hide tests toggle drops test projects' columns, the same way it drops them from
+  the tree, and the matrix says how many it hid.
+- The matrix is a URL (`/repo-explorer/matrix`) reached from a view switch in the repository bar.
+  Opening it keeps the tree's selection (the tree still highlights the node), the switch's "Detail"
+  link returns to that node's URL, and browser Back returns to the URL the person came from.
+- On `timewarp-architecture` the matrix stays readable at 1886 and at 1280 px wide: sticky row
+  and column headers, and I measure which headers or cells get truncated at each width and record
+  it under `## Results`.
+- Tests: a bUnit runfile for cell counts, sort, the outside-slices row, filter and hide tests, and
+  links; a Playwright runfile for the view switch, Back, and a cell / header link. Evidence
+  screenshots in the light and dark theme. `./bin/dev build` green. No version bump, no release.
+
+## Results
+
+The Repo Explorer gets a Features × projects view: a matrix of slice labels against projects with
+the type count of each project's slice in each cell, reached from a Detail / Features × projects
+switch in the repository bar at `/repo-explorer/matrix`. Labels sort by total types, with the
+Outside slices row pinned last; projects keep the map's order, and a project with no types is left
+out (the bar says how many). A cell links to the slice pane, a project header to the project pane,
+and a label to a new label pane at `/repo-explorer/labels/{label}` that lists the label's slices
+across projects. The matrix has its own label filter, follows the sidebar's Hide tests, and keeps
+the tree's selection: the tree still highlights the node, Detail links back to it, and Back returns
+to the URL the person came from. The row labels, the project headers and the Total column are
+sticky, so a wide matrix scrolls without losing them. `FeatureMatrix` (map) builds the view;
+`NodeRoute` gains the `matrix` and `labels/{label}` routes; `RepoExplorerState` gains
+`MatrixShown`, `SelectedLabel` and `MatrixFilter` (`SetMatrixFilter`). No version bump.
+
+### Measurement on timewarp-architecture
+
+Release host, Chromium, 1030 px high, Hide tests on: 33 project columns, 43 label rows (42 labels
+plus Outside slices, 834 types), table 1212 × 1282 px. Measured in the page (scrollWidth against
+clientWidth of each label link, scrollHeight against clientHeight of each rotated project name, and
+each cell):
+
+| Width | Matrix box | Columns fully in view | Sideways scroll | Labels cut | Project names cut | Cells cut |
+|-------|------------|-----------------------|-----------------|------------|-------------------|-----------|
+| 1886 | 1214 × 799 | 33 of 33 | no | 0 of 43 (widest 191 px of 16 rem) | 4 of 33 | 0 |
+| 1280 | 624 × 774 | 14 of 33 | yes; labels and Total stay pinned | 0 of 43 | 4 of 33 | 0 |
+
+The four cut project names are longer than the 10 rem header (`timewarp-architecture-analyzers`,
+`timewarp-architecture-attributes`, `timewarp-architecture-convention-analyzers`,
+`foundation-contracts-generators`); each ends in an ellipsis and its link's title holds the whole
+name. Both widths scroll down to reach every row, with the project headers sticky. The first
+capture at 1886 needed a sideways scroll (1324 px table in a 1230 px box, Total off screen); the
+Total column was then pinned to the right edge and the cell minimum narrowed from 2 rem to 1.75 rem
+so all 33 columns fit.
+
+### Evidence
+
+- [evidence/repo-explorer-matrix.png](evidence/repo-explorer-matrix.png): the matrix at 1886, light theme, tree selection kept.
+- [evidence/repo-explorer-matrix-dark.png](evidence/repo-explorer-matrix-dark.png): dark theme, scrolled to the Outside slices row.
+- [evidence/repo-explorer-matrix-1280.png](evidence/repo-explorer-matrix-1280.png): the matrix at 1280.
+- [evidence/repo-explorer-matrix-filtered-dark.png](evidence/repo-explorer-matrix-filtered-dark.png): the label filter `role`, dark theme.
+- [evidence/repo-explorer-labels-identity.png](evidence/repo-explorer-labels-identity.png): the label pane for Identity.
+- [evidence/readme.md](evidence/readme.md)
+
+### How to validate
+
+Smoke: `./bin/dev run ../timewarp-architecture`, open `/repo-explorer`, select a slice in the tree,
+then click **Features × projects** in the bar.
+Expect: the matrix replaces the detail pane with labels by total and Outside slices last, the tree
+row stays highlighted, **Detail** goes back to the slice, and browser Back returns to it too. A cell
+opens its slice pane, a project header its project pane, a label its label pane (whose
+"Features × projects" crumb returns to the matrix). Typing in "Filter slice labels" narrows the
+rows ("n of N labels"); unticking Hide tests adds the test projects' columns.
+
+Gates on the committed tree:
+
+- `./bin/dev build`: green (0 warnings, 0 errors).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-matrix.render.cs`: 5 passed (new).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-matrix.browser.cs`: 2 passed (new, Playwright).
+- `dotnet run --file tests/timewarp-dev-tools-tests/node-route.match.cs`: 20 passed (covers NodeRoute).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs`: 9 passed (covers the page and detail pane).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-routes.render.cs`: 7 passed (covers the detail pane).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-route-tree.render.cs`: 5 passed (covers FollowRoute and the page).
+- `./bin/dev deps check`: not run; no package reference changed.
+
+## Spec corrections
+
+- Original: "a project outside slices is a row of its own at the end". Read as: the types that sit
+  outside every slice root form one "Outside slices" row, always last; a project with no slice-root
+  match shows its count only in that row. Rows are labels, so a project cannot be a row; this keeps
+  the requirement's intent (unsliced code is visible and set apart at the end).
+- Original: "a row and column header links to the project and to the label's slices". The map had
+  no label view, so this task adds one: `/repo-explorer/labels/{label}`, a pane listing that label's
+  slices across projects, each linking to its slice pane.
+
+## Notes
+
+- The matrix filter is its own box, not the sidebar filter: the sidebar's matches project and type
+  names too, and narrowing rows by a type name would hide every row. Hide tests is the sidebar's
+  checkbox, shared, and the matrix bar says how many test projects it hides.
+- A label URL clears the tree selection, as the overview does: a label is not a tree node.
+- Evidence host ran on port 5297: another session's host held 5290, so `dev run` could not bind.

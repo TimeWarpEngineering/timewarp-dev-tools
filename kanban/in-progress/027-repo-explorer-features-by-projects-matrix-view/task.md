@@ -25,21 +25,21 @@ drew that as a matrix; it lost as a frame but its matrix is worth a view (T9).
 
 ## Acceptance criteria
 
-- [ ] The matrix shows labels against projects with type counts, and an "outside slices" row.
-- [ ] Cells, headers and rows link to the slice, label and project views.
-- [ ] The filter narrows labels, hide-tests applies, and a label's total is visible.
-- [ ] Switching views and Back keep the previous selection.
-- [ ] `timewarp-architecture` is readable at 1886 and 1280, with the measurement in `## Results`.
-- [ ] bUnit test for cell counts and the outside-slices row; Playwright test for the view switch and links.
-- [ ] Evidence screenshots in both themes.
-- [ ] `./bin/dev build` green and existing runfiles pass.
+- [x] The matrix shows labels against projects with type counts, and an "outside slices" row.
+- [x] Cells, headers and rows link to the slice, label and project views.
+- [x] The filter narrows labels, hide-tests applies, and a label's total is visible.
+- [x] Switching views and Back keep the previous selection.
+- [x] `timewarp-architecture` is readable at 1886 and 1280, with the measurement in `## Results`.
+- [x] bUnit test for cell counts and the outside-slices row; Playwright test for the view switch and links.
+- [x] Evidence screenshots in both themes.
+- [x] `./bin/dev build` green and existing runfiles pass.
 
 ## Checklist
 
-- [ ] Matrix view and cells
-- [ ] Links, filter, hide tests
-- [ ] View switching and measurement
-- [ ] Tests and evidence
+- [x] Matrix view and cells
+- [x] Links, filter, hide tests
+- [x] View switching and measurement
+- [x] Tests and evidence
 
 ## Depends on
 

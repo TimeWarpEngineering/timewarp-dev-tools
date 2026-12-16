@@ -22,6 +22,10 @@
   // slice root matches no namespace (ProjectMap.SliceRootMatched false) out of the total. Each one
   // carries an "unmatched root" mark on its overview row with the hint beside its slice root, and the
   // hint in its pane's Slice root match fact. Its types still list under the Outside slices group.
+  // Labels (task 027): SelectedLabel selects the label pane (labels/{label}), a matrix row header's
+  // link: the label's slices across every project of the map, each with its project, tier and type
+  // count, each a link to the slice pane. Its breadcrumbs are repository › Features × projects (a
+  // link to the matrix) › label.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
   [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
@@ -29,6 +33,8 @@
   [Parameter] public string? SelectedNodeKey { get; set; }
 
   [Parameter] public string? RouteMessage { get; set; }
+
+  [Parameter] public string? SelectedLabel { get; set; }
 
   /// <summary>The plugin's base path (/repo-explorer); node links go under it.</summary>
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
@@ -47,8 +53,9 @@
 
   private static string Current(bool current) => current ? "page" : "false";
 
-  private static string PaneOf(NodePath? nodePath, RoutePath? routePath, string? routeMessage) =>
+  private static string PaneOf(NodePath? nodePath, RoutePath? routePath, string? routeMessage, string? label) =>
     routeMessage is not null ? "unknown"
+    : label is not null ? "label"
     : routePath is not null ? "route"
     : nodePath?.TypeMap is not null ? "type"
     : nodePath?.SliceMap is not null ? "slice"
@@ -110,10 +117,11 @@
 }
 
 @{
-  NodePath? nodePath = RouteMessage is null ? NodePath.Find(RepositoryMap, SelectedNodeKey) : null;
-  RoutePath? routePath = RouteMessage is null && nodePath is null ? RoutePath.Find(RepositoryMap, SelectedNodeKey) : null;
+  string? label = RouteMessage is null ? SelectedLabel : null;
+  NodePath? nodePath = RouteMessage is null && label is null ? NodePath.Find(RepositoryMap, SelectedNodeKey) : null;
+  RoutePath? routePath = RouteMessage is null && label is null && nodePath is null ? RoutePath.Find(RepositoryMap, SelectedNodeKey) : null;
   NodeSummary? nodeSummary = nodePath is null ? null : NodeSummary.Find(RepositoryMap, nodePath.Key);
-  string pane = PaneOf(nodePath, routePath, RouteMessage);
+  string pane = PaneOf(nodePath, routePath, RouteMessage, label);
 }
 <div class="detail" data-qa="repo-explorer-pane" data-pane="@pane" data-node-key="@(nodePath?.Key ?? routePath?.Key)">
   <header class="pane-header">
@@ -131,6 +139,11 @@
           {
             <li><a href="@TypeLink(crumbTypeMap)" data-qa="repo-explorer-crumb" data-crumb="type" aria-current="page">@crumbTypeMap.Name</a></li>
           }
+        }
+        else if (label is not null)
+        {
+          <li><a href="@Link(NodeRoute.MatrixSegment)" data-qa="repo-explorer-crumb" data-crumb="matrix" aria-current="false">Features × projects</a></li>
+          <li><a href="@Link(NodeRoute.LabelSubPath(label))" data-qa="repo-explorer-crumb" data-crumb="label" aria-current="page">@label</a></li>
         }
         else if (routePath is not null)
         {
@@ -156,6 +169,43 @@
       <h2 class="pane-title">Nothing at this link</h2>
       <p class="message" role="status" data-qa="repo-explorer-unknown-message">@RouteMessage</p>
       <p class="muted">Pick a node in the tree, or open the <a href="@BasePath" data-qa="repo-explorer-unknown-overview">repository overview</a>.</p>
+    </section>
+  }
+  else if (label is not null)
+  {
+    ImmutableArray<(ProjectMap ProjectMap, SliceMap SliceMap)> labelSlices = FeatureMatrix.SlicesOf(RepositoryMap, label);
+    <section class="pane" data-qa="repo-explorer-label-pane" data-label="@label" aria-label="Slice label">
+      <h2 class="pane-title" data-qa="repo-explorer-pane-title">@label</h2>
+      <dl class="facts">
+        <dt>Projects</dt>
+        <dd data-qa="repo-explorer-label-project-count">@DisplayText.Number(labelSlices.Length)</dd>
+        <dt>Types</dt>
+        <dd data-qa="repo-explorer-label-type-count">@DisplayText.Number(labelSlices.Sum(labelSlice => labelSlice.SliceMap.Types.Length))</dd>
+      </dl>
+      <h3 class="section-title">Slices</h3>
+      <table class="grid" data-qa="repo-explorer-label-slices">
+        <thead>
+          <tr><th>Project</th><th>Slice</th><th>Tier</th><th class="number">Types</th></tr>
+        </thead>
+        <tbody>
+          @foreach ((ProjectMap labelProjectMap, SliceMap labelSliceMap) in labelSlices)
+          {
+            TestProjectVerdict labelTestProjectVerdict = TestProjectRule.Classify(labelProjectMap, TestFrameworks);
+            <tr data-qa="repo-explorer-label-slice" data-project="@labelProjectMap.Name" data-count="@labelSliceMap.Types.Length">
+              <td>
+                <a href="@ProjectLink(labelProjectMap)">@labelProjectMap.Name</a>
+                @if (labelTestProjectVerdict.IsTestProject)
+                {
+                  <span class="test-mark" title="Test project: @labelTestProjectVerdict.Reason">test</span>
+                }
+              </td>
+              <td><a href="@SliceLink(labelProjectMap, labelSliceMap)" data-qa="repo-explorer-label-slice-link">@labelSliceMap.Label</a></td>
+              <td>@DisplayText.Tier(labelSliceMap.SliceTier)</td>
+              <td class="number">@DisplayText.Number(labelSliceMap.Types.Length)</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </section>
   }
   else if (routePath is not null)
