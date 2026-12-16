@@ -40,6 +40,9 @@
   // long tree, owns the keyboard, and scrolls a node selected by the URL into view. It dispatches
   // the tree's actions itself and calls back here after a row click selected a node, so this page
   // keeps the one place that turns the selection into a URL.
+  // Jump box (task 025): while a map is on screen the repository bar carries RepoExplorerJumpBox,
+  // whose Ctrl+K / Cmd+K shortcut works anywhere on the page. A result it opens is a deep link
+  // (NavigateToNode), so this page follows it like any other URL.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft. A finished load writes its root here only when
@@ -200,6 +203,10 @@
       </span>
     }
     <span class="bar-actions">
+      @if (shownRepositoryMap is RepositoryMap jumpRepositoryMap)
+      {
+        <RepoExplorerJumpBox RepositoryMap="jumpRepositoryMap" BasePath="@BasePath" />
+      }
       <button type="button" class="reload" data-qa="repo-explorer-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
       @if (!chooserInPlace)
       {

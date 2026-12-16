@@ -20,9 +20,16 @@
   // a fold dispatches FoldNode, which neither selects nor moves the URL, and a move focuses the new
   // row after the render. A key moves from ActiveRowKey (the row moved to, or the row that took focus,
   // through OnRowFocus) rather than from the row the keydown came from: a second key pressed before
-  // the first move's focus lands still reaches the old row, and must move on from the new one. The
+  // the first move's focus lands still reaches the old row, and must move on from the new one. For
+  // the same reason OnRowFocus leaves ActiveRowKey alone while a focus is pending: the focus event
+  // of the first move's showRow can reach the server after the second key moved on, and taking it
+  // as the user's focus put the tree back one row (a CI flake of the large-tree test). The
   // focus to do after the render (FocusPending) is set before an action is dispatched, because the
-  // state change can render, and run OnAfterRenderAsync, before the dispatch returns. A fold also focuses its own row again after the render: the switch from the
+  // state change can render, and run OnAfterRenderAsync, before the dispatch returns. It is done
+  // only after a render built after the key (SidebarTreeOnScreen is no longer the tree the key saw,
+  // FocusRequestedOnTree): the OnAfterRenderAsync of an older render (the last letter typed in the
+  // filter) can run after Escape set FocusPending, and focusing a row of that tree, which the
+  // filter's render then replaced, left focus nowhere (a CI flake of the large-tree test). A fold also focuses its own row again after the render: the switch from the
   // plain list to <Virtualize> replaces every row (the sidebar is briefly empty and scrolls to the
   // top), and so does a new row count (below); either drops the focused row, and showRow brings it
   // back. That refocus is restore-only: when focus has already gone to another element (the user
@@ -66,6 +73,7 @@
   private string? TreeChosenKey;
   private string? SeenSelectedNodeKey;
   private bool FocusPending;
+  private SidebarTree? FocusRequestedOnTree;
   private bool FocusRestoreOnly;
 
   private RepoExplorerState RepoExplorerState => GetState<RepoExplorerState>();
@@ -143,7 +151,7 @@
 
   private async Task FocusActiveRowAsync()
   {
-    if (ModuleJSObjectReference is null || !FocusPending)
+    if (ModuleJSObjectReference is null || !FocusPending || ReferenceEquals(SidebarTreeOnScreen, FocusRequestedOnTree))
     {
       return;
     }
@@ -181,6 +189,7 @@
     }
 
     FocusPending = true;
+    FocusRequestedOnTree = SidebarTreeOnScreen;
     FocusRestoreOnly = false;
     await RepoExplorerState.SetFilter("");
   }
@@ -225,6 +234,7 @@
       ActiveRowKey = focusKey;
       FocusPending = focusKey != rowKey || sidebarMove.SidebarFold is not null;
       FocusRestoreOnly = focusKey == rowKey;
+      FocusRequestedOnTree = SidebarTreeOnScreen;
     }
 
     if (sidebarMove.SidebarFold is SidebarFold sidebarFold)
@@ -233,7 +243,15 @@
     }
   }
 
-  private void OnRowFocus(SidebarRow sidebarRow) => ActiveRowKey = sidebarRow.Key;
+  // A focus while a key's focus is still to do is the echo of an older showRow (the row an earlier
+  // key moved to): the newer key already chose ActiveRowKey, so the echo must not take it back.
+  private void OnRowFocus(SidebarRow sidebarRow)
+  {
+    if (!FocusPending)
+    {
+      ActiveRowKey = sidebarRow.Key;
+    }
+  }
 
   private static string Bool(bool value) => value ? "true" : "false";
 

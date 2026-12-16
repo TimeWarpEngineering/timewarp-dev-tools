@@ -1,0 +1,366 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components
+@inherits TimeWarpStateComponent
+@implements IAsyncDisposable
+@using Microsoft.JSInterop
+@inject IJSRuntime JSRuntime
+
+@code {
+  // Purpose: the Repo Explorer jump box (task 025): Ctrl+K or Cmd+K, or the Jump button in the
+  // repository bar, opens a search over the map's types, routes, slices and projects; Enter opens
+  // the highlighted result as the tree selection and its deep link.
+  // Design: the search and its ranking are JumpIndex (map/jump-index.cs), built once per map and
+  // searched each time the query or the scopes change; a render that changes neither (the arrow
+  // keys) reuses the last JumpResult. The list shows the first JumpIndex.DefaultCap hits and says
+  // how many matched; each scope chip shows its kind's matches and turns the kind on or off.
+  // The highlighted hit's facts (kind, project › slice, path:line, match class) show beside the
+  // list. Enter, or a click on a hit, dispatches NavigateToNode with the hit's deep link (NodeRoute):
+  // the URL changes with a history entry, and the page's FollowRoute selects the node, opens the
+  // tree down to it and the tree scrolls it into view, as for any link (tasks 020, 021, 023), so
+  // Back returns to the previous pane. The box then closes.
+  // Whether the box is open, the query text, the scopes and the highlighted row are
+  // component-local: the open state of a local panel and the text bound to an input are
+  // presentational UI state (tw-blazor's exemption), and nothing else on the page reads them.
+  // The one user interaction with an effect outside the box, opening a result, is the
+  // NavigateToNode action. Escape closes the box; repo-explorer-jump.js holds the shortcut, the
+  // focus into the box and back to where it was, the Tab wrap and the scroll of the highlighted row.
+  // The box is an aria-modal dialog: the query is a combobox whose aria-activedescendant names the
+  // highlighted option of the listbox. The box carries data-query (the trimmed query its results
+  // are for) and data-active (the highlighted row), so a browser test or a timing script can tell
+  // when the render for a key has landed even when the result list did not change.
+  // The preview's name, full name and path:line carry a <wbr> after each '.' and '/'
+  // (WrapAtSeparators), so a long dotted name or path wraps between segments and never inside one;
+  // the text content is unchanged.
+  // The query is @bind (oninput), not value plus @oninput: a bind tells the renderer to take the
+  // value the browser sent as what the input already shows, so a render for an older key does not
+  // write that older text back over keys typed since. With value plus @oninput, typing ahead of the
+  // server lost letters (GTH became GH on a loaded machine, a CI flake).
+  public const string ModulePath = "./_content/TimeWarp.DevTools.RepoExplorer/repo-explorer-jump.js";
+
+  [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = default!;
+
+  // The plugin's base path (/repo-explorer); a hit's deep link is BasePath/{sub-path}.
+  [Parameter, EditorRequired] public string BasePath { get; set; } = "";
+
+  private ElementReference RootElementReference;
+  private IJSObjectReference? ModuleJSObjectReference;
+  private DotNetObjectReference<RepoExplorerJumpBox>? SelfReference;
+  private JumpIndex? SearchIndex;
+  private JumpResult? LastJumpResult;
+  private ImmutableHashSet<JumpKind> LastScopes = [];
+  private bool IsOpen;
+  private bool FocusInputPending;
+  private bool RestoreFocusPending;
+  private bool ShowActivePending;
+  private string Query = "";
+  private ImmutableHashSet<JumpKind> Scopes = [.. JumpIndex.Kinds];
+  private int ActiveIndex;
+
+  private RepoExplorerState RepoExplorerState => GetState<RepoExplorerState>();
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (!RendererInfo.IsInteractive)
+    {
+      return;
+    }
+
+    try
+    {
+      if (firstRender)
+      {
+        SelfReference = DotNetObjectReference.Create(this);
+        ModuleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
+        if (ModuleJSObjectReference is not null)
+        {
+          await ModuleJSObjectReference.InvokeVoidAsync("attach", RootElementReference, SelfReference);
+        }
+      }
+
+      if (ModuleJSObjectReference is null)
+      {
+        return;
+      }
+
+      if (FocusInputPending)
+      {
+        FocusInputPending = false;
+        await ModuleJSObjectReference.InvokeVoidAsync("focusInput", RootElementReference);
+      }
+
+      if (RestoreFocusPending)
+      {
+        RestoreFocusPending = false;
+        await ModuleJSObjectReference.InvokeVoidAsync("restoreFocus", RootElementReference);
+      }
+
+      if (ShowActivePending)
+      {
+        ShowActivePending = false;
+        await ModuleJSObjectReference.InvokeVoidAsync("showActive", RootElementReference);
+      }
+    }
+    catch (JSDisconnectedException)
+    {
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (ModuleJSObjectReference is not null)
+    {
+      try
+      {
+        await ModuleJSObjectReference.InvokeVoidAsync("detach", RootElementReference);
+        await ModuleJSObjectReference.DisposeAsync();
+      }
+      catch (JSDisconnectedException)
+      {
+      }
+
+      ModuleJSObjectReference = null;
+    }
+
+    SelfReference?.Dispose();
+    SelfReference = null;
+    Dispose();
+    GC.SuppressFinalize(this);
+  }
+
+  [JSInvokable]
+  public Task OpenFromShortcut() => InvokeAsync(OpenBox);
+
+  private void OpenBox()
+  {
+    if (!IsOpen)
+    {
+      IsOpen = true;
+      ActiveIndex = 0;
+    }
+
+    FocusInputPending = true;
+    StateHasChanged();
+  }
+
+  private void CloseBox()
+  {
+    if (!IsOpen)
+    {
+      return;
+    }
+
+    IsOpen = false;
+    RestoreFocusPending = true;
+    StateHasChanged();
+  }
+
+  private JumpResult Search()
+  {
+    if (SearchIndex is null || !ReferenceEquals(SearchIndex.RepositoryMap, RepositoryMap))
+    {
+      SearchIndex = JumpIndex.Of(RepositoryMap);
+      LastJumpResult = null;
+    }
+
+    if (LastJumpResult is null || LastJumpResult.Query != Query.Trim() || !LastScopes.SetEquals(Scopes))
+    {
+      LastJumpResult = SearchIndex.Search(Query, Scopes);
+      LastScopes = Scopes;
+    }
+
+    return LastJumpResult;
+  }
+
+  private void OnQueryChanged()
+  {
+    ActiveIndex = 0;
+    ShowActivePending = true;
+  }
+
+  private void ToggleScope(JumpKind jumpKind)
+  {
+    Scopes = Scopes.Contains(jumpKind) ? Scopes.Remove(jumpKind) : Scopes.Add(jumpKind);
+    ActiveIndex = 0;
+    ShowActivePending = true;
+  }
+
+  private void OnBoxKeyDown(KeyboardEventArgs keyboardEventArgs)
+  {
+    if (keyboardEventArgs.Key == "Escape")
+    {
+      CloseBox();
+    }
+    else if (keyboardEventArgs.Key is "ArrowDown" or "ArrowUp" && !keyboardEventArgs.AltKey && !keyboardEventArgs.CtrlKey && !keyboardEventArgs.MetaKey)
+    {
+      int hitCount = Search().Hits.Length;
+      if (hitCount > 0)
+      {
+        ActiveIndex = (ActiveIndex + (keyboardEventArgs.Key == "ArrowDown" ? 1 : hitCount - 1)) % hitCount;
+        ShowActivePending = true;
+      }
+    }
+  }
+
+  // Enter on the query opens the highlighted hit; on a chip Enter is the chip's own click, so the
+  // box's keydown handles only Escape and the arrows.
+  private async Task OnQueryKeyDownAsync(KeyboardEventArgs keyboardEventArgs)
+  {
+    if (keyboardEventArgs.Key != "Enter")
+    {
+      return;
+    }
+
+    if (Search().Hits is { IsEmpty: false } hits)
+    {
+      await OpenAsync(hits[Math.Clamp(ActiveIndex, 0, hits.Length - 1)]);
+    }
+  }
+
+  private async Task OpenAsync(JumpHit jumpHit)
+  {
+    CloseBox();
+    await RepoExplorerState.NavigateToNode(BasePath.TrimEnd('/') + "/" + jumpHit.JumpEntry.SubPath);
+  }
+
+  private static string KindLabel(JumpKind jumpKind) => jumpKind switch
+  {
+    JumpKind.Type => "Types",
+    JumpKind.Route => "Routes",
+    JumpKind.Slice => "Slices",
+    _ => "Projects",
+  };
+
+  private static string KindName(JumpKind jumpKind) => jumpKind.ToString().ToLowerInvariant();
+
+  private static string MatchLabel(JumpMatch jumpMatch) => jumpMatch switch
+  {
+    JumpMatch.Exact => "exact match",
+    JumpMatch.Prefix => "prefix match",
+    JumpMatch.Substring => "substring match",
+    _ => "initials match",
+  };
+
+  private static string Bool(bool value) => value ? "true" : "false";
+
+  private static RenderFragment WrapAtSeparators(string text) => renderTreeBuilder =>
+  {
+    int start = 0;
+    for (int index = 0; index < text.Length; index++)
+    {
+      if (text[index] is '.' or '/')
+      {
+        renderTreeBuilder.AddContent(0, text[start..(index + 1)]);
+        renderTreeBuilder.OpenElement(1, "wbr");
+        renderTreeBuilder.CloseElement();
+        start = index + 1;
+      }
+    }
+
+    renderTreeBuilder.AddContent(2, text[start..]);
+  };
+
+  private static string OptionId(int index) => "repo-explorer-jump-option-" + index.ToString(CultureInfo.InvariantCulture);
+}
+
+<span class="jump-root" data-qa="repo-explorer-jump-root" @ref="RootElementReference">
+  <button type="button" class="jump-open" data-qa="repo-explorer-jump-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
+          title="Jump to a type, route, slice or project (Ctrl+K)" @onclick="OpenBox">
+    Jump to… <kbd>Ctrl</kbd><kbd>K</kbd>
+  </button>
+
+  @if (IsOpen)
+  {
+    JumpResult jumpResult = Search();
+    ImmutableArray<JumpHit> hits = jumpResult.Hits;
+    int activeIndex = hits.IsEmpty ? -1 : Math.Clamp(ActiveIndex, 0, hits.Length - 1);
+    JumpHit? activeHit = activeIndex >= 0 ? hits[activeIndex] : null;
+    bool searching = jumpResult.Query.Length > 0;
+    <div class="jump-backdrop" data-qa="repo-explorer-jump-backdrop" @onclick="CloseBox"></div>
+    <div class="jump-box" role="dialog" aria-modal="true" aria-label="Jump to a type, route, slice or project" data-qa="repo-explorer-jump"
+         data-query="@jumpResult.Query" data-active="@activeIndex" data-total="@jumpResult.Total" data-shown="@hits.Length" @onkeydown="OnBoxKeyDown">
+      <div class="jump-query-row">
+        <input type="text" class="jump-input" role="combobox" aria-expanded="@Bool(!hits.IsEmpty)" aria-controls="repo-explorer-jump-list"
+               aria-autocomplete="list" aria-activedescendant="@(activeIndex >= 0 ? OptionId(activeIndex) : null)"
+               aria-label="Search types, routes, slices and projects" placeholder="Type a name: CreateRoleHandler, CRH, api/roles…"
+               spellcheck="false" autocomplete="off" data-qa="repo-explorer-jump-input"
+               @bind="Query" @bind:event="oninput" @bind:after="OnQueryChanged" @onkeydown="OnQueryKeyDownAsync" />
+        <kbd class="jump-escape" title="Escape closes the box">Esc</kbd>
+      </div>
+
+      <div class="jump-scopes" role="group" aria-label="Kinds to show" data-qa="repo-explorer-jump-scopes">
+        @foreach (JumpKind jumpKind in JumpIndex.Kinds)
+        {
+          bool scopeOn = Scopes.Contains(jumpKind);
+          int count = jumpResult.CountOf(jumpKind);
+          <button type="button" class="jump-scope" aria-pressed="@Bool(scopeOn)" data-qa="repo-explorer-jump-scope" data-kind="@KindName(jumpKind)"
+                  data-count="@count" title="@(scopeOn ? "Hide" : "Show") @KindLabel(jumpKind).ToLowerInvariant()" @onclick="() => ToggleScope(jumpKind)">
+            @KindLabel(jumpKind) <span class="jump-count">@DisplayText.Number(count)</span>
+          </button>
+        }
+        <span class="jump-total muted" role="status" data-qa="repo-explorer-jump-total" data-total="@jumpResult.Total" data-shown="@hits.Length">
+          @if (!searching)
+          {
+            <text>Type to search the map.</text>
+          }
+          else if (jumpResult.Total == 0)
+          {
+            <text>No matches.</text>
+          }
+          else if (hits.Length < jumpResult.Total)
+          {
+            <text>First @DisplayText.Number(hits.Length) of @DisplayText.Count(jumpResult.Total, "match", "matches")</text>
+          }
+          else
+          {
+            <text>@DisplayText.Count(jumpResult.Total, "match", "matches")</text>
+          }
+        </span>
+      </div>
+
+      <div class="jump-body">
+        <ul id="repo-explorer-jump-list" class="jump-list" role="listbox" aria-label="Results" data-qa="repo-explorer-jump-list">
+          @for (int index = 0; index < hits.Length; index++)
+          {
+            JumpHit jumpHit = hits[index];
+            JumpEntry jumpEntry = jumpHit.JumpEntry;
+            bool active = index == activeIndex;
+            <li id="@OptionId(index)" class="jump-result" role="option" aria-selected="@Bool(active)" data-qa="repo-explorer-jump-result"
+                data-kind="@KindName(jumpEntry.JumpKind)" data-key="@jumpEntry.Key" data-name="@jumpEntry.Name" data-match="@jumpHit.JumpMatch.ToString().ToLowerInvariant()"
+                @onclick="() => OpenAsync(jumpHit)">
+              <span class="jump-kind kind-@KindName(jumpEntry.JumpKind)">@KindName(jumpEntry.JumpKind)</span>
+              <span class="jump-name mono">@jumpEntry.Name</span>
+              <span class="jump-where muted">@jumpEntry.Where</span>
+            </li>
+          }
+        </ul>
+
+        <aside class="jump-preview" aria-label="Highlighted result" data-qa="repo-explorer-jump-preview" data-key="@activeHit?.JumpEntry.Key">
+          @if (activeHit is JumpHit previewHit)
+          {
+            JumpEntry previewEntry = previewHit.JumpEntry;
+            <p class="preview-name mono" data-qa="repo-explorer-jump-preview-name">@WrapAtSeparators(previewEntry.Name)</p>
+            <dl class="preview-facts">
+              <dt>Kind</dt>
+              <dd data-qa="repo-explorer-jump-preview-kind">@KindName(previewEntry.JumpKind)</dd>
+              <dt>Name</dt>
+              <dd class="mono" data-qa="repo-explorer-jump-preview-title">@WrapAtSeparators(previewEntry.Title)</dd>
+              <dt>In</dt>
+              <dd data-qa="repo-explorer-jump-preview-where">@previewEntry.Where</dd>
+              <dt>Location</dt>
+              <dd class="mono" data-qa="repo-explorer-jump-preview-location">@WrapAtSeparators(previewEntry.Location)</dd>
+              <dt>Match</dt>
+              <dd data-qa="repo-explorer-jump-preview-match">@MatchLabel(previewHit.JumpMatch)</dd>
+            </dl>
+            <p class="preview-hint muted"><kbd>Enter</kbd> opens it in the tree · <kbd>↑</kbd><kbd>↓</kbd> move · <kbd>Esc</kbd> closes</p>
+          }
+          else
+          {
+            <p class="preview-hint muted" data-qa="repo-explorer-jump-preview-empty">
+              Exact names rank first, then prefixes, then substrings, then capital initials (CRH finds CreateRoleHandler).
+            </p>
+          }
+        </aside>
+      </div>
+    </div>
+  }
+</span>
