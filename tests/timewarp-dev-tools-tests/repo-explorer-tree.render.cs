@@ -12,8 +12,8 @@
 #region Purpose
 // The Repo Explorer sidebar tree (task 019): projects, slices and types with counts, the collapsed
 // start, opening and closing a node, the case-insensitive filter and its counts, the Hide tests toggle
-// and its count under the D4 rule, the selection summary and its pane (task 020), and the Change
-// repository popover.
+// and its count under the D4 rule, the selection summary and its pane (task 020), the Change
+// repository popover, and the slice root miss flag (task 026).
 #endregion
 
 #region Design
@@ -32,6 +32,10 @@
 // RepositoryMap orders projects by relative path, so the page lists app-domain, app-specs, app-web,
 // app-tests, legacy-checks. Each event is found and fired inside InvokeAsync, and each check after it
 // waits for the render.
+// Slice roots (task 026): every project's slice root is App.Features. app-domain and app-web have
+// types under it, so they are matched; app-specs, app-tests and legacy-checks have none, so the map
+// flags them (3 of 5 outside slices). The builder test also maps a project with no types, which is
+// not matched either.
 #endregion
 
 #if !JARIBU_MULTI
@@ -51,6 +55,7 @@ namespace RepoExplorerTree_
   using TimeWarp.DevTools.RepoExplorer;
   using TimeWarp.DevTools.RepoExplorer.Components.Pages;
   using TimeWarp.DevTools.RepoExplorer.Loading;
+  using TimeWarp.DevTools.RepoExplorer.Map;
   using TimeWarp.DevTools.Shell;
   using TimeWarp.Mediator.Generated;
   using TimeWarp.State;
@@ -248,6 +253,68 @@ namespace RepoExplorerTree_
       renderedComponent.Find("[data-qa=repo-explorer-summary]").TextContent.ShouldContain("5 projects · 12 types · 0 routes · loaded in");
     }
 
+    public static async Task Builder_Should_FlagOnlyProjectsWhoseSliceRootMatchesNothing()
+    {
+      using CancellationTokenSource cancellationTokenSource = new(Wait);
+      RepositoryLoad repositoryLoad = await new InMemoryRepositoryLoader().LoadAsync(RepositoryRoot, cancellationTokenSource.Token);
+      RepositoryMap repositoryMap = await RepositoryMapBuilder.BuildAsync(RepositoryRoot, repositoryLoad, null, cancellationTokenSource.Token);
+
+      repositoryMap.Projects.Select(projectMap => $"{projectMap.Name}={projectMap.SliceRoot}:{projectMap.SliceRootMatched}")
+        .ShouldBe(["app-domain=App.Features:True", "app-specs=App.Features:False", "app-web=App.Features:True", "app-tests=App.Features:False", "legacy-checks=App.Features:False"]);
+      repositoryMap.OutsideSlicesProjectCount.ShouldBe(3);
+      repositoryMap.Projects.Single(projectMap => projectMap.Name == "app-web").Slices.Select(sliceMap => sliceMap.SliceTier).ShouldContain(SliceTier.Outside);
+      repositoryMap.Projects.Single(projectMap => projectMap.Name == "app-specs").Slices.Select(sliceMap => sliceMap.Label).ShouldBe(["Outside slices"]);
+
+      AdhocWorkspace emptyAdhocWorkspace = new();
+      InMemoryRepositoryLoader.AddProject(emptyAdhocWorkspace, RepositoryRoot, "source/app-empty", "app-empty", null);
+      RepositoryLoad emptyRepositoryLoad = RepositoryLoad.FromSolution(emptyAdhocWorkspace.CurrentSolution, Path.Combine(RepositoryRoot, "empty.slnx"), ImmutableArray<string>.Empty, emptyAdhocWorkspace);
+      RepositoryMap emptyRepositoryMap = await RepositoryMapBuilder.BuildAsync(RepositoryRoot, emptyRepositoryLoad, null, cancellationTokenSource.Token);
+
+      emptyRepositoryMap.Projects.Single().SliceRootMatched.ShouldBeFalse();
+      emptyRepositoryMap.OutsideSlicesProjectCount.ShouldBe(1);
+    }
+
+    public static async Task SliceRootMiss_Should_FlagOnlyUnmatchedProjectsInTheOverviewAndTheTree()
+    {
+      await using BunitContext bunitContext = TreeHost.NewContext(RepositoryRoot);
+      IRenderedComponent<RepoExplorerPage> renderedComponent = Render(bunitContext);
+
+      IElement outsideElement = renderedComponent.Find("[data-qa=repo-explorer-overview-outside-slices]");
+      outsideElement.GetAttribute("data-outside").ShouldBe("3");
+      outsideElement.GetAttribute("data-total").ShouldBe("5");
+      outsideElement.TextContent.ShouldContain("3 of 5 projects");
+      outsideElement.TextContent.ShouldContain("set TimeWarpSliceRoot");
+
+      renderedComponent.FindAll("[data-qa=repo-explorer-project-row]")
+        .Select(element => $"{element.GetAttribute("data-project")}={element.GetAttribute("data-slice-root-matched")}:{element.QuerySelectorAll("[data-qa=repo-explorer-slice-root-unmatched]").Length}/{element.QuerySelectorAll("[data-qa=repo-explorer-slice-root-hint]").Length}")
+        .ShouldBe(["app-domain=true:0/0", "app-specs=false:1/1", "app-web=true:0/0", "app-tests=false:1/1", "legacy-checks=false:1/1"]);
+      IElement specsRowElement = renderedComponent.Find("[data-qa=repo-explorer-project-row][data-project=app-specs]");
+      specsRowElement.QuerySelector("[data-qa=repo-explorer-slice-root-unmatched]")!.GetAttribute("title").ShouldBe("Slice root App.Features matches no namespace in this project; set TimeWarpSliceRoot.");
+      specsRowElement.QuerySelector("[data-qa=repo-explorer-slice-root-hint]")!.TextContent.ShouldBe("matches no namespace; set TimeWarpSliceRoot");
+
+      await renderedComponent.InvokeAsync(() => renderedComponent.Find("[data-qa=repo-explorer-hide-tests]").ChangeAsync(new ChangeEventArgs { Value = false }));
+
+      renderedComponent.WaitForAssertion(() => ProjectNames(renderedComponent).Length.ShouldBe(5), Wait);
+      renderedComponent.FindAll("[data-qa=repo-explorer-project]")
+        .Select(element => $"{element.GetAttribute("data-project")}={element.GetAttribute("data-slice-root-matched")}:{element.QuerySelectorAll("[data-qa=repo-explorer-slice-root-unmatched]").Length}")
+        .ShouldBe(["app-domain=true:0", "app-specs=false:1", "app-web=true:0", "app-tests=false:1", "legacy-checks=false:1"]);
+      IElement specsMarkElement = Project(renderedComponent, "app-specs").QuerySelector("[data-qa=repo-explorer-slice-root-unmatched]")!;
+      specsMarkElement.TextContent.ShouldBe("no slices");
+      specsMarkElement.GetAttribute("title").ShouldBe("Slice root App.Features matches no namespace in this project; set TimeWarpSliceRoot.");
+      Node(renderedComponent, "project:source/app-specs/app-specs.csproj").GetAttribute("title").ShouldEndWith("set TimeWarpSliceRoot.");
+      Node(renderedComponent, "project:source/app-domain/app-domain.csproj").GetAttribute("title").ShouldBe("source/app-domain/app-domain.csproj");
+
+      await ClickNodeAsync(renderedComponent, "project:source/app-specs/app-specs.csproj");
+
+      renderedComponent.WaitForAssertion(() => SliceCounts(renderedComponent).ShouldBe(["Outside slices/Outside=1"]), Wait);
+      renderedComponent.Find("[data-qa=repo-explorer-project-slice-root-hint]").TextContent.ShouldBe("Slice root App.Features matches no namespace in this project; set TimeWarpSliceRoot.");
+
+      await ClickNodeAsync(renderedComponent, "project:source/app-domain/app-domain.csproj");
+
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=repo-explorer-project-pane]").GetAttribute("data-project").ShouldBe("app-domain"), Wait);
+      renderedComponent.FindAll("[data-qa=repo-explorer-project-slice-root-hint]").ShouldBeEmpty();
+    }
+
     public static async Task ChangeRepository_Should_OpenAndCloseThePopover()
     {
       await using BunitContext bunitContext = TreeHost.NewContext(RepositoryRoot);
@@ -373,7 +440,7 @@ namespace RepoExplorerTree_
       return Task.FromResult(RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, Path.Combine(repositoryRoot, "tree-repository.slnx"), ImmutableArray<string>.Empty, adhocWorkspace));
     }
 
-    private static void AddProject(AdhocWorkspace adhocWorkspace, string repositoryRoot, string folder, string name, string? referencePath, params (string FileName, string Text)[] documents)
+    internal static void AddProject(AdhocWorkspace adhocWorkspace, string repositoryRoot, string folder, string name, string? referencePath, params (string FileName, string Text)[] documents)
     {
       string projectFolder = Path.Combine(repositoryRoot, folder);
       ProjectInfo projectInfo = ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, name, name, LanguageNames.CSharp, filePath: Path.Combine(projectFolder, name + ".csproj"))

@@ -6,6 +6,8 @@
 // Invariant culture with group separators, so the server renders the same text in any host culture.
 // Shared by the page and its detail pane, which are separate components. LoadStage and Seconds are
 // the loading line's text (task 024): a stage with no count says only what runs; mapping adds n of N.
+// SliceRootHint is the hint on a project whose slice root matches no namespace (task 026): the root it
+// looked for and the property that fixes it.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Components;
@@ -34,6 +36,14 @@ internal static class DisplayText
         "Mapping projects: " + Number(repositoryLoadProgress.Done) + " of " + Number(repositoryLoadProgress.Total) + " done...",
       _ => "Loading the repository...",
     };
+  }
+
+  public const string SliceRootMark = "no slices";
+
+  public static string SliceRootHint(Map.ProjectMap projectMap)
+  {
+    ArgumentNullException.ThrowIfNull(projectMap);
+    return "Slice root " + projectMap.SliceRoot + " matches no namespace in this project; set TimeWarpSliceRoot.";
   }
 
   public static string Tier(SliceTier sliceTier) => sliceTier.ToString().ToLowerInvariant();

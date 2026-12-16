@@ -1,0 +1,4 @@
+# Evidence — task 026
+
+- evidence/repo-explorer-light.png route /repo-explorer principal local developer (standalone host, no sign-in) look at the light theme at 1280 x 800 mapping this repository: the overview's "Outside slices 6 of 10 projects" fact with its hint, the dashed "no slices" mark on the flagged project rows (abstractions, host) with "matches no namespace; set TimeWarpSliceRoot" under their slice root, no mark on diagrams, and the same mark in the tree on abstractions, host and hosting only. covers RepoExplorerDetail, RepoExplorerDetail.razor.css, RepoExplorerPage, RepoExplorerPage.razor.css
+- evidence/repo-explorer-dark.png route /repo-explorer principal local developer (standalone host, no sign-in) look at the same view in the dark theme: the marks and hints stay readable on the dark surface. covers RepoExplorerDetail, RepoExplorerDetail.razor.css, RepoExplorerPage, RepoExplorerPage.razor.css

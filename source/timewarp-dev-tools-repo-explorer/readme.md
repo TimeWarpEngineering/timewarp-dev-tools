@@ -90,6 +90,10 @@ repository without a host restart. With no repository mapped they show on the pa
 
 - Slices follow TWA0009: the namespace under `TimeWarpSliceRoot` (default `{RootNamespace}.Features`),
   with trailing `Pages`, `Components` and `Application` segments stripped.
+- A project whose slice root matches no namespace in it carries a **no slices** mark in the tree
+  and the overview, with a hint naming the root it looked for and saying to set
+  `TimeWarpSliceRoot`. The overview says how many projects are outside slices out of the total.
+  Their types still list under **Outside slices**.
 - Routes are types with `[ApiRoute("api/...", HttpVerb.X)]`. Handlers are types that implement
   `IRequestHandler<TRequest, TResponse>`, matched on `TRequest`.
 

@@ -482,3 +482,16 @@
 .explorer-detail {
   min-width: 0;
 }
+
+/* A project whose slice root matches no namespace (task 026): a fact, not an error, so dashed. */
+.slice-root-mark {
+  flex: 0 0 auto;
+  padding: 0 var(--devtools-space-xs, 0.25rem);
+  border: 1px dashed var(--devtools-danger-border, firebrick);
+  border-radius: var(--devtools-radius, 4px);
+  font-size: 0.7em;
+  font-weight: normal;
+  color: var(--devtools-ink, inherit);
+  white-space: nowrap;
+  line-height: 1.4;
+}
