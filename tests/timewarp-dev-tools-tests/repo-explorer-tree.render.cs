@@ -236,7 +236,10 @@ namespace RepoExplorerTree_
       renderedComponent.Find("[data-qa=repo-explorer-overview-routes]").TextContent.ShouldBe("0 (no [ApiRoute] routes in this repository)");
       renderedComponent.Find("[data-qa=repo-explorer-source]").TextContent.ShouldBe("tree-repository.slnx");
       renderedComponent.Find("[data-qa=repo-explorer-diagnostics] summary").TextContent.ShouldBe("0 workspace diagnostics");
-      renderedComponent.FindAll("[data-qa=repo-explorer-routes]").ShouldBeEmpty();
+      renderedComponent.FindAll("[data-qa=repo-explorer-routes-root]").ShouldBeEmpty();
+      renderedComponent.FindAll("[data-qa=repo-explorer-route-tree]").ShouldBeEmpty();
+      renderedComponent.FindAll("[data-qa=repo-explorer-overview-areas]").ShouldBeEmpty();
+      renderedComponent.Find("[data-qa=repo-explorer-tree-root]").TextContent.ShouldContain("Projects");
       renderedComponent.FindAll("[data-qa=repo-explorer-project-row]").Select(element => element.GetAttribute("data-project")).ShouldBe(["app-domain", "app-specs", "app-web", "app-tests", "legacy-checks"]);
       renderedComponent.FindAll("[data-qa=repo-explorer-project-row]")
         .Select(element => $"{element.GetAttribute("data-project")}:{element.GetAttribute("data-test-reference")}/{element.GetAttribute("data-test-path")}")

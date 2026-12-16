@@ -2,6 +2,7 @@
    scroll box (the page's .explorer-detail) while the pane under them scrolls. The selection line is
    one line: the location gives way first and is cut with an ellipsis; its title holds all of it. */
 .detail {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--devtools-space-m, 0.75rem);
@@ -67,6 +68,10 @@ a {
 .breadcrumbs li + li::before {
   content: "\203A";
   padding-right: var(--devtools-space-xs, 0.25rem);
+  color: var(--devtools-ink-muted, gray);
+}
+
+.breadcrumbs .crumb-text {
   color: var(--devtools-ink-muted, gray);
 }
 
@@ -206,4 +211,101 @@ a {
 
 .missing {
   color: var(--devtools-danger-border, firebrick);
+}
+
+/* Routes (task 021). The verb colours match the tree's route rows. */
+.verb-get {
+  color: #2f8f5b;
+}
+
+.verb-post {
+  color: #3b6fd4;
+}
+
+.verb-put,
+.verb-patch {
+  color: #b7791f;
+}
+
+.verb-delete {
+  color: #d64545;
+}
+
+body[data-theme="dark"] .verb-get {
+  color: #5cc28a;
+}
+
+body[data-theme="dark"] .verb-post {
+  color: #8aa4f0;
+}
+
+body[data-theme="dark"] .verb-put,
+body[data-theme="dark"] .verb-patch {
+  color: #e0a84a;
+}
+
+body[data-theme="dark"] .verb-delete {
+  color: #f07a7a;
+}
+
+/* The chain card: route → request → handler in one row of three cards; under 760 px of pane width
+   the cards stack and the arrows turn down. A missing handler is a danger-tinted card. */
+.chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--devtools-space-s, 0.5rem);
+  align-items: stretch;
+}
+
+.chain-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-chrome, Canvas);
+}
+
+.chain-title {
+  margin: 0 0 2px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.chain-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chain-place,
+.chain-location {
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.chain-missing {
+  border-color: var(--devtools-danger-border, firebrick);
+  background: var(--devtools-danger-tint, transparent);
+}
+
+.chain-arrow {
+  align-self: center;
+  justify-self: center;
+  font-size: 1.2rem;
+  color: var(--devtools-ink-muted, gray);
+}
+
+@container (max-width: 760px) {
+  .chain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chain-arrow {
+    transform: rotate(90deg);
+  }
 }

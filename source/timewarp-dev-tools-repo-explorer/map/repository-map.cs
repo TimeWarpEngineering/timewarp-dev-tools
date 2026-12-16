@@ -5,7 +5,9 @@
 #region Design
 // Plain immutable records built once per load, so the page never touches Roslyn objects and the
 // workspace can be disposed as soon as the map exists. Paths are relative to the repository root.
-// TypeMap.Anchor is the element id the type's entry carries; a route's handler link targets it.
+// TypeMap.Anchor is the type's id, unique per map (the builder adds -2, -3 to a repeat): the tree's
+// type key and a route's key read it. Since task 021 no element carries it as an id and no link
+// targets it; a route is a node with its own pane (RoutePath).
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Map;

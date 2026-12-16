@@ -103,7 +103,8 @@ namespace RepoExplorerRoutes_
       IElement routeElement = routedPage.Find("[data-qa=repo-explorer-type-route]");
       routeElement.GetAttribute("data-route").ShouldBe("GET api/orders/{Id}");
       routeElement.GetAttribute("data-role").ShouldBe("request");
-      routeElement.QuerySelector("a")!.GetAttribute("href").ShouldBe("/repo-explorer/types/app-features-orders-getorderhandler");
+      routeElement.QuerySelector("[data-qa=repo-explorer-type-route-link]")!.GetAttribute("href").ShouldBe("/repo-explorer/routes/get/api-orders-id");
+      routeElement.QuerySelector("a.mono")!.GetAttribute("href").ShouldBe("/repo-explorer/types/app-features-orders-getorderhandler");
       routedPage.Crumbs().ShouldBe
       ([
         "repository=tree-repository=/repo-explorer",
@@ -128,7 +129,8 @@ namespace RepoExplorerRoutes_
       routedPage.WaitForPane("type");
       IElement routeElement = routedPage.Find("[data-qa=repo-explorer-type-route]");
       routeElement.GetAttribute("data-role").ShouldBe("handler");
-      routeElement.QuerySelector("a")!.GetAttribute("href").ShouldBe("/repo-explorer/" + OrderQuery);
+      routeElement.QuerySelector("[data-qa=repo-explorer-type-route-link]")!.GetAttribute("href").ShouldBe("/repo-explorer/routes/get/api-orders-id");
+      routeElement.QuerySelector("a.mono")!.GetAttribute("href").ShouldBe("/repo-explorer/" + OrderQuery);
 
       await routedPage.NavigateAsync("types/app-features-orders-order");
 

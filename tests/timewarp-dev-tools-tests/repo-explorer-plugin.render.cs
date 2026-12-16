@@ -21,9 +21,9 @@
 // check that registration. SetupOnce restores the fixture (no package, so no network) and fetches
 // the prerendered page once, keeping the map that host's RepositoryExplorer built: a workspace load
 // takes seconds and every assertion reads the same map. Prerender awaits the load, so the HTML is the
-// map. The tree opens collapsed at the project level (task 019), so the page holds the projects, the
-// overview and the routes table but no slice or type row; the slice and type checks read the map the
-// page rendered. An error boundary would show data-qa=plugin-error, so the message tests assert that
+// map. The tree opens collapsed at the project level (task 019) and the Routes group's areas start
+// closed (task 021), so the page holds the areas with their counts, the projects and the overview
+// but no route, slice or type row; the route, slice and type checks read the map the page rendered. An error boundary would show data-qa=plugin-error, so the message tests assert that
 // marker is absent. A message page renders the repository chooser in place; a map page offers it
 // behind Change repository. The browser flows (typing a path, browsing folders, the popover, the
 // bounded layout) are in standalone-host.browser.cs; the tree's behavior is repo-explorer-tree.render.cs.
@@ -168,38 +168,47 @@ namespace RepoExplorerPlugin_
       await Task.CompletedTask;
     }
 
-    public static async Task FixturePage_Should_ListEveryRoute()
+    public static async Task FixturePage_Should_GroupRoutesByAreaInTheTree()
     {
-      FixtureHtml.ShouldContain("data-route=\"GET api/todos/{TodoId}\"");
-      FixtureHtml.ShouldContain("data-route=\"POST api/todos\"");
-      FixtureHtml.ShouldContain("data-route=\"DELETE api/todos/{TodoId}\"");
-      FixtureHtml.ShouldContain("data-route=\"GET api/admin/roles/{RoleId}\"");
+      RepoExplorerHost.Element(FixtureHtml, "data-qa=\"repo-explorer-route-count\"").ShouldContain("data-shown=\"4\" data-total=\"4\"");
+      RepoExplorerHost.Element(FixtureHtml, "data-area=\"admin\"").ShouldContain("data-count=\"1\" data-missing=\"0\" data-open=\"false\"");
+      RepoExplorerHost.Element(FixtureHtml, "data-area=\"todos\"").ShouldContain("data-count=\"3\" data-missing=\"1\" data-open=\"false\"");
+      FixtureHtml.IndexOf("data-area=\"admin\"", StringComparison.Ordinal).ShouldBeLessThan(FixtureHtml.IndexOf("data-area=\"todos\"", StringComparison.Ordinal));
+      FixtureHtml.IndexOf("data-qa=\"repo-explorer-routes-root\"", StringComparison.Ordinal)
+        .ShouldBeLessThan(FixtureHtml.IndexOf("data-qa=\"repo-explorer-tree-root\"", StringComparison.Ordinal));
+      FixtureHtml.ShouldContain("data-qa=\"repo-explorer-area-no-handler\"");
+      RepoExplorerHost.Text(FixtureHtml, "data-qa=\"repo-explorer-overview-areas\"").Trim().ShouldBe("2");
+      RepoExplorerHost.Text(FixtureHtml, "data-qa=\"repo-explorer-overview-no-handler\"").ShouldBe("1");
       await Task.CompletedTask;
     }
 
-    public static async Task FixtureRoutes_Should_LinkToTheirHandlers()
+    public static async Task FixturePage_Should_HaveNoRoutesTableAndNoTypeAnchors()
     {
-      RepoExplorerHost.HandlerHref(FixtureHtml, "GET api/todos/{TodoId}")
-        .ShouldBe("/repo-explorer/types/sample-features-todos-application-gettodohandler#type-sample-features-todos-application-gettodohandler");
-      RepoExplorerHost.HandlerHref(FixtureHtml, "POST api/todos")
-        .ShouldBe("/repo-explorer/types/sample-features-todos-application-createtodoapplication-handler#type-sample-features-todos-application-createtodoapplication-handler");
-      RepoExplorerHost.HandlerHref(FixtureHtml, "GET api/admin/roles/{RoleId}")
-        .ShouldBe("/repo-explorer/types/sample-features-admin-roles-application-getrolehandler#type-sample-features-admin-roles-application-getrolehandler");
+      FixtureHtml.ShouldNotContain("data-qa=\"repo-explorer-routes\"");
+      FixtureHtml.ShouldNotContain("data-qa=\"repo-explorer-handler-link\"");
+      FixtureHtml.ShouldNotContain("id=\"type-");
+      FixtureHtml.ShouldNotContain("#type-");
+      await Task.CompletedTask;
+    }
 
+    public static async Task FixtureRoutes_Should_HaveALinkAndAHandlerOrNone()
+    {
       RepositoryMap repositoryMap = FixtureRepositoryMap.ShouldNotBeNull();
-      string[] anchors = [.. repositoryMap.Projects.SelectMany(projectMap => projectMap.Slices).SelectMany(sliceMap => sliceMap.Types).Select(typeMap => typeMap.Anchor)];
-      anchors.ShouldContain("type-sample-features-todos-application-gettodohandler");
-      anchors.ShouldContain("type-sample-features-todos-application-createtodoapplication-handler");
-      anchors.ShouldContain("type-sample-features-admin-roles-application-getrolehandler");
-      await Task.CompletedTask;
-    }
 
-    public static async Task RouteWithoutHandler_Should_SayNoHandler()
-    {
-      string row = RepoExplorerHost.RouteRow(FixtureHtml, "DELETE api/todos/{TodoId}");
+      RoutePath.Ordered(repositoryMap)
+        .Select(routeMap => $"{NodeRoute.RouteSubPath(routeMap)}={RoutePath.AreaOf(routeMap.Template)}={routeMap.HandlerTypeMap?.FullName ?? "none"}")
+        .ShouldBe
+        ([
+          "routes/get/api-admin-roles-roleid=admin=Sample.Features.Admin.Roles.Application.GetRoleHandler",
+          "routes/post/api-todos=todos=Sample.Features.Todos.Application.CreateTodoApplication.Handler",
+          "routes/delete/api-todos-todoid=todos=none",
+          "routes/get/api-todos-todoid=todos=Sample.Features.Todos.Application.GetTodoHandler",
+        ]);
+      foreach (RouteMap routeMap in repositoryMap.Routes)
+      {
+        NodeRoute.Match(repositoryMap, NodeRoute.RouteSubPath(routeMap)).Key.ShouldBe(RoutePath.RouteKey(routeMap));
+      }
 
-      row.ShouldContain("data-qa=\"repo-explorer-no-handler\"");
-      row.ShouldNotContain("data-qa=\"repo-explorer-handler-link\"");
       await Task.CompletedTask;
     }
 
@@ -302,24 +311,6 @@ namespace RepoExplorerPlugin_
       markerIndex.ShouldBeGreaterThanOrEqualTo(0, $"No element with {marker} in the page.");
       int start = html.IndexOf('>', markerIndex) + 1;
       return html[start..html.IndexOf('<', start)];
-    }
-
-    public static string RouteRow(string html, string route)
-    {
-      int start = html.IndexOf($"data-route=\"{route}\"", StringComparison.Ordinal);
-      start.ShouldBeGreaterThanOrEqualTo(0, $"No route {route} in the page.");
-      int end = html.IndexOf("</tr>", start, StringComparison.Ordinal);
-      return html[start..end];
-    }
-
-    public static string HandlerHref(string html, string route)
-    {
-      string row = RouteRow(html, route);
-      const string HrefMarker = "href=\"";
-      int handlerLink = row.IndexOf("data-qa=\"repo-explorer-handler-link\"", StringComparison.Ordinal);
-      handlerLink.ShouldBeGreaterThanOrEqualTo(0, $"Route {route} has no handler link.");
-      int start = row.IndexOf(HrefMarker, row.LastIndexOf("<a", handlerLink, StringComparison.Ordinal), StringComparison.Ordinal) + HrefMarker.Length;
-      return row[start..row.IndexOf('"', start)];
     }
 
     public static string RepoFile(params string[] parts)

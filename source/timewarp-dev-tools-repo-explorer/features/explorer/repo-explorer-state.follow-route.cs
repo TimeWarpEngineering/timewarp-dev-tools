@@ -13,6 +13,8 @@
 // user closed by clicking it stays closed when its own URL arrives. A node in a test project turns
 // Hide tests off, else its row could not show. An unknown node keeps the tree as it is and clears
 // the selection, so no row claims to be the pane on screen.
+// Task 021: a route link selects the route (its RoutePath key) and adds its area to ExpandedNodes,
+// so the route's row shows in the unfiltered tree's Routes group. Hide tests does not apply to it.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -46,7 +48,13 @@ partial class RepoExplorerState
         NodeRouteMatch nodeRouteMatch = NodeRoute.Match(repositoryMap, action.SubPath);
         RepoExplorerState.RouteSubPath = action.SubPath;
         RepoExplorerState.RouteMessage = nodeRouteMatch.Message;
-        RepoExplorerState.SelectedNodeKey = nodeRouteMatch.NodePath?.Key;
+        RepoExplorerState.SelectedNodeKey = nodeRouteMatch.Key;
+        if (nodeRouteMatch.RoutePath is RoutePath routePath)
+        {
+          RepoExplorerState.ExpandedNodes = RepoExplorerState.ExpandedNodes.Add(routePath.AreaKey);
+          return default;
+        }
+
         if (nodeRouteMatch.NodePath is not NodePath nodePath)
         {
           return default;

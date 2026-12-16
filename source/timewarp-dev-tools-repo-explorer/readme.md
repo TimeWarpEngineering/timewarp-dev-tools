@@ -3,8 +3,9 @@
 Repo explorer plugin for [TimeWarp DevTools](https://github.com/TimeWarpEngineering/timewarp-dev-tools).
 Point it at a local repository. It opens the `.slnx` at the repository root with Roslyn's MSBuild
 workspace and shows the repository's projects, slices, types and `[ApiRoute]` endpoint routes.
-Each route links to the type that implements `IRequestHandler<TRequest, TResponse>` for its request.
-Every project, slice and type has its own pane and URL.
+Each route reads as a chain: route → request → the type that implements
+`IRequestHandler<TRequest, TResponse>` for that request. Every route, project, slice and type has
+its own pane and URL.
 
 ```csharp
 webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer("/path/to/repository"));
@@ -20,22 +21,32 @@ The page fits the shell's content area: a repository bar on top (the root, the p
 route counts, the load time, **Reload** and **Change repository…**), then a sidebar tree and a
 detail pane, each scrolling on its own.
 
-- The tree lists **Projects → slices → types** in map order with counts. It opens collapsed at the
-  project level; a row opens or closes with a click, Enter or Space.
-- The filter box matches a project name, a slice label or a type name, ignoring case. Counts follow
-  the filter, and clearing it brings back the tree as you left it.
+- The tree lists **Routes** by area, then **Projects → slices → types** in map order, with counts.
+  It opens collapsed: areas and projects closed. A row opens or closes with a click, Enter or Space.
+- An area is the first template segment after `api/` (`api/admin/roles` is in `admin`); a template
+  with one segment is its own area (`health`). An area row lists its routes (verb and template) and
+  says how many have no handler; a route with no handler is marked `no handler`. A repository with
+  no routes has no Routes group.
+- The filter box matches a route (verb and template, request or handler name), an area, a project
+  name, a slice label or a type name, ignoring case. Counts follow the filter, and clearing it brings
+  back the tree as you left it.
 - **Hide tests** (on by default) hides test projects and says how many. A test project references
   `Microsoft.NET.Test.Sdk`, `TimeWarp.Jaribu`, xunit, NUnit or MSTest; with none of those, a project
   under `tests/` or named `*-tests` is one. The reference half needs a restored repository.
 - The detail pane shows the node the URL names, under breadcrumbs (repository › project › slice ›
-  type, each a link) and the node's name, kind and `path:line`:
+  type, each a link, or repository › Routes › area › route) and the node's name, kind and
+  `path:line`:
+  - **Route:** the chain card (VERB template → request → handler, each type a link to its pane with
+    its project, slice and `path:line`; a missing handler is a marked card), the verb, template,
+    area, request, handler and the handler's `path:line`, the other verbs on the same template, and
+    the rest of the area.
   - **Project:** relative path, slice root, type count, its slices (tier, type count), its types
     (kind, name, `path:line`) and the workspace diagnostics that name its project file.
   - **Slice:** tier, project, type count and its types.
   - **Type:** full name, kind, project, slice, `path:line`, and the routes that name it as their
-    request or their handler.
-  - **Overview** (the base URL): the solution, the counts, the load time, the workspace
-    diagnostics and a projects table, then the routes table when the repository has routes.
+    request or their handler, each a link to its route pane.
+  - **Overview** (the base URL): the solution, the counts (routes, route areas and routes without
+    a handler), the load time, the workspace diagnostics and a projects table.
 
 ## Deep links
 
@@ -48,10 +59,14 @@ with Back and Forward:
 | Project | `/repo-explorer/projects/{project}` |
 | Slice | `/repo-explorer/projects/{project}/slices/{slice}` |
 | Type | `/repo-explorer/types/{type}` |
+| Route | `/repo-explorer/routes/{verb}/{template}` |
 
 Each segment is a slug of the project name, the slice label or the type's full name: lowercase,
 then `.`, `` ` ``, `+`, `<`, `>`, `/` and whitespace become `-`, then each run of `-` becomes one
-(`Sample.Features.Todos.GetTodo.Query` is `sample-features-todos-gettodo-query`). A click in the
+(`Sample.Features.Todos.GetTodo.Query` is `sample-features-todos-gettodo-query`). A route's verb is
+lowercased, and its template keeps only letters, digits, `-` and `_`: everything else becomes `-`,
+runs collapse and the ends are trimmed (`GET api/todos/{TodoId}` is `routes/get/api-todos-todoid`;
+`routes/get/api/todos/{TodoId}` opens it too). A click in the
 tree changes the URL without reloading the page; opening a URL waits for the map, selects the node
 and opens the tree down to it. The URL never names the repository: a link opens the node in the
 repository the host maps now. A URL that names no node shows a message, and the tree keeps working.

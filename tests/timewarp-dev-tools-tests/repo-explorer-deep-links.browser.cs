@@ -11,6 +11,9 @@
 // type, project or slice URL shows its pane with the tree opened to the node, a reload restores it,
 // a tree click changes the URL with no page reload, Back and Forward move between panes, and a URL
 // that names an unknown node shows a message while the tree keeps working.
+// Task 021: a cold route link shows the route pane (chain card, other verbs, rest of the area) with
+// its area open in the tree, survives a reload, moves to another route and back, and an area row
+// opens and closes without moving the pane or the URL.
 #endregion
 
 #region Design
@@ -41,6 +44,8 @@ namespace RepoExplorerDeepLinks_
     private const string HandlerType = "types/sample-features-todos-application-gettodohandler";
     private const string ApplicationProject = "projects/sample-application";
     private const string TodosSlice = "projects/sample-application/slices/todos";
+    private const string GetTodoRoute = "routes/get/api-todos-todoid";
+    private const string DeleteTodoRoute = "routes/delete/api-todos-todoid";
     private static CancellationTokenSource? HostCancellationTokenSource;
     private static Task<CommandOutput>? HostRun;
     private static Uri? BaseUri;
@@ -220,6 +225,71 @@ namespace RepoExplorerDeepLinks_
       }
     }
 
+    public static async Task ColdRouteLink_Should_ShowTheRoutePaneWithItsChainAndOpenItsArea()
+    {
+      IPage page = await OpenAsync(GetTodoRoute, ColorScheme.Dark);
+      try
+      {
+        await WaitForPaneAsync(page, "route");
+        await AssertGetTodoRouteAsync(page);
+
+        await page.ReloadAsync();
+        await page.Locator("[data-qa=repo-explorer][data-interactive=true]").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+        await WaitForPaneAsync(page, "route");
+        new Uri(page.Url).AbsolutePath.ShouldBe("/repo-explorer/" + GetTodoRoute);
+        await AssertGetTodoRouteAsync(page);
+        await page.EvaluateAsync("() => { window.repoExplorerMarker = 'kept'; }");
+
+        await page.Locator("[data-qa=repo-explorer-route-other-verbs] a").ClickAsync();
+        await WaitForPathAsync(page, DeleteTodoRoute);
+        await page.Locator("[data-qa=repo-explorer-route-pane][data-route=\"DELETE api/todos/{TodoId}\"]").WaitForAsync();
+        (await page.Locator("[data-qa=repo-explorer-chain]").GetAttributeAsync("data-handler")).ShouldBe("false");
+        (await page.Locator("[data-qa=repo-explorer-chain-no-handler]").CountAsync()).ShouldBe(1);
+        (await page.Locator("[data-qa=repo-explorer-route-handler-missing]").TextContentAsync()).ShouldBe("No handler");
+        (await page.Locator("[data-qa=repo-explorer-route][data-route=\"DELETE api/todos/{TodoId}\"] [data-qa=repo-explorer-route-no-handler]").CountAsync()).ShouldBe(1);
+        (await page.Locator("[data-qa=repo-explorer-node][aria-current=true]").GetAttributeAsync("data-node-key") ?? "").ShouldStartWith("route:DELETE api/todos/{TodoId}|");
+
+        await page.GoBackAsync();
+        await WaitForPathAsync(page, GetTodoRoute);
+        await page.Locator("[data-qa=repo-explorer-route-pane][data-route=\"GET api/todos/{TodoId}\"]").WaitForAsync();
+
+        await page.Locator("[data-qa=repo-explorer-area][data-area=admin] > [data-qa=repo-explorer-area-row]").ClickAsync();
+        await page.Locator("[data-qa=repo-explorer-area][data-area=admin][data-open=true]").WaitForAsync();
+        new Uri(page.Url).AbsolutePath.ShouldBe("/repo-explorer/" + GetTodoRoute);
+        (await page.Locator("[data-qa=repo-explorer-pane]").GetAttributeAsync("data-pane")).ShouldBe("route");
+
+        await page.Locator("[data-qa=repo-explorer-chain-request-link]").ClickAsync();
+        await WaitForPathAsync(page, "types/sample-features-todos-gettodo-query");
+        await WaitForPaneAsync(page, "type");
+        (await page.EvaluateAsync<string?>("() => window.repoExplorerMarker")).ShouldBe("kept", "A route link reloaded the page.");
+      }
+      finally
+      {
+        await page.Context.CloseAsync();
+      }
+
+      page = await OpenAsync("routes/post/api/todos", ColorScheme.Light);
+      try
+      {
+        await page.Locator("[data-qa=repo-explorer-route-pane][data-route=\"POST api/todos\"]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+      }
+      finally
+      {
+        await page.Context.CloseAsync();
+      }
+
+      page = await OpenAsync("routes/get/api-nope", ColorScheme.Light);
+      try
+      {
+        await WaitForPaneAsync(page, "unknown");
+        (await page.Locator("[data-qa=repo-explorer-unknown-message]").TextContentAsync()).ShouldBe("No GET route “api-nope” in this repository.");
+      }
+      finally
+      {
+        await page.Context.CloseAsync();
+      }
+    }
+
     public static async Task UnknownNode_Should_ShowAMessageAndLeaveTheTreeWorking()
     {
       IPage page = await OpenAsync("types/no-such-type", ColorScheme.Light);
@@ -238,6 +308,24 @@ namespace RepoExplorerDeepLinks_
       {
         await page.Context.CloseAsync();
       }
+    }
+
+    private static async Task AssertGetTodoRouteAsync(IPage page)
+    {
+      (await page.Locator("[data-qa=repo-explorer-pane-title]").TextContentAsync()).ShouldBe("GET api/todos/{TodoId}");
+      (await page.Locator("[data-qa=repo-explorer-crumb]").AllTextContentsAsync()).ShouldBe(["sample-repository", "Routes", "todos", "GET api/todos/{TodoId}"]);
+      (await page.Locator("[data-qa=repo-explorer-chain]").GetAttributeAsync("data-handler")).ShouldBe("true");
+      (await page.Locator("[data-qa=repo-explorer-chain-request-link]").GetAttributeAsync("href")).ShouldBe("/repo-explorer/types/sample-features-todos-gettodo-query");
+      (await page.Locator("[data-qa=repo-explorer-chain-handler-link]").GetAttributeAsync("href")).ShouldBe("/repo-explorer/" + HandlerType);
+      (await page.Locator("[data-qa=repo-explorer-route-handler-location]").TextContentAsync() ?? "").ShouldStartWith("source/sample-application/todos-handlers.cs:");
+      (await page.Locator("[data-qa=repo-explorer-route-other-verbs] [data-qa=repo-explorer-route-link]").AllAsync()).Count.ShouldBe(1);
+      (await page.Locator("[data-qa=repo-explorer-route-other-verbs] [data-qa=repo-explorer-route-link]").GetAttributeAsync("data-route")).ShouldBe("DELETE api/todos/{TodoId}");
+      (await page.Locator("[data-qa=repo-explorer-route-area-routes] [data-qa=repo-explorer-route-link]").GetAttributeAsync("data-route")).ShouldBe("POST api/todos");
+      (await page.Locator("[data-qa=repo-explorer-route-count]").GetAttributeAsync("data-total")).ShouldBe("4");
+      (await page.Locator("[data-qa=repo-explorer-area][data-area=todos]").GetAttributeAsync("data-open")).ShouldBe("true");
+      (await page.Locator("[data-qa=repo-explorer-area][data-area=todos]").GetAttributeAsync("data-missing")).ShouldBe("1");
+      (await page.Locator("[data-qa=repo-explorer-area][data-area=admin]").GetAttributeAsync("data-open")).ShouldBe("false");
+      (await page.Locator("[data-qa=repo-explorer-node][aria-current=true]").GetAttributeAsync("data-node-key") ?? "").ShouldStartWith("route:GET api/todos/{TodoId}|");
     }
 
     private static async Task AssertTreeAsync(IPage page, string nodeKey, bool projectOpen, bool sliceOpen)

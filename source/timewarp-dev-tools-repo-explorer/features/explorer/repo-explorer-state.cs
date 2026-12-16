@@ -21,6 +21,8 @@
 // click, a link, Back or Forward) once; Adopt clears it whenever a load brings a map, so the page
 // re-applies the URL to the new map. RouteMessage is the pane's message for a URL that names no node
 // of the map; a tree click clears it.
+// Routes (task 021): SelectedNodeKey may name a route (RoutePath.Key), and ExpandedNodes and
+// FilterToggledNodes also hold the Routes group's area keys (ToggleArea, FollowRoute).
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
