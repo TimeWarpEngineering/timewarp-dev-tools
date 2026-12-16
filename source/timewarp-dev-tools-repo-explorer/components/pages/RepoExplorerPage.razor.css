@@ -263,7 +263,8 @@
   padding-left: var(--devtools-space-m, 0.75rem);
 }
 
-/* One row per node: the twisty, the name (cut with an ellipsis) and the count at the right. */
+/* One row per node: the twisty, the name (cut with an ellipsis; a route template wraps) and the
+   count at the right. */
 .tree-row {
   display: flex;
   align-items: baseline;
@@ -358,6 +359,16 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--devtools-ink-muted, gray);
+}
+
+/* A route template wraps instead of ending in an ellipsis: sibling templates often share a long
+   prefix (api/admin/feedback/{FeedbackItemId}/...), so the suffix is what tells them apart. The
+   break may fall anywhere in the template; the sidebar scrolls (task 021, review round 1 M1). */
+.route-row .node-name {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .route-row .verb-get {
