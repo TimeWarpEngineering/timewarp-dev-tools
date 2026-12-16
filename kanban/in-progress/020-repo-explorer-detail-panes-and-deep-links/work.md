@@ -74,6 +74,16 @@ Acceptance, in my words:
   pass changed no product file, so the gates below still describe this tree.
 - Shell link colour: the shell has no link token, so the detail stylesheet uses the Diagrams
   viewport's accent pair (`#2f5fc4` light, `#8aa4f0` dark).
+- CI fix pass 1 (2026-12-16): PR #20 CI run 49798723757 failed
+  `TestProjectLink_Should_ShowTestProjectsSoItsRowShows` (pane stayed `overview` after the test
+  navigated to `types/app-tests-ordertests`). The cause was a race in the page. The overview shows as
+  soon as `LoadRepository` adopts the map, but the cold load's `FollowRoute("")` runs only after
+  that, in the first `OnParametersSetAsync`. A navigation landing in between dispatches a second
+  `FollowRoute`, and when the stale `""` follow finished last it left the overview selected with no
+  later parameter change to re-follow. `FollowRouteAsync` in `RepoExplorerPage.razor` now re-reads
+  the current sub-path after each dispatch and follows until `RouteSubPath` matches it, so the last
+  finisher always applies the URL on screen. The page looks the same, so the existing evidence
+  still covers it.
 
 ## Spec corrections
 
@@ -161,6 +171,10 @@ segment is dot-free) is `EveryNode_Should_RoundTripThroughItsSubPath` in `node-r
 - `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs`: 5/5 passed (covers the page in the standalone host).
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer.references.cs`: 2/2 passed (the plugin still references no HTTP client or shell).
 - `./bin/dev deps check`: not run (no package reference changed; the dev CLI has no such command).
+- CI fix pass 1 (page change only, no test file edited; covering files by `RepoExplorerPage`):
+  `./bin/dev build`: green, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-routes.render.cs`: 7/7 passed (holds the CI failure).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs`: 7/7 passed.
 
 ### How to validate
 

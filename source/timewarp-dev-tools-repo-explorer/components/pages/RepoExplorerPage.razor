@@ -46,12 +46,17 @@
     await FollowRouteAsync();
   }
 
+  // Two follows can overlap: the cold load's follow (after LoadRepository) and the next sub-path's
+  // (a navigation that lands meanwhile). The one that finishes last may have applied a stale
+  // sub-path, so each caller reads the current sub-path again after its dispatch and follows until
+  // RouteSubPath matches it.
   private async Task FollowRouteAsync()
   {
     string subPath = SubPath;
-    if (!IsLoading && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is not null && RepoExplorerState.RouteSubPath != subPath)
+    while (!IsLoading && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is not null && RepoExplorerState.RouteSubPath != subPath)
     {
       await RepoExplorerState.FollowRoute(subPath);
+      subPath = SubPath;
     }
   }
 
