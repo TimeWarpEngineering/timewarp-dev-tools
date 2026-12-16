@@ -30,6 +30,14 @@ detail pane, each scrolling on its own.
 - The filter box matches a route (verb and template, request or handler name), an area, a project
   name, a slice label or a type name, ignoring case. Counts follow the filter, and clearing it brings
   back the tree as you left it.
+- **Jump to…** (`Ctrl+K`, `Cmd+K` on a Mac, anywhere on the page) opens a search over every type,
+  route, slice and project, test projects included. Exact names rank first, then prefixes, then
+  substrings, then capital initials (`CRH` finds `CreateRoleHandler`); ties go by the project's
+  order in the map, then by name. The chips (Types, Routes, Slices, Projects) show each kind's
+  matches and turn a kind on or off; the list shows the first 50 and says how many matched. Up and
+  Down move the highlight, whose kind, project › slice and `path:line` show beside the list.
+  Enter opens it in the tree and the URL (Back returns), and Escape closes the box and puts focus
+  back where it was.
 - **Hide tests** (on by default) hides test projects and says how many. A test project references
   `Microsoft.NET.Test.Sdk`, `TimeWarp.Jaribu`, xunit, NUnit or MSTest; with none of those, a project
   under `tests/` or named `*-tests` is one. The reference half needs a restored repository.

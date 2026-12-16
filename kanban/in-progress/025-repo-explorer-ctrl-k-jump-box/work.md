@@ -1,0 +1,99 @@
+# Task 025 work
+
+## Goal (implementer restatement)
+
+Add a keyboard jump box to the Repo Explorer, so a type, route, slice or project can be found by
+name without knowing where it lives:
+
+- `Ctrl+K` (and `Cmd+K` on a Mac) opens a modal search box from anywhere on the Repo Explorer
+  page while a map is on screen. `Escape` closes it, and focus goes back to the element that had
+  it before the box opened.
+- Typing searches every type, route, slice and project of the map. Results rank by match class:
+  exact name, then prefix, then substring, then capital initials (`CRH` finds
+  `CreateRoleHandler`). Inside one class, ties break by the project's order in the map, then by
+  name.
+- Scope chips (Types, Routes, Slices, Projects) each show how many matches that kind has and
+  turn the kind on or off in the list.
+- The result list is capped (a fixed number of rows) and says how many matched in total.
+- The highlighted result shows its facts: kind, `project › slice`, and `path:line`.
+  Up/Down move the highlight, Enter opens it: it becomes the tree selection and the URL (the
+  existing deep link from tasks 020/021), with a history entry, so Back returns to the previous
+  pane.
+- Typing stays responsive on `timewarp-architecture` (about 3,900 types); the box works with the
+  keyboard alone and in the light and dark themes.
+- No version bump and no release.
+
+Acceptance: Ctrl+K and Cmd+K open, Escape closes and restores focus; the four rank classes order
+as above on `timewarp-architecture`, with a measurement in `## Results`; chips filter and count;
+the cap and total show; Enter selects and navigates, Back returns; bUnit tests for ranking and
+scopes and a Playwright test for open, search, Enter and Back; screenshots in both themes;
+`./bin/dev build` green and the touched runfiles pass.
+
+## Results
+
+The Repo Explorer has a jump box. `Ctrl+K` (or `Cmd+K`) anywhere on the page, or the new **Jump to…** button in the repository bar, opens a modal search over every type, route, slice and project of the map (test projects included). `JumpIndex` (map/jump-index.cs) builds one flat list of entries per map and ranks each search by match class: exact name, then prefix, then substring, then capital initials (`CRH` finds `CreateRole.Handler`, matching ignores case). Ties break by the project's order in the map, then by name. A type matches on its short name, a route on its template and its `VERB template` label, a slice on its label, a project on its name. Scope chips (Types, Routes, Slices, Projects) show every kind's match count and turn a kind on or off; the list shows the first 50 hits and says "First 50 of N matches". Up/Down move the highlight, whose kind, full name, project › slice, `path:line` and match class show beside the list. Enter (or a click) dispatches the existing `NavigateToNode` action with the hit's deep link, so the page's `FollowRoute` selects the node, opens the tree to it and scrolls it into view, and Back and Forward work as for any link. Escape (or a click on the backdrop) closes the box and `repo-explorer-jump.js` puts focus back on the element that had it. The box is an `aria-modal` dialog with a combobox and listbox (`aria-activedescendant`), Tab wraps inside it, and every colour is a `--devtools-*` token, so it follows both themes. The box's open state, query, scopes and highlight are component-local (presentational panel state); opening a result is the action. No version bump, no release.
+
+### Measurement (timewarp-architecture master, Release host, 1886 x 1030, headless Chromium)
+
+Map: 55 projects, 3,882 types, 94 routes (load 35.9 s). Latency is the time from the keydown to the box's render for that key landing in the DOM (the box's `data-query` / `data-active` attribute), over the Blazor Server circuit, three runs:
+
+| What | Result |
+|---|---|
+| Ctrl+K to the query focused | 63 ms first open (builds the index), 13-22 ms after |
+| Type `CreateRoleHandler` one key at a time (17 keys) | median 14.5-14.8 ms, max 15.5-16.3 ms |
+| Type `e` (3,972 matches, all ranked, first 50 drawn) | 14.4-15.5 ms |
+| Type `State` (565 matches) | median 12.6-13.4 ms, max 13.9-15.8 ms |
+| ArrowDown x 20 | median 14.4-15.0 ms, max 15.7-16.3 ms |
+| Enter on `CRH` to the type row selected in the tree | 38 ms; Back returned to `/repo-explorer` |
+
+Ranking on the same map (match class | kind | name | project › slice):
+
+- `Role` (164 matches; Types 148, Routes 8, Slices 8): `exact | type | Role | web-domain › Admin.Roles.Domain`, then prefixes in project order then name: `RoleContractMap` (web-application), `RoleContractMap.RoleProjection`, `RolePermissionSeed`, `RoleResolutionFailedException` (web-application), `RoleDetailsValidator`, `RoleIds` (web-contracts), `Role.Invariants`, `RoleCatalog`, `RolesModel` (web-domain), `RoleId` (web-ids), `RolesModel` (web-infrastructure), ...
+- `RoleState` (13): `exact | type | RoleState | web-spa › Admin.Roles`, then the prefixes `RoleState.CreateRoleActionSet`, `.Action`, `.Handler`, ... (web-spa), then `RoleState_Contract_Actions_Should` (web-spa-integration-tests, later in the map).
+- `Weather` (17): prefixes first (`WeatherForecasts` slice of api-application, of api-contracts, `WeatherForecastModule` of web-spa ...), then substrings (`GetWeatherForecastsHandler`, the route `GET api/weather-forecasts`, `GetWeatherForecasts`).
+- `CRH` (1): `initials | type | CreateRole.Handler | web-application › Admin.Roles`. Initials ignore case (`crh` finds it too).
+- `web-spa` (3 projects): `exact | project | web-spa`, then `prefix` `web-spa-integration-tests`, `web-spa-playwright-tests`.
+
+### Evidence
+
+- [evidence/repo-explorer-dark.png](evidence/repo-explorer-dark.png): the box on `Role`, a highlighted row and its preview, dark theme.
+- [evidence/repo-explorer-light.png](evidence/repo-explorer-light.png): the same, light theme.
+- [evidence/repo-explorer-jump-box.png](evidence/repo-explorer-jump-box.png): the initials search `CRH`, light theme.
+- [evidence/readme.md](evidence/readme.md)
+
+### Gates (final tree)
+
+- `./bin/dev build`: green, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.render.cs`: 5/5 passed (new; ranking, initials, scopes/counts/cap, the box on the page, shortcut callback and Escape).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.browser.cs`: 2/2 passed (new; real Ctrl+K and Meta+K, Escape returns focus, initials and exact ranking, a scope chip, Enter selects and navigates with no reload, Back and Forward).
+- Also run because they render the page whose bar changed: `repo-explorer-keyboard.render.cs` 3/3, `repo-explorer-progress.render.cs` 3/3, `repo-explorer-recent.render.cs` 2/2, `repo-explorer-routes.render.cs` 7/7, `repo-explorer-route-tree.render.cs` 5/5, `repo-explorer-tree.render.cs` 9/9, `repo-explorer-plugin.render.cs` 14/14, `repo-explorer-layout.browser.cs` 3/3.
+- `./bin/dev deps check`: not run (no package reference changed; the dev CLI has no such command). The full `./bin/dev test` is left to CI.
+
+### How to validate
+
+Smoke:
+
+1. Run the host on a large repository, for example `RepoExplorer__RepositoryRoot=<timewarp-architecture checkout> dotnet run -c Release --project source/timewarp-dev-tools-host`, and open `/repo-explorer`.
+2. Focus the sidebar filter, press `Ctrl+K`, then `Escape`. Do it again with `Cmd+K` (Meta+K) from the Reload button.
+3. Press `Ctrl+K` and type `Role`, then `RoleState`, then `CRH`, then `Weather`. Click the Types chip off and on.
+4. Move with Up/Down, press Enter, then press the browser's Back.
+5. Switch the OS or browser to the other colour scheme and open the box again.
+6. Run the gates listed above, one file at a time.
+
+Expect:
+
+- The box opens with the query focused; Escape closes it and focus is back on the filter (or the Reload button).
+- Results rank exact, then prefix, then substring, then initials; in a class, earlier projects in the map come first, then names A-Z. `CRH` shows `CreateRole.Handler` marked initials match.
+- Each chip shows its kind's match count whether on or off; turning one off removes that kind from the list. The line at the right says "First 50 of N matches" past the cap.
+- The highlighted row's kind, project › slice and `path:line` show at the right. Enter closes the box, the URL becomes the node's deep link, the tree row is selected and in view, the pane shows the node; Back returns to the previous pane without a reload.
+- Typing stays immediate on about 3,900 types. The box reads well in light and dark.
+
+## Notes
+
+- The search runs on the server (Blazor Server); each key is one round trip, which is the ~14 ms above on a local host. The index is built on the first open per map (the 63 ms first open) and reused; a render that changes neither the query nor the scopes reuses the last result.
+- `CreateRoleHandler` itself has no match on timewarp-architecture: the type there is the nested `CreateRole.Handler`, and its short name carries the dot. `CRH` (initials) and `CreateRole` (prefix) find it.
+- Empty query: the chips show every entry of each kind and the list is empty ("Type to search the map.").
+
+## Refactor proposal
+
+- `RepoExplorerJumpBox` calls JS interop directly for the shortcut, focus and scroll, like `RepoExplorerTree` (task 023): presentational UI state under tw-blazor's exemption. If dev-tools adopts TWA0026, mark both with `[DirectComponentSideEffect("focus, shortcut and scroll")]`.

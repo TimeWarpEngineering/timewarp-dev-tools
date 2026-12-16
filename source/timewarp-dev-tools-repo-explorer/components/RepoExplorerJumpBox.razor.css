@@ -1,0 +1,203 @@
+/* The Repo Explorer jump box (task 025): a Jump button in the repository bar and, while open, a
+   modal box over the page: the query, the scope chips with counts and the total, then the result
+   list beside the highlighted result's facts. Every colour is a --devtools-* token, so the box
+   follows the light and dark themes; focus is the ink outline the tree uses (task 023). */
+.muted {
+  color: var(--devtools-ink-muted, gray);
+}
+
+.mono {
+  font-family: var(--devtools-font-mono, monospace);
+}
+
+.jump-root {
+  display: contents;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.2em;
+  padding: 0 0.3em;
+  border: 1px solid var(--devtools-border, #ccc);
+  border-bottom-width: 2px;
+  border-radius: var(--devtools-radius, 4px);
+  font-family: var(--devtools-font-mono, monospace);
+  font-size: 0.8em;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.jump-open kbd {
+  margin-left: 0.15em;
+}
+
+.jump-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.jump-box {
+  position: fixed;
+  top: 8vh;
+  left: 50%;
+  z-index: 21;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-s, 0.5rem);
+  width: min(64rem, calc(100vw - 2rem));
+  max-height: 80vh;
+  padding: var(--devtools-space-m, 0.75rem);
+  transform: translateX(-50%);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-surface, Canvas);
+  color: var(--devtools-ink, CanvasText);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+}
+
+.jump-query-row {
+  display: flex;
+  align-items: center;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.jump-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--devtools-space-s, 0.5rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-surface, transparent);
+  color: var(--devtools-ink, inherit);
+  font-size: 1.05em;
+}
+
+.jump-input:focus-visible,
+.jump-scope:focus-visible,
+.jump-open:focus-visible {
+  outline: 2px solid var(--devtools-ink, CanvasText);
+  outline-offset: 1px;
+}
+
+.jump-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--devtools-space-s, 0.5rem);
+  font-size: 0.9em;
+}
+
+.jump-scope {
+  padding: 1px var(--devtools-space-m, 0.75rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--devtools-ink-muted, gray);
+  cursor: pointer;
+}
+
+.jump-scope[aria-pressed="true"] {
+  background: var(--devtools-selected, #dde7f7);
+  color: var(--devtools-ink, inherit);
+}
+
+.jump-count {
+  margin-left: 0.25em;
+  font-variant-numeric: tabular-nums;
+}
+
+.jump-total {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.jump-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr);
+  gap: var(--devtools-space-m, 0.75rem);
+  min-height: 0;
+}
+
+.jump-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  scrollbar-color: var(--devtools-scrollbar-thumb, gray) var(--devtools-scrollbar-track, transparent);
+}
+
+.jump-result {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--devtools-space-s, 0.5rem);
+  padding: 2px var(--devtools-space-s, 0.5rem);
+  border-radius: var(--devtools-radius, 4px);
+  cursor: pointer;
+}
+
+.jump-result:hover {
+  background: var(--devtools-hover, #eee);
+}
+
+.jump-result[aria-selected="true"] {
+  background: var(--devtools-selected, #dde7f7);
+  outline: 1px solid var(--devtools-ink, CanvasText);
+  outline-offset: -1px;
+}
+
+.jump-kind {
+  font-size: 0.8em;
+  color: var(--devtools-ink-muted, gray);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.jump-name,
+.jump-where {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jump-where {
+  font-size: 0.85em;
+}
+
+.jump-preview {
+  min-width: 0;
+  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
+  border-left: 1px solid var(--devtools-border, #ccc);
+  overflow-wrap: anywhere;
+}
+
+.preview-name {
+  margin: 0 0 var(--devtools-space-s, 0.5rem);
+  font-weight: 600;
+}
+
+.preview-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--devtools-space-xs, 0.25rem) var(--devtools-space-m, 0.75rem);
+  margin: 0;
+}
+
+.preview-facts dt {
+  color: var(--devtools-ink-muted, gray);
+}
+
+.preview-facts dd {
+  margin: 0;
+}
+
+.preview-hint {
+  margin: var(--devtools-space-m, 0.75rem) 0 0;
+  font-size: 0.85em;
+}
