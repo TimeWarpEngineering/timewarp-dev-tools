@@ -196,3 +196,7 @@ Expect:
 - The handler link selects the handler's type and opens its project and slice in the tree.
 - A repository with no routes shows "0 (no [ApiRoute] routes in this repository)" and no routes
   table.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 54f346d1-2dfe-40ce-a180-56dfa9c11d74, max-turns 500, Done — 2026-12-16T07:16:32Z
