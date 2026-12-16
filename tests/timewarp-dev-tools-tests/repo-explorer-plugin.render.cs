@@ -180,11 +180,11 @@ namespace RepoExplorerPlugin_
     public static async Task FixtureRoutes_Should_LinkToTheirHandlers()
     {
       RepoExplorerHost.HandlerHref(FixtureHtml, "GET api/todos/{TodoId}")
-        .ShouldBe("/repo-explorer#type-sample-features-todos-application-gettodohandler");
+        .ShouldBe("/repo-explorer/types/sample-features-todos-application-gettodohandler#type-sample-features-todos-application-gettodohandler");
       RepoExplorerHost.HandlerHref(FixtureHtml, "POST api/todos")
-        .ShouldBe("/repo-explorer#type-sample-features-todos-application-createtodoapplication-handler");
+        .ShouldBe("/repo-explorer/types/sample-features-todos-application-createtodoapplication-handler#type-sample-features-todos-application-createtodoapplication-handler");
       RepoExplorerHost.HandlerHref(FixtureHtml, "GET api/admin/roles/{RoleId}")
-        .ShouldBe("/repo-explorer#type-sample-features-admin-roles-application-getrolehandler");
+        .ShouldBe("/repo-explorer/types/sample-features-admin-roles-application-getrolehandler#type-sample-features-admin-roles-application-getrolehandler");
 
       RepositoryMap repositoryMap = FixtureRepositoryMap.ShouldNotBeNull();
       string[] anchors = [.. repositoryMap.Projects.SelectMany(projectMap => projectMap.Slices).SelectMany(sliceMap => sliceMap.Types).Select(typeMap => typeMap.Anchor)];
@@ -316,9 +316,9 @@ namespace RepoExplorerPlugin_
     {
       string row = RouteRow(html, route);
       const string HrefMarker = "href=\"";
-      int start = row.IndexOf(HrefMarker, StringComparison.Ordinal);
-      start.ShouldBeGreaterThanOrEqualTo(0, $"Route {route} has no handler link.");
-      start += HrefMarker.Length;
+      int handlerLink = row.IndexOf("data-qa=\"repo-explorer-handler-link\"", StringComparison.Ordinal);
+      handlerLink.ShouldBeGreaterThanOrEqualTo(0, $"Route {route} has no handler link.");
+      int start = row.IndexOf(HrefMarker, row.LastIndexOf("<a", handlerLink, StringComparison.Ordinal), StringComparison.Ordinal) + HrefMarker.Length;
       return row[start..row.IndexOf('"', start)];
     }
 

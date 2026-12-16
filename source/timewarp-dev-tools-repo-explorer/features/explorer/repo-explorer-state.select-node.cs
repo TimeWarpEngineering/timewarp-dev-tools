@@ -1,12 +1,13 @@
 #region Purpose
-// Selects a tree node, so the detail pane shows its one-line summary above the overview.
+// Selects a type row in the sidebar tree, so the detail pane shows that type.
 #endregion
 
 #region Design
-// Type rows dispatch this; project and slice rows dispatch ToggleNode, which also selects. Reveal
-// (the routes table's handler link) also opens the type's project and slice, with no filter set, so
-// the type's row shows in the tree. The selection never changes the filter or the test toggle; a
-// selected node they hide still has its summary (NodeSummary.Find reads the whole map).
+// Type rows dispatch this; project and slice rows dispatch ToggleNode, which also selects. The page
+// then dispatches NavigateToNode, so the URL names the selection. Selecting clears a RouteMessage:
+// the pane shows the node, not the message of a link that named no node. The selection never
+// changes the filter or the test toggle; a selected node they hide still has its pane (NodePath.Find
+// reads the whole map). Opening the tree down to a node is FollowRoute's work (a link, Back, Forward).
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -17,15 +18,12 @@ partial class RepoExplorerState
   {
     public sealed class Action : IAction
     {
-      public Action(string nodeKey, bool reveal)
+      public Action(string nodeKey)
       {
         NodeKey = nodeKey ?? "";
-        Reveal = reveal;
       }
 
       public string NodeKey { get; }
-
-      public bool Reveal { get; }
     }
 
     public sealed class Handler(IStore store) : StateActionHandler<Action>(store)
@@ -35,11 +33,7 @@ partial class RepoExplorerState
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         RepoExplorerState.SelectedNodeKey = action.NodeKey;
-        if (action.Reveal && NodeSummary.PathOf(RepoExplorerState.RepositoryExplorerResult?.RepositoryMap, action.NodeKey) is (string projectKey, string sliceKey))
-        {
-          RepoExplorerState.ExpandedNodes = RepoExplorerState.ExpandedNodes.Add(projectKey).Add(sliceKey);
-        }
-
+        RepoExplorerState.RouteMessage = null;
         return default;
       }
     }

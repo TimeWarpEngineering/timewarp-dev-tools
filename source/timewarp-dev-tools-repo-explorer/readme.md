@@ -4,6 +4,7 @@ Repo explorer plugin for [TimeWarp DevTools](https://github.com/TimeWarpEngineer
 Point it at a local repository. It opens the `.slnx` at the repository root with Roslyn's MSBuild
 workspace and shows the repository's projects, slices, types and `[ApiRoute]` endpoint routes.
 Each route links to the type that implements `IRequestHandler<TRequest, TResponse>` for its request.
+Every project, slice and type has its own pane and URL.
 
 ```csharp
 webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer("/path/to/repository"));
@@ -26,9 +27,34 @@ detail pane, each scrolling on its own.
 - **Hide tests** (on by default) hides test projects and says how many. A test project references
   `Microsoft.NET.Test.Sdk`, `TimeWarp.Jaribu`, xunit, NUnit or MSTest; with none of those, a project
   under `tests/` or named `*-tests` is one. The reference half needs a restored repository.
-- The detail pane shows the selected node's name, kind and `path:line` above the repository
-  overview: the solution, the counts, the load time, the workspace diagnostics and a projects table,
-  then the routes table when the repository has routes.
+- The detail pane shows the node the URL names, under breadcrumbs (repository › project › slice ›
+  type, each a link) and the node's name, kind and `path:line`:
+  - **Project:** relative path, slice root, type count, its slices (tier, type count), its types
+    (kind, name, `path:line`) and the workspace diagnostics that name its project file.
+  - **Slice:** tier, project, type count and its types.
+  - **Type:** full name, kind, project, slice, `path:line`, and the routes that name it as their
+    request or their handler.
+  - **Overview** (the base URL): the solution, the counts, the load time, the workspace
+    diagnostics and a projects table, then the routes table when the repository has routes.
+
+## Deep links
+
+Every tree node has a URL under the plugin, so a pane can be bookmarked, sent, reloaded, and reached
+with Back and Forward:
+
+| Node | URL |
+|------|-----|
+| Overview | `/repo-explorer` |
+| Project | `/repo-explorer/projects/{project}` |
+| Slice | `/repo-explorer/projects/{project}/slices/{slice}` |
+| Type | `/repo-explorer/types/{type}` |
+
+Each segment is a slug of the project name, the slice label or the type's full name: lowercase,
+then `.`, `` ` ``, `+`, `<`, `>`, `/` and whitespace become `-`, then each run of `-` becomes one
+(`Sample.Features.Todos.GetTodo.Query` is `sample-features-todos-gettodo-query`). A click in the
+tree changes the URL without reloading the page; opening a URL waits for the map, selects the node
+and opens the tree down to it. The URL never names the repository: a link opens the node in the
+repository the host maps now. A URL that names no node shows a message, and the tree keeps working.
 
 ## Choose the repository
 

@@ -16,6 +16,11 @@
 // clearing the filter shows ExpandedNodes again, untouched. SelectedNodeKey is the node whose
 // summary the detail pane shows; it is a key, so it survives a reload and reads nothing when the
 // node is gone. A load that maps another repository starts the tree over (Adopt).
+// Deep links (task 020): the URL's sub-path names the selected node (NodeRoute). RouteSubPath is the
+// sub-path FollowRoute last applied to the map on screen, so the page follows a new URL (a tree
+// click, a link, Back or Forward) once; Adopt clears it whenever a load brings a map, so the page
+// re-applies the URL to the new map. RouteMessage is the pane's message for a URL that names no node
+// of the map; a tree click clears it.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -40,6 +45,10 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   public string? SelectedNodeKey { get; private set; }
 
+  public string? RouteSubPath { get; private set; }
+
+  public string? RouteMessage { get; private set; }
+
   public bool Filtered => Filter.Trim().Length > 0;
 
   public override void Initialize()
@@ -53,6 +62,8 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     ExpandedNodes = [];
     FilterToggledNodes = [];
     SelectedNodeKey = null;
+    RouteSubPath = null;
+    RouteMessage = null;
   }
 
   public bool IsOpen(string key, bool autoOpen) =>
@@ -70,12 +81,14 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
     ChooserOpen = false;
     FolderListing = null;
+    RouteSubPath = null;
     if (!string.Equals(previousRoot, repositoryMap.RepositoryRoot, StringComparison.Ordinal))
     {
       Filter = "";
       ExpandedNodes = [];
       FilterToggledNodes = [];
       SelectedNodeKey = null;
+      RouteMessage = null;
     }
   }
 }

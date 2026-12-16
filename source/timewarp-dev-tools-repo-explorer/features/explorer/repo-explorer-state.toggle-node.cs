@@ -6,7 +6,8 @@
 // With no filter the flip goes to ExpandedNodes; while a filter is set it goes to
 // FilterToggledNodes, so clearing the filter brings back the tree from before it (IsOpen). The row
 // is one button: a click, Enter or Space opens or closes it and selects it, so the summary names
-// what was just opened and no row needs a second control.
+// what was just opened and no row needs a second control. Like SelectNode it clears a RouteMessage,
+// and the page then dispatches NavigateToNode so the URL names the selection.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -42,6 +43,7 @@ partial class RepoExplorerState
         }
 
         RepoExplorerState.SelectedNodeKey = nodeKey;
+        RepoExplorerState.RouteMessage = null;
         return default;
       }
 

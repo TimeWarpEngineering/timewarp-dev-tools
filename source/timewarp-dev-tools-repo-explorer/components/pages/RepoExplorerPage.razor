@@ -3,15 +3,21 @@
 
 @code {
   // Purpose: the Repo Explorer page: a repository bar, a sidebar tree of the map's projects, slices
-  // and types, and a detail pane with the selected node's summary and the repository overview.
+  // and types, and a detail pane (RepoExplorerDetail) for the node the URL names.
   // Design (task 019): the page takes the plugin host's height and never grows it, like the Diagrams
   // page (task 015); the sidebar and the detail pane scroll on their own. Every interaction is a
   // RepoExplorerState action. The tree is RepositoryTreeView of the map, built each render from the
   // filter and the Hide tests toggle; each row is one button that opens or selects its node.
   // The path box and Browse... live in the Change repository popover while a map is on screen; with
   // no map (no configured path, a message, or a load running) they show in place, as task 012 shipped.
-  // The routes table and its handler anchor link stay in the overview until card 021 replaces them;
-  // the link also selects the handler's type and opens its project and slice, so its row shows.
+  // Deep links (task 020): the plugin sub-path names the node (NodeRoute). A tree click dispatches
+  // ToggleNode or SelectNode, then NavigateToNode with the node's link, which adds a history entry
+  // with no reload. The shell hands every new sub-path (that click, a pane link, Back, Forward, a
+  // cold load) to this page as a new cascaded DevToolsPluginContext, and the page dispatches
+  // FollowRoute once per sub-path while a map is on screen: on a cold load that is after
+  // LoadRepository, so the loading line shows first and the link resolves against the configured
+  // repository (D2, no ?repo=). Reload follows the URL again on the new map; opening another
+  // repository goes back to the base URL, the overview.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft. A finished load writes its root here only when
@@ -22,12 +28,31 @@
 
   private bool IsLoading => RepoExplorerState.RepositoryExplorerResult is null || RepoExplorerState.Loading;
 
+  private string SubPath => (CascadedDevToolsPluginContext?.SubPath ?? "").Trim('/');
+
+  private string BasePath => CascadedDevToolsPluginContext?.BasePath ?? "/" + RepoExplorerPlugin.PluginId;
+
   protected override async Task OnInitializedAsync()
   {
     await base.OnInitializedAsync();
     string startingPathDraft = PathDraft;
     await RepoExplorerState.LoadRepository();
     SetPathDraftFromResult(startingPathDraft, PathDraft);
+  }
+
+  protected override async Task OnParametersSetAsync()
+  {
+    await base.OnParametersSetAsync();
+    await FollowRouteAsync();
+  }
+
+  private async Task FollowRouteAsync()
+  {
+    string subPath = SubPath;
+    if (!IsLoading && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is not null && RepoExplorerState.RouteSubPath != subPath)
+    {
+      await RepoExplorerState.FollowRoute(subPath);
+    }
   }
 
   private async Task OpenAsync(string repositoryRoot)
@@ -41,6 +66,14 @@
     await RepoExplorerState.StartLoading();
     await RepoExplorerState.OpenRepository(repositoryRoot);
     SetPathDraftFromResult(startingPathDraft, repositoryRoot);
+    if (SubPath.Length > 0)
+    {
+      await RepoExplorerState.NavigateToNode(BasePath);
+    }
+    else
+    {
+      await FollowRouteAsync();
+    }
   }
 
   private void SetPathDraftFromResult(string startingPathDraft, string fallback)
@@ -70,6 +103,7 @@
 
     await RepoExplorerState.StartLoading();
     await RepoExplorerState.ReloadRepository();
+    await FollowRouteAsync();
   }
 
   private Task BrowseAsync() =>
@@ -90,22 +124,27 @@
 
   private Task ToggleHideTestsAsync() => RepoExplorerState.ToggleHideTests();
 
-  private Task ToggleNodeAsync(string nodeKey) => RepoExplorerState.ToggleNode(nodeKey);
+  private async Task ToggleNodeAsync(string nodeKey)
+  {
+    await RepoExplorerState.ToggleNode(nodeKey);
+    await NavigateToSelectionAsync();
+  }
 
-  private Task SelectNodeAsync(string nodeKey) => RepoExplorerState.SelectNode(nodeKey, false);
+  private async Task SelectNodeAsync(string nodeKey)
+  {
+    await RepoExplorerState.SelectNode(nodeKey);
+    await NavigateToSelectionAsync();
+  }
 
-  private Task RevealHandlerAsync(TypeMap handlerTypeMap) => RepoExplorerState.SelectNode(RepositoryTreeView.TypeKey(handlerTypeMap), true);
-
-  private string HandlerHref(TypeMap handlerTypeMap) =>
-    (CascadedDevToolsPluginContext?.Link(CascadedDevToolsPluginContext.SubPath) ?? "/" + RepoExplorerPlugin.PluginId) + "#" + handlerTypeMap.Anchor;
-
-  private static string Count(int count, string one, string many) =>
-    count.ToString("N0", CultureInfo.InvariantCulture) + " " + (count == 1 ? one : many);
-
-  private static string Number(int count) => count.ToString("N0", CultureInfo.InvariantCulture);
-
-  private static string Milliseconds(TimeSpan timeSpan) =>
-    timeSpan.TotalMilliseconds.ToString("N0", CultureInfo.InvariantCulture) + " ms";
+  // The URL follows the selection; a click on the node already in the URL adds no history entry.
+  private async Task NavigateToSelectionAsync()
+  {
+    if (NodePath.Find(RepoExplorerState.RepositoryExplorerResult?.RepositoryMap, RepoExplorerState.SelectedNodeKey) is NodePath nodePath
+      && nodePath.SubPath != SubPath)
+    {
+      await RepoExplorerState.NavigateToNode(BasePath + "/" + nodePath.SubPath);
+    }
+  }
 }
 
 <section class="repo-explorer" data-qa="repo-explorer" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
@@ -122,7 +161,7 @@
     @if (shownRepositoryMap is RepositoryMap barRepositoryMap)
     {
       <span class="repo-stats" data-qa="repo-explorer-summary">
-        @Count(barRepositoryMap.Projects.Length, "project", "projects") · @Count(barRepositoryMap.TypeCount, "type", "types") · @Count(barRepositoryMap.Routes.Count(), "route", "routes") · loaded in <span data-qa="repo-explorer-load-time">@Milliseconds(barRepositoryMap.LoadTime)</span>
+        @DisplayText.Count(barRepositoryMap.Projects.Length, "project", "projects") · @DisplayText.Count(barRepositoryMap.TypeCount, "type", "types") · @DisplayText.Count(barRepositoryMap.Routes.Count(), "route", "routes") · loaded in <span data-qa="repo-explorer-load-time">@DisplayText.Milliseconds(barRepositoryMap.LoadTime)</span>
       </span>
     }
     <span class="bar-actions">
@@ -207,9 +246,7 @@
   else
   {
     RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(repositoryMap, repositoryExplorerResult!.TestFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests);
-    NodeSummary? nodeSummary = NodeSummary.Find(repositoryMap, RepoExplorerState.SelectedNodeKey);
-    string? selectedNodeKey = nodeSummary?.Key;
-    int routeCount = repositoryMap.Routes.Count();
+    string? selectedNodeKey = RepoExplorerState.RouteMessage is null ? NodePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)?.Key : null;
     <div class="explorer-body" data-qa="repo-explorer-body">
       <nav class="explorer-sidebar" data-qa="repo-explorer-sidebar" aria-label="Repository outline">
         <div class="tree-tools">
@@ -227,7 +264,7 @@
             Hide tests
             @if (RepoExplorerState.HideTests)
             {
-              <span class="muted" data-qa="repo-explorer-hidden-tests" data-count="@repositoryTreeView.HiddenTestCount">(@Count(repositoryTreeView.HiddenTestCount, "project", "projects") hidden)</span>
+              <span class="muted" data-qa="repo-explorer-hidden-tests" data-count="@repositoryTreeView.HiddenTestCount">(@DisplayText.Count(repositoryTreeView.HiddenTestCount, "project", "projects") hidden)</span>
             }
           </label>
         </div>
@@ -235,7 +272,7 @@
         <div class="tree-root" data-qa="repo-explorer-tree-root">
           <span>Projects</span>
           <span class="node-count" data-qa="repo-explorer-project-count" data-shown="@repositoryTreeView.ShownProjectCount" data-total="@repositoryTreeView.TotalProjectCount">
-            @(repositoryTreeView.ShownProjectCount == repositoryTreeView.TotalProjectCount ? Number(repositoryTreeView.TotalProjectCount) : Number(repositoryTreeView.ShownProjectCount) + " of " + Number(repositoryTreeView.TotalProjectCount))
+            @(repositoryTreeView.ShownProjectCount == repositoryTreeView.TotalProjectCount ? DisplayText.Number(repositoryTreeView.TotalProjectCount) : DisplayText.Number(repositoryTreeView.ShownProjectCount) + " of " + DisplayText.Number(repositoryTreeView.TotalProjectCount))
           </span>
         </div>
         <ul class="tree" data-qa="repo-explorer-tree">
@@ -253,7 +290,7 @@
                 {
                   <span class="test-mark" title="Test project: @projectNode.TestProjectVerdict.Reason">test</span>
                 }
-                <span class="node-count" data-qa="repo-explorer-project-types" data-count="@projectNode.TypeCount">@Number(projectNode.TypeCount)</span>
+                <span class="node-count" data-qa="repo-explorer-project-types" data-count="@projectNode.TypeCount">@DisplayText.Number(projectNode.TypeCount)</span>
               </button>
               @if (projectOpen)
               {
@@ -269,7 +306,7 @@
                         <span class="twisty" aria-hidden="true"></span>
                         <span class="tier-dot tier-@sliceNode.SliceMap.SliceTier.ToString().ToLowerInvariant()" title="@sliceNode.SliceMap.SliceTier" aria-hidden="true"></span>
                         <span class="node-name">@sliceNode.SliceMap.Label</span>
-                        <span class="node-count" data-qa="repo-explorer-slice-types" data-count="@sliceNode.Types.Length">@Number(sliceNode.Types.Length)</span>
+                        <span class="node-count" data-qa="repo-explorer-slice-types" data-count="@sliceNode.Types.Length">@DisplayText.Number(sliceNode.Types.Length)</span>
                       </button>
                       @if (sliceOpen)
                       {
@@ -307,104 +344,8 @@
       </nav>
 
       <div class="explorer-detail" data-qa="repo-explorer-detail">
-        @if (nodeSummary is not null)
-        {
-          <p class="selection" data-qa="repo-explorer-selection" data-node-key="@nodeSummary.Key" title="@nodeSummary.Title">
-            <span class="selection-name mono" data-qa="repo-explorer-selection-name">@nodeSummary.Name</span>
-            <span class="selection-kind" data-qa="repo-explorer-selection-kind">@nodeSummary.Kind</span>
-            <span class="selection-location mono muted" data-qa="repo-explorer-selection-location" title="@nodeSummary.Location">@nodeSummary.Location</span>
-          </p>
-        }
-
-        <section class="overview" data-qa="repo-explorer-overview" aria-label="Repository overview">
-          <h2 class="overview-title" data-qa="repo-explorer-overview-title">@Path.GetFileNameWithoutExtension(repositoryMap.Source)</h2>
-          <dl class="facts">
-            <dt>Solution</dt>
-            <dd class="mono" data-qa="repo-explorer-source">@repositoryMap.Source</dd>
-            <dt>Projects</dt>
-            <dd data-qa="repo-explorer-overview-projects">@Number(repositoryMap.Projects.Length)</dd>
-            <dt>Types</dt>
-            <dd data-qa="repo-explorer-overview-types">@Number(repositoryMap.TypeCount)</dd>
-            <dt>Routes</dt>
-            <dd data-qa="repo-explorer-overview-routes">@Number(routeCount)@(routeCount == 0 ? " (no [ApiRoute] routes in this repository)" : "")</dd>
-            <dt>Load time</dt>
-            <dd data-qa="repo-explorer-overview-load-time">@Milliseconds(repositoryMap.LoadTime)</dd>
-          </dl>
-
-          <details class="diagnostics" data-qa="repo-explorer-diagnostics">
-            <summary>@Count(repositoryMap.Diagnostics.Length, "workspace diagnostic", "workspace diagnostics")</summary>
-            @if (repositoryMap.Diagnostics.Length == 0)
-            {
-              <p class="muted">The workspace loaded every project without a diagnostic.</p>
-            }
-            else
-            {
-              <ul>
-                @foreach (string diagnostic in repositoryMap.Diagnostics)
-                {
-                  <li>@diagnostic</li>
-                }
-              </ul>
-            }
-          </details>
-
-          <h3 class="section-title">Projects</h3>
-          <table class="grid projects" data-qa="repo-explorer-projects">
-            <thead>
-              <tr><th>Project</th><th>Relative path</th><th>Slice root</th><th class="number">Types</th></tr>
-            </thead>
-            <tbody>
-              @foreach (ProjectMap projectMap in repositoryMap.Projects)
-              {
-                TestProjectVerdict testProjectVerdict = TestProjectRule.Classify(projectMap, repositoryExplorerResult.TestFrameworks);
-                <tr data-qa="repo-explorer-project-row" data-project="@projectMap.Name"
-                    data-test-reference="@(testProjectVerdict.ByReference ? "true" : "false")" data-test-path="@(testProjectVerdict.ByPath ? "true" : "false")"
-                    data-test-frameworks="@string.Join(",", testProjectVerdict.Frameworks)">
-                  <td>
-                    @projectMap.Name
-                    @if (testProjectVerdict.IsTestProject)
-                    {
-                      <span class="test-mark" title="Test project: @testProjectVerdict.Reason">test</span>
-                    }
-                  </td>
-                  <td class="mono muted">@projectMap.RelativePath</td>
-                  <td class="mono">@projectMap.SliceRoot</td>
-                  <td class="number">@Number(projectMap.TypeCount)</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-
-          @if (routeCount > 0)
-          {
-            <h3 class="section-title">Routes</h3>
-            <table class="grid routes" data-qa="repo-explorer-routes">
-              <thead>
-                <tr><th>Verb</th><th>Route</th><th>Request</th><th>Handler</th></tr>
-              </thead>
-              <tbody>
-                @foreach (RouteMap routeMap in repositoryMap.Routes.OrderBy(route => route.Template, StringComparer.Ordinal).ThenBy(route => route.Verb, StringComparer.Ordinal))
-                {
-                  <tr data-qa="repo-explorer-route" data-route="@routeMap.Verb @routeMap.Template">
-                    <td class="verb">@routeMap.Verb</td>
-                    <td class="mono">@routeMap.Template</td>
-                    <td class="mono" title="@routeMap.RequestTypeMap.FullName">@routeMap.RequestTypeMap.Name</td>
-                    <td class="mono">
-                      @if (routeMap.HandlerTypeMap is TypeMap handlerTypeMap)
-                      {
-                        <a href="@HandlerHref(handlerTypeMap)" title="@handlerTypeMap.Location" data-qa="repo-explorer-handler-link" @onclick="() => RevealHandlerAsync(handlerTypeMap)">@handlerTypeMap.FullName</a>
-                      }
-                      else
-                      {
-                        <span class="missing" data-qa="repo-explorer-no-handler">No handler</span>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </section>
+        <RepoExplorerDetail RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks"
+                            SelectedNodeKey="@RepoExplorerState.SelectedNodeKey" RouteMessage="@RepoExplorerState.RouteMessage" BasePath="@BasePath" />
       </div>
     </div>
   }

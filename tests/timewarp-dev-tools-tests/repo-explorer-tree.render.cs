@@ -12,7 +12,8 @@
 #region Purpose
 // The Repo Explorer sidebar tree (task 019): projects, slices and types with counts, the collapsed
 // start, opening and closing a node, the case-insensitive filter and its counts, the Hide tests toggle
-// and its count under the D4 rule, the selection summary, and the Change repository popover.
+// and its count under the D4 rule, the selection summary and its pane (task 020), and the Change
+// repository popover.
 #endregion
 
 #region Design
@@ -140,7 +141,7 @@ namespace RepoExplorerTree_
       renderedComponent.WaitForAssertion(() => TypeNames(renderedComponent).ShouldBe(["App.Features.Orders.Order", "App.Features.Orders.OrderLine"]), Wait);
     }
 
-    public static async Task TypeRow_Should_ShowItsSummaryAboveTheOverview()
+    public static async Task TypeRow_Should_ShowItsSummaryAndItsPaneInPlaceOfTheOverview()
     {
       await using BunitContext bunitContext = TreeHost.NewContext(RepositoryRoot);
       IRenderedComponent<RepoExplorerPage> renderedComponent = Render(bunitContext);
@@ -156,7 +157,8 @@ namespace RepoExplorerTree_
       Node(renderedComponent, "type:type-app-features-orders-orderline").ClassList.ShouldContain("selected");
       Node(renderedComponent, "type:type-app-features-orders-order").GetAttribute("aria-current").ShouldBe("false");
       renderedComponent.Find("[data-qa=repo-explorer-selection]").GetAttribute("title").ShouldBe("App.Features.Orders.OrderLine");
-      renderedComponent.Find("[data-qa=repo-explorer-overview]").ShouldNotBeNull();
+      renderedComponent.Find("[data-qa=repo-explorer-type-pane]").GetAttribute("data-type").ShouldBe("App.Features.Orders.OrderLine");
+      renderedComponent.FindAll("[data-qa=repo-explorer-overview]").ShouldBeEmpty();
     }
 
     public static async Task Filter_Should_MatchNamesIgnoringCaseAndRestoreTheTreeWhenCleared()
