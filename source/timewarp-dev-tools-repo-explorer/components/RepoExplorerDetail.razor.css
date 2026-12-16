@@ -1,0 +1,209 @@
+/* The detail pane (task 020): breadcrumbs and the selection line stay at the top of the pane's
+   scroll box (the page's .explorer-detail) while the pane under them scrolls. The selection line is
+   one line: the location gives way first and is cut with an ellipsis; its title holds all of it. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-m, 0.75rem);
+  min-width: 0;
+  color: var(--devtools-ink, inherit);
+  --repo-explorer-link: #2f5fc4;
+}
+
+/* The shell has no link token; the Diagrams viewport's accent pair reads in both themes. FluentUI
+   drops body[data-theme] in light mode, so light is the default. */
+body[data-theme="dark"] .detail {
+  --repo-explorer-link: #8aa4f0;
+}
+
+.mono {
+  font-family: var(--devtools-font-mono, monospace);
+}
+
+.muted {
+  color: var(--devtools-ink-muted, gray);
+}
+
+.message {
+  margin: 0;
+}
+
+a {
+  color: var(--repo-explorer-link);
+}
+
+.pane-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-xs, 0.25rem);
+  padding-bottom: var(--devtools-space-xs, 0.25rem);
+  background: var(--devtools-surface, Canvas);
+}
+
+/* Breadcrumbs: repository › project › slice › type on one line; a long part is cut first. */
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: var(--devtools-space-xs, 0.25rem);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+}
+
+.breadcrumbs li {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumbs li + li::before {
+  content: "\203A";
+  padding-right: var(--devtools-space-xs, 0.25rem);
+  color: var(--devtools-ink-muted, gray);
+}
+
+.breadcrumbs a[aria-current="page"] {
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--devtools-ink, inherit);
+}
+
+.pane,
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.pane-title {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.test-mark {
+  padding: 0 var(--devtools-space-s, 0.5rem);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-selected, #dde7f7);
+  font-size: 0.75em;
+  font-weight: normal;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.route-list,
+.diagnostic-list {
+  margin: 0;
+  padding-left: var(--devtools-space-l, 1.25rem);
+}
+
+.route-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.diagnostic-list li {
+  overflow-wrap: anywhere;
+}
+
+.selection {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: var(--devtools-space-m, 0.75rem);
+  margin: 0;
+  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-chrome, Canvas);
+}
+
+.selection-name,
+.selection-kind {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.selection-name {
+  font-weight: 600;
+}
+
+.selection-kind {
+  color: var(--devtools-ink-muted, gray);
+}
+
+.selection-location {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--devtools-space-xs, 0.25rem) var(--devtools-space-m, 0.75rem);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--devtools-ink-muted, gray);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.diagnostics > summary {
+  cursor: pointer;
+}
+
+.diagnostics .diagnostic-list {
+  margin-top: var(--devtools-space-xs, 0.25rem);
+}
+
+.section-title {
+  margin: var(--devtools-space-s, 0.5rem) 0 0;
+  font-size: 1rem;
+}
+
+.grid {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.grid th,
+.grid td {
+  text-align: left;
+  vertical-align: baseline;
+  padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
+  border-bottom: 1px solid var(--devtools-border, #ccc);
+}
+
+.grid td {
+  overflow-wrap: anywhere;
+}
+
+.grid .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.verb {
+  font-weight: 600;
+}
+
+.missing {
+  color: var(--devtools-danger-border, firebrick);
+}
