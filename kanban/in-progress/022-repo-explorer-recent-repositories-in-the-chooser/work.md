@@ -76,3 +76,7 @@ fixture.
   other host was left running.
 - The branch was rebased onto origin/master (task 024 had landed) before any change; the only branch
   commit was the kanban move, which master already had.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9dd32fed-fb44-49d2-a6db-e8ebbe1cfc5a, max-turns 500, Done — 2026-12-16T15:15:38Z
