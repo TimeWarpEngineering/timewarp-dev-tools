@@ -174,7 +174,9 @@ kbd {
   min-width: 0;
   padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
   border-left: 1px solid var(--devtools-border, #ccc);
-  overflow-wrap: anywhere;
+  /* Names and paths break at the <wbr> after each '.' and '/'; break-word only splits a segment
+     that is wider than the whole column on its own. */
+  overflow-wrap: break-word;
 }
 
 .preview-name {

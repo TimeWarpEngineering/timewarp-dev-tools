@@ -31,7 +31,7 @@ scopes and a Playwright test for open, search, Enter and Back; screenshots in bo
 
 ## Results
 
-The Repo Explorer has a jump box. `Ctrl+K` (or `Cmd+K`) anywhere on the page, or the new **Jump to…** button in the repository bar, opens a modal search over every type, route, slice and project of the map (test projects included). `JumpIndex` (map/jump-index.cs) builds one flat list of entries per map and ranks each search by match class: exact name, then prefix, then substring, then capital initials (`CRH` finds `CreateRole.Handler`, matching ignores case). Ties break by the project's order in the map, then by name. A type matches on its short name, a route on its template and its `VERB template` label, a slice on its label, a project on its name. Scope chips (Types, Routes, Slices, Projects) show every kind's match count and turn a kind on or off; the list shows the first 50 hits and says "First 50 of N matches". Up/Down move the highlight, whose kind, full name, project › slice, `path:line` and match class show beside the list. Enter (or a click) dispatches the existing `NavigateToNode` action with the hit's deep link, so the page's `FollowRoute` selects the node, opens the tree to it and scrolls it into view, and Back and Forward work as for any link. Escape (or a click on the backdrop) closes the box and `repo-explorer-jump.js` puts focus back on the element that had it. The box is an `aria-modal` dialog with a combobox and listbox (`aria-activedescendant`), Tab wraps inside it, and every colour is a `--devtools-*` token, so it follows both themes. The box's open state, query, scopes and highlight are component-local (presentational panel state); opening a result is the action. No version bump, no release.
+The Repo Explorer has a jump box. `Ctrl+K` (or `Cmd+K`) anywhere on the page, or the new **Jump to…** button in the repository bar, opens a modal search over every type, route, slice and project of the map (test projects included). `JumpIndex` (map/jump-index.cs) builds one flat list of entries per map and ranks each search by match class: exact name, then prefix, then substring, then capital initials (`CRH` finds `CreateRole.Handler`, matching ignores case). Ties break by the project's order in the map, then by name. A type matches on its short name, a route on its template and its `VERB template` label, a slice on its label, a project on its name. Scope chips (Types, Routes, Slices, Projects) show every kind's match count and turn a kind on or off; the list shows the first 50 hits and says "First 50 of N matches". Up/Down move the highlight, whose kind, full name, project › slice, `path:line` and match class show beside the list; the full name and path wrap only after a `.` or `/` (a `<wbr>`), never inside a name. Enter (or a click) dispatches the existing `NavigateToNode` action with the hit's deep link, so the page's `FollowRoute` selects the node, opens the tree to it and scrolls it into view, and Back and Forward work as for any link. Escape (or a click on the backdrop) closes the box and `repo-explorer-jump.js` puts focus back on the element that had it. The box is an `aria-modal` dialog with a combobox and listbox (`aria-activedescendant`), Tab wraps inside it, and every colour is a `--devtools-*` token, so it follows both themes. The box's open state, query, scopes and highlight are component-local (presentational panel state); opening a result is the action. No version bump, no release.
 
 ### Measurement (timewarp-architecture master, Release host, 1886 x 1030, headless Chromium)
 
@@ -56,9 +56,9 @@ Ranking on the same map (match class | kind | name | project › slice):
 
 ### Evidence
 
-- [evidence/repo-explorer-dark.png](evidence/repo-explorer-dark.png): the box on `Role`, a highlighted row and its preview, dark theme.
+- [evidence/repo-explorer-dark.png](evidence/repo-explorer-dark.png): the box on `Role`, a highlighted row and its preview, dark theme (retaken in fix pass 1; the location wraps after `/`).
 - [evidence/repo-explorer-light.png](evidence/repo-explorer-light.png): the same, light theme.
-- [evidence/repo-explorer-jump-box.png](evidence/repo-explorer-jump-box.png): the initials search `CRH`, light theme.
+- [evidence/repo-explorer-jump-box.png](evidence/repo-explorer-jump-box.png): the initials search `CRH`, light theme. Retaken in fix pass 1 (M1): the Name fact wraps as `TimeWarp.Architecture.Features.` / `Admin.Roles.Application.CreateRole.` / `Handler`, and the location after `/`.
 - [evidence/readme.md](evidence/readme.md)
 
 ### Gates (final tree)
@@ -68,6 +68,13 @@ Ranking on the same map (match class | kind | name | project › slice):
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.browser.cs`: 2/2 passed (new; real Ctrl+K and Meta+K, Escape returns focus, initials and exact ranking, a scope chip, Enter selects and navigates with no reload, Back and Forward).
 - Also run because they render the page whose bar changed: `repo-explorer-keyboard.render.cs` 3/3, `repo-explorer-progress.render.cs` 3/3, `repo-explorer-recent.render.cs` 2/2, `repo-explorer-routes.render.cs` 7/7, `repo-explorer-route-tree.render.cs` 5/5, `repo-explorer-tree.render.cs` 9/9, `repo-explorer-plugin.render.cs` 14/14, `repo-explorer-layout.browser.cs` 3/3.
 - `./bin/dev deps check`: not run (no package reference changed; the dev CLI has no such command). The full `./bin/dev test` is left to CI.
+
+### Gates (fix pass 1, M1)
+
+- `./bin/dev build`: green, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.render.cs`: 5/5 passed (edited; asserts one `<wbr>` per `/` in the preview location and per `.` in the full name, text content unchanged).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.browser.cs`: 2/2 passed (covers RepoExplorerJumpBox, not edited).
+- `./bin/dev deps check`: not run (no package reference changed).
 
 ### Review (round 1)
 
@@ -95,6 +102,7 @@ Expect:
 ## Review
 
 - Round 1: Blocked — open M1
+- Fix pass 1: M1 fixed. `WrapAtSeparators` in RepoExplorerJumpBox.razor renders the preview's name, full name and location with a `<wbr>` after each `.` and `/`; `.jump-preview` uses `overflow-wrap: break-word` in place of `anywhere`, so a segment splits only when it alone is wider than the column. All three screenshots retaken on this tree: `repo-explorer-jump-box.png` (`Handler` whole), and `repo-explorer-light.png` and `repo-explorer-dark.png`, whose `Role` preview location had split `role` / `-permission-seed` before and now wraps after `/` and `-`.
 
 ## Notes
 

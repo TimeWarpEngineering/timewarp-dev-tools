@@ -27,6 +27,9 @@
   // highlighted option of the listbox. The box carries data-query (the trimmed query its results
   // are for) and data-active (the highlighted row), so a browser test or a timing script can tell
   // when the render for a key has landed even when the result list did not change.
+  // The preview's name, full name and path:line carry a <wbr> after each '.' and '/'
+  // (WrapAtSeparators), so a long dotted name or path wraps between segments and never inside one;
+  // the text content is unchanged.
   public const string ModulePath = "./_content/TimeWarp.DevTools.RepoExplorer/repo-explorer-jump.js";
 
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = default!;
@@ -236,6 +239,23 @@
 
   private static string Bool(bool value) => value ? "true" : "false";
 
+  private static RenderFragment WrapAtSeparators(string text) => renderTreeBuilder =>
+  {
+    int start = 0;
+    for (int index = 0; index < text.Length; index++)
+    {
+      if (text[index] is '.' or '/')
+      {
+        renderTreeBuilder.AddContent(0, text[start..(index + 1)]);
+        renderTreeBuilder.OpenElement(1, "wbr");
+        renderTreeBuilder.CloseElement();
+        start = index + 1;
+      }
+    }
+
+    renderTreeBuilder.AddContent(2, text[start..]);
+  };
+
   private static string OptionId(int index) => "repo-explorer-jump-option-" + index.ToString(CultureInfo.InvariantCulture);
 }
 
@@ -315,16 +335,16 @@
           @if (activeHit is JumpHit previewHit)
           {
             JumpEntry previewEntry = previewHit.JumpEntry;
-            <p class="preview-name mono" data-qa="repo-explorer-jump-preview-name">@previewEntry.Name</p>
+            <p class="preview-name mono" data-qa="repo-explorer-jump-preview-name">@WrapAtSeparators(previewEntry.Name)</p>
             <dl class="preview-facts">
               <dt>Kind</dt>
               <dd data-qa="repo-explorer-jump-preview-kind">@KindName(previewEntry.JumpKind)</dd>
               <dt>Name</dt>
-              <dd class="mono" data-qa="repo-explorer-jump-preview-title">@previewEntry.Title</dd>
+              <dd class="mono" data-qa="repo-explorer-jump-preview-title">@WrapAtSeparators(previewEntry.Title)</dd>
               <dt>In</dt>
               <dd data-qa="repo-explorer-jump-preview-where">@previewEntry.Where</dd>
               <dt>Location</dt>
-              <dd class="mono" data-qa="repo-explorer-jump-preview-location">@previewEntry.Location</dd>
+              <dd class="mono" data-qa="repo-explorer-jump-preview-location">@WrapAtSeparators(previewEntry.Location)</dd>
               <dt>Match</dt>
               <dd data-qa="repo-explorer-jump-preview-match">@MatchLabel(previewHit.JumpMatch)</dd>
             </dl>

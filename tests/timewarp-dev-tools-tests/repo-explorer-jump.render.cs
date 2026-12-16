@@ -26,7 +26,8 @@
 // so the query "order" hits every rank class. Ctrl+K itself, the focus moves and Back are the
 // browser's: repo-explorer-jump.browser.cs checks them; here the shortcut is the JSInvokable it
 // calls (OpenFromShortcut). bUnit's NavigationManager records Enter's navigation. A key fired on
-// the query bubbles to the box (bUnit bubbles events as the browser does).
+// the query bubbles to the box (bUnit bubbles events as the browser does). The preview's path and
+// full name carry one <wbr> per '.' or '/', so they wrap between segments only.
 #endregion
 
 #if !JARIBU_MULTI
@@ -203,6 +204,10 @@ namespace RepoExplorerJump_
       renderedComponent.Find("[data-qa=repo-explorer-jump-preview-kind]").TextContent.ShouldBe("type");
       renderedComponent.Find("[data-qa=repo-explorer-jump-preview-where]").TextContent.ShouldBe("app-domain › Orders");
       renderedComponent.Find("[data-qa=repo-explorer-jump-preview-location]").TextContent.ShouldBe("source/app-domain/orders.cs:3");
+      renderedComponent.FindAll("[data-qa=repo-explorer-jump-preview-location] wbr").Count.ShouldBe(3);
+      renderedComponent.Find("[data-qa=repo-explorer-jump-preview-title]").TextContent.ShouldNotBeNullOrWhiteSpace();
+      renderedComponent.FindAll("[data-qa=repo-explorer-jump-preview-title] wbr").Count
+        .ShouldBe(renderedComponent.Find("[data-qa=repo-explorer-jump-preview-title]").TextContent.Count(character => character is '.' or '/'));
       renderedComponent.Find("[data-qa=repo-explorer-jump-input]").GetAttribute("aria-activedescendant").ShouldBe("repo-explorer-jump-option-0");
 
       await renderedComponent.InvokeAsync(() => Scope(renderedComponent, "type").ClickAsync(new()));
