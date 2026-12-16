@@ -91,6 +91,16 @@ Expect:
 - While one tab loads, opening another repository from a second tab switches the first tab's line to
   the new repository's first stage, never the old load's.
 
+### Review
+
+Round 1, roster general, effort 3 (by-diff). No findings. Disposition: clean. Final counts: bug 0, suggestion 0, nit 0, all open 0. The implementer restatement matches `task.md`; no misread.
+
+Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Stage split: "opening the solution" ends at the MSBuild workspace's first project report (the
@@ -119,3 +129,5 @@ Expect:
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9d41c370-5c17-433b-aa14-e7c6884bf601, max-turns 500, Done — 2026-12-16T14:47:58Z
+- Review oracle: general (grok), session 01a27f53-c785-7b61-9d04-79c00006e2bd, effort 3, round 1, disposition clean — 2026-12-16
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27f53-c785-7b61-9d04-79c00006e2bd, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T14:57:37Z
