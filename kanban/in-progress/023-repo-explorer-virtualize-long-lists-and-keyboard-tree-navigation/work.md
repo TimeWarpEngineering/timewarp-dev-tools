@@ -90,6 +90,14 @@ Expect:
 - A cold link, Back, or Forward scrolls the selected row into the middle of the sidebar. A click in the tree does not move the sidebar.
 - The type list in the pane scrolls on its own as before.
 
+### Review
+
+Round 1, effort 3, roster general. Counts: bug 0, suggestion 0, nit 0 (all open 0). Disposition: clean. No misread between `## Goal (implementer restatement)` and `task.md`. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`. Build, test, and audit were not re-run; the implementer's `## Results` and `### How to validate` cover the change.
+
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - `<Virtualize>` is keyed by the row count. When a fold landed right after a scroll, Virtualize used a spacer size measured before the fold. It then drew a range shifted by the inserted rows and did not measure again, so the focused row disappeared (reproduced at 1280 x 720, slice 57 of web-spa). A new Virtualize for each count change measures from scratch. The tree's min-height (rows x 23 px) keeps the sidebar from clamping to the top during the swap. Cost: a slice fold went from a median of about 10 ms to about 30 ms.
@@ -104,3 +112,5 @@ Expect:
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0bd28f74-aadc-4d26-aaa8-bd87dfb94215, max-turns 500, Done — 2026-12-16T18:29:32Z
+- Review oracle: general reviewer (Grok), effort 3, turn cap 200, round 1, disposition clean — 2026-12-17
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a2801e-5b49-7da3-a2f6-214ea4017337, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T18:40:08Z
