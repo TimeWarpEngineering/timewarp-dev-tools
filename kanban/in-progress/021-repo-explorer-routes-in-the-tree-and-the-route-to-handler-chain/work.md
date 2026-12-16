@@ -36,6 +36,12 @@ Acceptance, in my words:
   at 1886 and 1280, one of them a route chain on `timewarp-architecture`; `./bin/dev build` green
   and the existing Repo Explorer runfiles pass.
 
+## Review
+
+- Round 1: Blocked — open M1
+- Fix pass 1 (implement-fix-2): M1 fixed. `.route-row .node-name` wraps (`white-space: normal`,
+  `overflow-wrap: anywhere`, no ellipsis); project, slice and type names keep the ellipsis.
+
 ## Notes
 
 - Map layer, no record change: `RoutePath` (`map/route-path.cs`) wraps a `RouteMap` with its area,
@@ -144,7 +150,26 @@ content is 2,822 px in an 871 px box and scrolls on its own; the document does n
 - [evidence/repo-explorer-types-createrole-handler-dark-1886.png](evidence/repo-explorer-types-createrole-handler-dark-1886.png)
 - [evidence/repo-explorer-light-1280.png](evidence/repo-explorer-light-1280.png)
 
+### Review round 1 fix (M1)
+
+Route templates in the tree no longer end in an ellipsis: `.route-row .node-name` in
+`RepoExplorerPage.razor.css` wraps (`white-space: normal`, `overflow-wrap: anywhere`), so sibling
+routes that share a long prefix (`api/admin/feedback/{FeedbackItemId:FeedbackItemId}/severity` and
+`…/status`, `api/admin/principals/{PrincipalId:PrincipalId}/agent-scopes` and `…/roles`) can be told
+apart by sight. Project, slice and type names keep the one-line ellipsis. The break can fall inside a
+word (`…/ag` / `ent-scopes`) because a template has no spaces; the whole template is visible. On
+`timewarp-architecture` with `admin` open, no route row is clipped (scrollWidth equals clientWidth on
+all 21) and the document does not scroll, at 1886 x 1030 and 1280 x 800 in both themes. The four
+admin-roles screenshots below were captured again on this tree.
+
+Fix-pass gates (this tree):
+
+- `./bin/dev build`: green, 0 warnings, 0 errors.
+- CSS-only change, no test file edited; the covering browser test (the only one that applies the
+  stylesheet) ran: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-layout.browser.cs`: 3/3 passed.
+
 ### Gates
+
 
 - `./bin/dev build`: green, 0 warnings, 0 errors (final tree).
 - `./bin/dev test <files>` is not available (`test` lists no `files` parameter), so each file ran
@@ -170,7 +195,7 @@ Smoke:
 4. Open `todo-items` and click `POST api/todo-items`.
 5. Open a new tab at `http://localhost:5290/repo-explorer/routes/put/api-admin-roles-roleid-roleid-permissions`
    and reload it; then `…/routes/get/api-nope`.
-6. Type `createrole` in the filter, then clear it. Resize the window to 1280 wide.
+6. With `admin` open, read the feedback and principals PUT rows. Type `createrole` in the filter, then clear it. Resize the window to 1280 wide.
 7. Run once on this repository (`./bin/dev run`, no routes) and open `/repo-explorer`.
 
 Expect:
@@ -185,11 +210,25 @@ Expect:
 - The cold link shows "Loading the repository..." then the PUT …/permissions route with `admin`
   open and the row selected; the reload restores it; `api-nope` shows "No GET route “api-nope” in
   this repository." in the pane with the tree still working.
+- Every route row shows its whole template, wrapped when it is long: the PUT feedback rows end in
+  `/severity` and `/status`, the PUT principals rows in `/agent-scopes` and `/roles`; no ellipsis.
 - The filter shows "n of 94" on Routes and opens the matching areas; clearing restores the tree.
   At 1280 the chain stacks vertically.
 - The overview has no routes table; it lists Routes, Route areas and Without a handler. This
   repository shows no Routes group and "0 (no [ApiRoute] routes in this repository)".
 
+### Review
+
+Round 1, general only, effort 3. Counts: suggestion 1 open (M1), no bugs, no nits. M1 is the route-row ellipsis that hides the template suffix in the admin tree. Disposition is not written while M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. Build, test, and audit were not re-run; the implementer's `## Results` record stands.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session b86f0fe9-3557-4f1d-a22e-52afecaad818, max-turns 500, Done — 2026-12-16T13:49:19Z
+- Review oracle round 1: general, effort 3, Grok, 2026-12-16. M1 open. No disposition yet.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27f1d-f99f-76c2-9727-1331cb8d1d66, max-turns 200, artifacts general.md, merged.md — 2026-12-16T14:03:27Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a29545dc-f1ea-43f8-a4e1-46a0bc2fe69e, max-turns 500, Done — 2026-12-16T14:07:27Z
+
+## Learnings
+
+- Misread check against `## Goal (implementer restatement)` and `task.md`. Two wording gaps, both already under Spec corrections, and both match the code. The restatement takes the area prefix as the constant `api` instead of the task's "configured prefix": the route rule has no prefix setting (`[ApiRoute("api/…")]`, task 003). The template slug folds a wider set of characters than 020's `Slug`, because a template can contain `?` and that would start the query string; the family (lowercase, fold, collapse, idempotent, matched by slugging the link) is the one the task asked for. Neither gap leaves the tree, the pane, or the link short of the acceptance criteria. Not an open defect.
+
