@@ -27,8 +27,9 @@ Acceptance, in my words:
 
 The Repo Explorer's repository chooser now lists the repositories this host run has mapped, under
 the path box, most recent first, once each, capped at eight (`RepositoryExplorer.RecentRepositoryLimit`).
-`RepositoryExplorer` owns the list in memory: a load adds its root when it brought a map and is still
-the current load, so a load another choice replaced does not jump ahead; a failed load (a removed
+`RepositoryExplorer` owns the list in memory: every load that brings a map records its root, ordered
+by the generation the load got when it started, so a replaced load that finishes last is listed
+behind the choice that replaced it and never promotes a root a later load already listed; a failed load (a removed
 path, no solution) leaves the list alone, so the removed path stays listed and picking it shows the
 existing "does not exist" message. Nothing is persisted (no settings file, localStorage, or URL), so
 a restart lists only the configured repository once it maps. `RepoExplorerState.RecentRepositories`
@@ -42,10 +43,18 @@ Evidence: [evidence/repo-explorer.png](evidence/repo-explorer.png) (see [evidenc
 
 ### How to validate
 
-Gates run on this tree:
+Gates run on this tree (fix pass for review M1):
 
 - `./bin/dev build` — green, 0 warnings, 0 errors.
-- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.recent.cs` — 6/6 passed (new: order, dedupe, cap, removed path stays listed, loader message not listed, restart, replaced load).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.recent.cs` — 7/7 passed (order, dedupe, cap, removed path stays listed, loader message not listed, restart, replaced load listed behind the later choice, replaced load does not promote a root a later load listed).
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` — 6/6 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.progress.cs` — 3/3 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-recent.render.cs` — 2/2 passed.
+- `./bin/dev deps check` — not run: no package reference changed (and the dev CLI has no such command).
+
+Gates run on the first implement pass (earlier tree; no UI file changed since):
+
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.recent.cs` — 6/6 passed.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-recent.render.cs` — 2/2 passed (new bUnit: list in popover, pick without typing, removed path message with the list in place).
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` — 6/6 passed.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.progress.cs` — 3/3 passed.
@@ -78,6 +87,14 @@ Round 1, general, effort 2. Counts: bug 1 open, suggestion 0, nit 0. M1 is open,
 - Round 1: Blocked — open M1
 
 ## Notes
+
+- Review M1 fix (implement-fix-2): `RepositoryExplorer.Remember` no longer skips a load another
+  choice replaced. Each `LoadRun` carries the generation `StartLocked` gave it; the recent list holds
+  (root, generation), sorted by generation descending, deduped, capped at eight, and a late map whose
+  root is already listed from a later generation changes nothing. The Design region says the same
+  rule. `ReplacedLoad_Should_BeListedBehindTheLaterChoice` asserts `[later, earlier]`;
+  `ReplacedLoad_Should_NotPromoteARootALaterLoadListed` covers the no-promotion branch (the test
+  loader now holds only a root's first load, so a reopen of the same root runs while the first waits).
 
 - Port 5290 was held by another session's host from the master checkout during evidence capture;
   the evidence host ran this branch's build on port 5391 instead (`--no-launch-profile --urls`). The

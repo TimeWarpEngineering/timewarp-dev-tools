@@ -6,14 +6,14 @@
 
 #region Purpose
 // RepositoryExplorer's recent repositories (task 022): the roots this host run mapped, most recent
-// first, once each, at most eight; a failed load leaves the list alone, a replaced load does not jump
-// ahead of the choice that replaced it, and a new explorer (a restart) starts with none.
+// first, once each, at most eight; a failed load leaves the list alone, a replaced load that maps is
+// listed behind the choice that replaced it, and a new explorer (a restart) starts with none.
 #endregion
 
 #region Design
 // A mapping loader answers every root with a one-project in-memory solution, so each load brings a
-// map without a design-time build; it can hold a root's load open until the test releases it, so two
-// Opens overlap and the earlier one finishes last. Each repository is an empty temp folder, which is
+// map without a design-time build; it can hold a root's first load open until the test releases it,
+// so two Opens overlap and the earlier one finishes last, while a later load of the same root runs. Each repository is an empty temp folder, which is
 // all RepositoryExplorer checks before it calls the loader; deleting one stands in for a repository
 // that disappeared.
 #endregion
@@ -151,7 +151,7 @@ namespace RepositoryExplorerRecent_
       secondRunRepositoryExplorer.RecentRepositories.ShouldBe([configured]);
     }
 
-    public static async Task ReplacedLoad_Should_NotJumpAheadOfTheLaterChoice()
+    public static async Task ReplacedLoad_Should_BeListedBehindTheLaterChoice()
     {
       string earlier = Repository("replaced-earlier");
       string later = Repository("replaced-later");
@@ -164,7 +164,27 @@ namespace RepositoryExplorerRecent_
       mappingRepositoryLoader.Release(earlier);
       (await earlierLoad.WaitAsync(Wait)).RepositoryMap.ShouldNotBeNull();
 
-      repositoryExplorer.RecentRepositories.ShouldBe([later]);
+      repositoryExplorer.RecentRepositories.ShouldBe([later, earlier]);
+      repositoryExplorer.RecentRepositories[0].ShouldBe(later);
+    }
+
+    public static async Task ReplacedLoad_Should_NotPromoteARootALaterLoadListed()
+    {
+      string held = Repository("promote-held");
+      string other = Repository("promote-other");
+      MappingRepositoryLoader mappingRepositoryLoader = new();
+      mappingRepositoryLoader.Hold(held);
+      RepositoryExplorer repositoryExplorer = Create(null, mappingRepositoryLoader);
+
+      Task<RepositoryExplorerResult> heldLoad = repositoryExplorer.OpenAsync(held);
+      (await repositoryExplorer.OpenAsync(other).WaitAsync(Wait)).RepositoryMap.ShouldNotBeNull();
+      (await repositoryExplorer.OpenAsync(held).WaitAsync(Wait)).RepositoryMap.ShouldNotBeNull();
+      repositoryExplorer.RecentRepositories.ShouldBe([held, other]);
+
+      mappingRepositoryLoader.Release(held);
+      (await heldLoad.WaitAsync(Wait)).RepositoryMap.ShouldNotBeNull();
+
+      repositoryExplorer.RecentRepositories.ShouldBe([held, other]);
     }
 
     private static RepositoryExplorer Create(string? repositoryRoot, MappingRepositoryLoader mappingRepositoryLoader) =>
@@ -187,6 +207,7 @@ namespace RepositoryExplorerRecent_
   {
     private readonly Lock GatesLock = new();
     private readonly Dictionary<string, TaskCompletionSource> Gates = new(StringComparer.Ordinal);
+    private readonly HashSet<string> TakenGates = new(StringComparer.Ordinal);
 
     public static string MessageFor(string repositoryRoot) => "No solution at " + repositoryRoot;
 
@@ -211,7 +232,10 @@ namespace RepositoryExplorerRecent_
       TaskCompletionSource? taskCompletionSource;
       lock (GatesLock)
       {
-        Gates.TryGetValue(repositoryRoot, out taskCompletionSource);
+        if (!Gates.TryGetValue(repositoryRoot, out taskCompletionSource) || !TakenGates.Add(repositoryRoot))
+        {
+          taskCompletionSource = null;
+        }
       }
 
       if (taskCompletionSource is not null)
