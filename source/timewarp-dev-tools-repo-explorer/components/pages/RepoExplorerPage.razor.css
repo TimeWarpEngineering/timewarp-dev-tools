@@ -175,6 +175,26 @@
   margin: 0;
 }
 
+/* The loading line (task 024): stage, elapsed seconds, then the repository, which ellipsizes. */
+.load-progress {
+  display: flex;
+  align-items: baseline;
+  gap: var(--devtools-space-m, 0.75rem);
+  min-width: 0;
+}
+
+.load-elapsed {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.load-root {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The split: a sidebar of fixed range and the detail pane; each scrolls on its own. */
 .repo-explorer > .explorer-body {
   flex: 1 1 auto;

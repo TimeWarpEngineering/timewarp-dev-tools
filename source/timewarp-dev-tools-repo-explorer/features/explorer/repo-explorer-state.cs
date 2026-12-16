@@ -23,6 +23,11 @@
 // of the map; a tree click clears it.
 // Routes (task 021): SelectedNodeKey may name a route (RoutePath.Key), and ExpandedNodes and
 // FilterToggledNodes also hold the Routes group's area keys (ToggleArea, FollowRoute).
+// Load progress (task 024): RepositoryLoadStatus is the stage, project count and elapsed time of the
+// load this page waits on, copied from RepositoryExplorer.RepositoryLoadStatus by RefreshLoadStatus.
+// It lives here so a re-render during the load keeps it. StartLoading and Adopt clear it, so a new
+// load never starts on the previous load's last stage and a finished or failed load shows its
+// summary or message alone.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -32,6 +37,8 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
   public RepositoryExplorerResult? RepositoryExplorerResult { get; private set; }
 
   public bool Loading { get; private set; }
+
+  public RepositoryLoadStatus? RepositoryLoadStatus { get; private set; }
 
   public FolderListing? FolderListing { get; private set; }
 
@@ -57,6 +64,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
   {
     RepositoryExplorerResult = null;
     Loading = false;
+    RepositoryLoadStatus = null;
     FolderListing = null;
     ChooserOpen = false;
     Filter = "";
@@ -76,6 +84,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     string? previousRoot = RepositoryExplorerResult?.RepositoryMap?.RepositoryRoot;
     RepositoryExplorerResult = repositoryExplorerResult;
     Loading = false;
+    RepositoryLoadStatus = null;
     if (repositoryExplorerResult.RepositoryMap is not RepositoryMap repositoryMap)
     {
       return;

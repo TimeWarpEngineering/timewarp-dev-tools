@@ -22,19 +22,19 @@ a hung host look the same. Task 018 chose (T6) to report the stages the loader a
 
 ## Acceptance criteria
 
-- [ ] On `timewarp-architecture`, the page shows the stage, the advancing project count and elapsed time, with the boundaries recorded in `## Results`.
-- [ ] A finished load shows the summary and total time; a failed load shows the existing message, not a stuck progress line.
-- [ ] Changing the repository mid-load leaves no stale stage on the new load.
-- [ ] Test covers the stage sequence on a fixture and the superseded-load case.
-- [ ] Evidence screenshot of a load in progress on `timewarp-architecture`.
-- [ ] `./bin/dev build` green and existing runfiles pass.
+- [x] On `timewarp-architecture`, the page shows the stage, the advancing project count and elapsed time, with the boundaries recorded in `## Results`.
+- [x] A finished load shows the summary and total time; a failed load shows the existing message, not a stuck progress line.
+- [x] Changing the repository mid-load leaves no stale stage on the new load.
+- [x] Test covers the stage sequence on a fixture and the superseded-load case.
+- [x] Evidence screenshot of a load in progress on `timewarp-architecture`.
+- [x] `./bin/dev build` green and existing runfiles pass.
 
 ## Checklist
 
-- [ ] Loader stages
-- [ ] Page progress and elapsed time
-- [ ] Superseded and failed loads
-- [ ] Measurement, test and evidence
+- [x] Loader stages
+- [x] Page progress and elapsed time
+- [x] Superseded and failed loads
+- [x] Measurement, test and evidence
 
 ## Depends on
 
