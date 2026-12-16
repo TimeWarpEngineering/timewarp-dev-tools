@@ -334,7 +334,7 @@ namespace RepoExplorerDeepLinks_
       (await page.Locator("[data-qa=repo-explorer-project][data-project=sample-application]").GetAttributeAsync("data-open")).ShouldBe(projectOpen ? "true" : "false");
       if (projectOpen)
       {
-        (await page.Locator("[data-qa=repo-explorer-project][data-project=sample-application] [data-qa=repo-explorer-slice][data-slice=Todos]").GetAttributeAsync("data-open"))
+        (await page.Locator("[data-qa=repo-explorer-slice][data-key=\"project:source/sample-application/sample-application.csproj|slice:Product:Todos\"]").GetAttributeAsync("data-open"))
           .ShouldBe(sliceOpen ? "true" : "false");
       }
     }

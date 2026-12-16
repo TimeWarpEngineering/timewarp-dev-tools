@@ -1,0 +1,304 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components
+@inherits TimeWarpStateComponent
+@implements IAsyncDisposable
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@using Microsoft.JSInterop
+@inject IJSRuntime JSRuntime
+
+@code {
+  // Purpose: the Repo Explorer sidebar: the filter, the Hide tests toggle, and one tree of the map's
+  // route areas and routes, then its projects, slices and types (task 023 moved it out of
+  // RepoExplorerPage).
+  // Design: the rows are SidebarTree of the two tree views, built each render, so the filter, Hide
+  // tests and every fold show at once. Past SidebarTree.VirtualizeThreshold rows they render through
+  // <Virtualize> (ItemSize is the one-line row; route rows that wrap are measured by Virtualize), so
+  // an open project of thousands of types costs only the rows in view. Each row wrapper keeps the
+  // data-qa and data-* attributes the nested lists of tasks 019-026 had; the rows are flat now, so a
+  // row's indent is its aria-level.
+  // Keyboard (WAI-ARIA tree): the tree is one tab stop (roving tabindex: the row last moved to, else
+  // the selected row, else the first). Each row's keydown asks SidebarTree.Move what the key does;
+  // a fold dispatches FoldNode, which neither selects nor moves the URL, and a move focuses the new
+  // row after the render. A key moves from ActiveRowKey (the row moved to, or the row that took focus,
+  // through OnRowFocus) rather than from the row the keydown came from: a second key pressed before
+  // the first move's focus lands still reaches the old row, and must move on from the new one. The
+  // focus to do after the render (FocusPending) is set before an action is dispatched, because the
+  // state change can render, and run OnAfterRenderAsync, before the dispatch returns. A fold also focuses its own row again after the render: the switch from the
+  // plain list to <Virtualize> replaces every row (the sidebar is briefly empty and scrolls to the
+  // top), and so does a new row count (below); either drops the focused row, and showRow brings it
+  // back. That refocus is restore-only: when focus has already gone to another element (the user
+  // clicked or tabbed on before the render landed), showRow leaves it there. <Virtualize> is keyed by the row count, so a fold or filter that changes the count draws a
+  // new one: Virtualize computes its range from a spacer size JS measured before the render, and when
+  // the count changed in between (a fold right after a scroll) it drew a range shifted by the new
+  // rows and never measured again, so the focused row and the rows in view were gone. A new
+  // Virtualize measures from scratch where the sidebar is. While Virtualize is on, the tree's
+  // min-height is its rows at RowHeight, so the moment between the old and the new Virtualize does
+  // not shrink the sidebar and clamp its scroll to the top.
+  // Enter and Space are the row button's own click: a project or slice row
+  // dispatches ToggleNode, a type or route row SelectNode, an area row ToggleArea, and the page
+  // then puts the selection in the URL (OnSelectionChanged). "/" focuses the filter and Escape in the
+  // filter clears it and focuses the tree; repo-explorer-tree.js holds the parts the server cannot
+  // do (preventDefault, focus, scroll).
+  // Scroll to selected: when SelectedNodeKey changes and this tree did not choose it (a cold link,
+  // Back, Forward, a pane link), the row is scrolled to the middle of the sidebar after the render,
+  // through showRow, which also finds a row Virtualize has not drawn. A tree click or key sets
+  // TreeChosenKey first, so the sidebar does not jump under the pointer. On a cold link the page's
+  // FollowRoute render can land while the first render still imports the module; that render leaves
+  // the selection unseen, and the first render's continuation reveals it once the module is there.
+  // Which row is active, and the pending focus, are component-local: they are focus, not state.
+  public const string ModulePath = "./_content/TimeWarp.DevTools.RepoExplorer/repo-explorer-tree.js";
+
+  private const float RowHeight = 23;
+
+  [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = default!;
+
+  [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
+
+  // The selected node's key when it names a node of the map; null for none or an unknown link.
+  [Parameter] public string? SelectedNodeKey { get; set; }
+
+  // Raised after a row click selected a node, so the page can put it in the URL.
+  [Parameter] public EventCallback OnSelectionChanged { get; set; }
+
+  private ElementReference SidebarElementReference;
+  private IJSObjectReference? ModuleJSObjectReference;
+  private SidebarTree SidebarTreeOnScreen = new([]);
+  private string? ActiveRowKey;
+  private string? TreeChosenKey;
+  private string? SeenSelectedNodeKey;
+  private bool FocusPending;
+  private bool FocusRestoreOnly;
+
+  private RepoExplorerState RepoExplorerState => GetState<RepoExplorerState>();
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (!RendererInfo.IsInteractive)
+    {
+      return;
+    }
+
+    try
+    {
+      if (firstRender)
+      {
+        ModuleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
+        if (ModuleJSObjectReference is not null)
+        {
+          await ModuleJSObjectReference.InvokeVoidAsync("attach", SidebarElementReference);
+        }
+      }
+
+      await RevealSelectionAsync();
+      await FocusActiveRowAsync();
+    }
+    catch (JSDisconnectedException)
+    {
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (ModuleJSObjectReference is not null)
+    {
+      try
+      {
+        await ModuleJSObjectReference.InvokeVoidAsync("detach", SidebarElementReference);
+        await ModuleJSObjectReference.DisposeAsync();
+      }
+      catch (JSDisconnectedException)
+      {
+      }
+
+      ModuleJSObjectReference = null;
+    }
+
+    Dispose();
+    GC.SuppressFinalize(this);
+  }
+
+  private async Task RevealSelectionAsync()
+  {
+    if (ModuleJSObjectReference is null || SelectedNodeKey == SeenSelectedNodeKey)
+    {
+      return;
+    }
+
+    bool chosenHere = SelectedNodeKey is not null && SelectedNodeKey == TreeChosenKey;
+    SeenSelectedNodeKey = SelectedNodeKey;
+    TreeChosenKey = null;
+    if (chosenHere || SelectedNodeKey is not string selectedNodeKey || SidebarTreeOnScreen.IndexOf(selectedNodeKey) is not (int index and >= 0))
+    {
+      return;
+    }
+
+    if (ActiveRowKey != selectedNodeKey)
+    {
+      ActiveRowKey = selectedNodeKey;
+      StateHasChanged();
+    }
+
+    await ShowRowAsync(selectedNodeKey, index, focus: false, center: true, restoreOnly: false);
+  }
+
+  private async Task FocusActiveRowAsync()
+  {
+    if (ModuleJSObjectReference is null || !FocusPending)
+    {
+      return;
+    }
+
+    FocusPending = false;
+    if (SidebarTreeOnScreen.TabStopKey(ActiveRowKey, SelectedNodeKey) is string tabStopKey)
+    {
+      await ShowRowAsync(tabStopKey, SidebarTreeOnScreen.IndexOf(tabStopKey), focus: true, center: false, FocusRestoreOnly);
+    }
+  }
+
+  private async Task ShowRowAsync(string key, int index, bool focus, bool center, bool restoreOnly)
+  {
+    if (ModuleJSObjectReference is null)
+    {
+      return;
+    }
+
+    try
+    {
+      await ModuleJSObjectReference.InvokeAsync<bool>("showRow", SidebarElementReference, key, index, focus, center, restoreOnly);
+    }
+    catch (JSDisconnectedException)
+    {
+    }
+  }
+
+  private Task FilterAsync(ChangeEventArgs changeEventArgs) => RepoExplorerState.SetFilter(changeEventArgs.Value as string ?? "");
+
+  private async Task OnFilterKeyDownAsync(KeyboardEventArgs keyboardEventArgs)
+  {
+    if (keyboardEventArgs.Key != "Escape")
+    {
+      return;
+    }
+
+    FocusPending = true;
+    FocusRestoreOnly = false;
+    await RepoExplorerState.SetFilter("");
+  }
+
+  private Task ClearFilterAsync() => RepoExplorerState.SetFilter("");
+
+  private Task ToggleHideTestsAsync() => RepoExplorerState.ToggleHideTests();
+
+  private async Task ActivateAsync(SidebarRow sidebarRow)
+  {
+    ActiveRowKey = sidebarRow.Key;
+    switch (sidebarRow)
+    {
+      case AreaRow:
+        await RepoExplorerState.ToggleArea(sidebarRow.Key);
+        break;
+      case ProjectRow or SliceRow:
+        TreeChosenKey = sidebarRow.Key;
+        await RepoExplorerState.ToggleNode(sidebarRow.Key);
+        await OnSelectionChanged.InvokeAsync();
+        break;
+      case RouteRow or TypeRow:
+        TreeChosenKey = sidebarRow.Key;
+        await RepoExplorerState.SelectNode(sidebarRow.Key);
+        await OnSelectionChanged.InvokeAsync();
+        break;
+    }
+  }
+
+  private async Task OnRowKeyDownAsync(SidebarRowKey sidebarRowKey)
+  {
+    KeyboardEventArgs keyboardEventArgs = sidebarRowKey.KeyboardEventArgs;
+    if (keyboardEventArgs.CtrlKey || keyboardEventArgs.AltKey || keyboardEventArgs.MetaKey || keyboardEventArgs.ShiftKey)
+    {
+      return;
+    }
+
+    string rowKey = ActiveRowKey is string activeRowKey && SidebarTreeOnScreen.IndexOf(activeRowKey) >= 0 ? activeRowKey : sidebarRowKey.SidebarRow.Key;
+    SidebarMove sidebarMove = SidebarTreeOnScreen.Move(rowKey, keyboardEventArgs.Key);
+    if (sidebarMove.FocusKey is string focusKey)
+    {
+      ActiveRowKey = focusKey;
+      FocusPending = focusKey != rowKey || sidebarMove.SidebarFold is not null;
+      FocusRestoreOnly = focusKey == rowKey;
+    }
+
+    if (sidebarMove.SidebarFold is SidebarFold sidebarFold)
+    {
+      await RepoExplorerState.FoldNode(sidebarFold.NodeKey, sidebarFold.Open, sidebarFold.AutoOpen);
+    }
+  }
+
+  private void OnRowFocus(SidebarRow sidebarRow) => ActiveRowKey = sidebarRow.Key;
+
+  private static string Bool(bool value) => value ? "true" : "false";
+
+  private static string? MinimumHeightStyle(SidebarTree sidebarTree) =>
+    sidebarTree.Virtualized
+      ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"min-height: {sidebarTree.Rows.Length * RowHeight}px")
+      : null;
+}
+
+@{
+  RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(RepositoryMap, TestFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests);
+  RouteTreeView routeTreeView = RouteTreeView.Of(RepositoryMap, RepoExplorerState.Filter);
+  SidebarTree sidebarTree = SidebarTree.Of(routeTreeView, repositoryTreeView, RepoExplorerState.IsOpen);
+  SidebarTreeOnScreen = sidebarTree;
+  string? tabStopKey = sidebarTree.TabStopKey(ActiveRowKey, SelectedNodeKey);
+}
+
+<nav class="explorer-sidebar" data-qa="repo-explorer-sidebar" aria-label="Repository outline" @ref="SidebarElementReference">
+  <div class="tree-tools" data-qa="repo-explorer-tree-tools">
+    <div class="filter-row">
+      <input type="search" class="filter" placeholder="Filter routes, projects, slices, types (/)" aria-label="Filter routes, projects, slices and types by name"
+             aria-keyshortcuts="/" spellcheck="false" autocomplete="off" data-qa="repo-explorer-filter"
+             value="@RepoExplorerState.Filter" @oninput="FilterAsync" @onkeydown="OnFilterKeyDownAsync" />
+      @if (RepoExplorerState.Filter.Length > 0)
+      {
+        <button type="button" class="filter-clear" data-qa="repo-explorer-filter-clear" title="Clear the filter (Escape)" @onclick="ClearFilterAsync">Clear</button>
+      }
+    </div>
+    <label class="test-toggle" title="Test projects: a test framework reference, else a path under tests/ or a name ending -tests">
+      <input type="checkbox" data-qa="repo-explorer-hide-tests" checked="@RepoExplorerState.HideTests" @onchange="ToggleHideTestsAsync" />
+      Hide tests
+      @if (RepoExplorerState.HideTests)
+      {
+        <span class="muted" data-qa="repo-explorer-hidden-tests" data-count="@repositoryTreeView.HiddenTestCount">(@DisplayText.Count(repositoryTreeView.HiddenTestCount, "project", "projects") hidden)</span>
+      }
+    </label>
+  </div>
+
+  <div class="tree" role="tree" aria-label="Routes, projects, slices and types" data-qa="repo-explorer-tree"
+       data-rows="@sidebarTree.Rows.Length" data-virtualized="@Bool(sidebarTree.Virtualized)"
+       style="@MinimumHeightStyle(sidebarTree)">
+    @if (sidebarTree.Virtualized)
+    {
+      <Virtualize @key="sidebarTree.Rows.Length" Items="sidebarTree.Rows" ItemSize="RowHeight" OverscanCount="12" Context="sidebarRow">
+        <RepoExplorerTreeRow @key="sidebarRow.Key" SidebarRow="sidebarRow" RouteTreeView="routeTreeView" RepositoryTreeView="repositoryTreeView"
+                             SelectedNodeKey="@SelectedNodeKey" TabStopKey="@tabStopKey" OnActivate="ActivateAsync" OnKeyDown="OnRowKeyDownAsync" OnFocus="OnRowFocus" />
+      </Virtualize>
+    }
+    else
+    {
+      @foreach (SidebarRow sidebarRow in sidebarTree.Rows)
+      {
+        <RepoExplorerTreeRow @key="sidebarRow.Key" SidebarRow="sidebarRow" RouteTreeView="routeTreeView" RepositoryTreeView="repositoryTreeView"
+                             SelectedNodeKey="@SelectedNodeKey" TabStopKey="@tabStopKey" OnActivate="ActivateAsync" OnKeyDown="OnRowKeyDownAsync" OnFocus="OnRowFocus" />
+      }
+    }
+  </div>
+  @if (repositoryTreeView.ShownProjectCount == 0)
+  {
+    <p class="empty" data-qa="repo-explorer-no-matches">
+      @(repositoryTreeView.Filtered ? "Nothing matches the filter." : "No projects to show.")
+      @if (repositoryTreeView.HiddenTestCount > 0)
+      {
+        <span>Test projects are hidden.</span>
+      }
+    </p>
+  }
+</nav>

@@ -15,6 +15,9 @@
 // the selection, so no row claims to be the pane on screen.
 // Task 021: a route link selects the route (its RoutePath key) and adds its area to ExpandedNodes,
 // so the route's row shows in the unfiltered tree's Routes group. Hide tests does not apply to it.
+// Task 023: while a filter is set the tree reads FilterToggledNodes, not ExpandedNodes, so the
+// node's area, or its project and slice, are also opened there (SetOpen) when the filter keeps them;
+// the tree then scrolls the row into view. A node the filter hides keeps its pane and has no row.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -52,6 +55,11 @@ partial class RepoExplorerState
         if (nodeRouteMatch.RoutePath is RoutePath routePath)
         {
           RepoExplorerState.ExpandedNodes = RepoExplorerState.ExpandedNodes.Add(routePath.AreaKey);
+          if (RepoExplorerState.Filtered && RouteTreeView.Of(repositoryMap, RepoExplorerState.Filter).Areas.FirstOrDefault(areaNode => areaNode.Key == routePath.AreaKey) is AreaNode filteredAreaNode)
+          {
+            RepoExplorerState.SetOpen(filteredAreaNode.Key, filteredAreaNode.AutoOpen, open: true);
+          }
+
           return default;
         }
 
@@ -74,7 +82,34 @@ partial class RepoExplorerState
           RepoExplorerState.HideTests = false;
         }
 
+        if (RepoExplorerState.Filtered && nodePath.SliceMap is SliceMap shownSliceMap)
+        {
+          OpenFilteredAncestors(repositoryMap, repositoryExplorerResult.TestFrameworks, nodePath.ProjectMap, nodePath.TypeMap is null ? null : shownSliceMap);
+        }
+
         return default;
+      }
+
+      private void OpenFilteredAncestors(RepositoryMap repositoryMap, ImmutableDictionary<string, ImmutableArray<string>> testFrameworks, Map.ProjectMap projectMap, SliceMap? sliceMap)
+      {
+        RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(repositoryMap, testFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests);
+        string projectKey = RepositoryTreeView.ProjectKey(projectMap);
+        if (repositoryTreeView.Projects.FirstOrDefault(projectNode => projectNode.Key == projectKey) is not ProjectNode filteredProjectNode)
+        {
+          return;
+        }
+
+        RepoExplorerState.SetOpen(filteredProjectNode.Key, filteredProjectNode.AutoOpen, open: true);
+        if (sliceMap is null)
+        {
+          return;
+        }
+
+        string sliceKey = RepositoryTreeView.SliceKey(projectMap, sliceMap);
+        if (filteredProjectNode.Slices.FirstOrDefault(sliceNode => sliceNode.Key == sliceKey) is SliceNode filteredSliceNode)
+        {
+          RepoExplorerState.SetOpen(filteredSliceNode.Key, filteredSliceNode.AutoOpen, open: true);
+        }
       }
     }
   }

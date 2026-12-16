@@ -210,19 +210,12 @@
   background: var(--devtools-hover, #eee);
 }
 
-.slnx-mark,
-.test-mark {
+.slnx-mark {
   padding: 0 var(--devtools-space-s, 0.5rem);
   border-radius: var(--devtools-radius, 4px);
   background: var(--devtools-selected, #dde7f7);
   font-family: var(--devtools-font-mono, monospace);
   font-size: 0.85em;
-}
-
-.test-mark {
-  font-family: inherit;
-  font-size: 0.75em;
-  color: var(--devtools-ink-muted, gray);
 }
 
 .message {
@@ -249,7 +242,8 @@
   white-space: nowrap;
 }
 
-/* The split: a sidebar of fixed range and the detail pane; each scrolls on its own. */
+/* The split: a sidebar of fixed range (RepoExplorerTree, task 023) and the detail pane; each
+   scrolls on its own. */
 .repo-explorer > .explorer-body {
   flex: 1 1 auto;
 }
@@ -262,7 +256,6 @@
   min-height: 0;
 }
 
-.explorer-sidebar,
 .explorer-detail {
   min-height: 0;
   overflow-x: hidden;
@@ -270,228 +263,7 @@
   scrollbar-color: var(--devtools-scrollbar-thumb, gray) var(--devtools-scrollbar-track, transparent);
 }
 
-.explorer-sidebar {
-  display: flex;
-  flex-direction: column;
-  padding-right: var(--devtools-space-xs, 0.25rem);
-  border-right: 1px solid var(--devtools-border, #ccc);
-}
-
-/* The filter and the toggle stay at the top of the sidebar while the tree scrolls. */
-.tree-tools {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--devtools-space-xs, 0.25rem);
-  padding-bottom: var(--devtools-space-s, 0.5rem);
-  border-bottom: 1px solid var(--devtools-border, #ccc);
-  background: var(--devtools-surface, Canvas);
-}
-
-.filter-row {
-  display: flex;
-  align-items: center;
-  gap: var(--devtools-space-s, 0.5rem);
-}
-
-.filter {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
-  border: 1px solid var(--devtools-border, #ccc);
-  border-radius: var(--devtools-radius, 4px);
-  background: var(--devtools-surface, transparent);
-  color: var(--devtools-ink, inherit);
-}
-
-.test-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--devtools-space-xs, 0.25rem);
-  cursor: pointer;
-  font-size: 0.85em;
-}
-
-.tree-root {
-  display: flex;
-  justify-content: space-between;
-  margin-top: var(--devtools-space-s, 0.5rem);
-  padding: 0 var(--devtools-space-s, 0.5rem);
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--devtools-ink-muted, gray);
-}
-
-.tree,
-.tree-children {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.tree-children {
-  padding-left: var(--devtools-space-m, 0.75rem);
-}
-
-/* One row per node: the twisty, the name (cut with an ellipsis; a route template wraps) and the
-   count at the right. */
-.tree-row {
-  display: flex;
-  align-items: baseline;
-  gap: var(--devtools-space-s, 0.5rem);
-  width: 100%;
-  border: none;
-  border-radius: var(--devtools-radius, 4px);
-  background: none;
-  color: var(--devtools-ink, inherit);
-  cursor: pointer;
-  padding: 1px var(--devtools-space-s, 0.5rem);
-  text-align: left;
-  font: inherit;
-}
-
-.tree-row:hover {
-  background: var(--devtools-hover, #eee);
-}
-
-.tree-row.selected {
-  background: var(--devtools-selected, #dde7f7);
-  box-shadow: inset 3px 0 0 var(--devtools-ink-muted, gray);
-}
-
-.tree-row:focus-visible {
-  outline: 2px solid var(--devtools-ink-muted, gray);
-  outline-offset: -2px;
-}
-
-.twisty::before {
-  content: "\25B8";
-  display: inline-block;
-  width: 0.8em;
-  color: var(--devtools-ink-muted, gray);
-  transition: transform 0.1s;
-}
-
-.tree-row[aria-expanded="true"] > .twisty::before {
-  transform: rotate(90deg);
-}
-
-.node-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.node-count {
-  flex: 0 0 auto;
-  font-variant-numeric: tabular-nums;
-  color: var(--devtools-ink-muted, gray);
-  font-size: 0.85em;
-}
-
-.tier-dot {
-  flex: 0 0 auto;
-  width: 0.55em;
-  height: 0.55em;
-  border-radius: 50%;
-  background: var(--devtools-ink-muted, gray);
-  align-self: center;
-}
-
-.tier-dot.tier-product {
-  background: #3b82f6;
-}
-
-.tier-dot.tier-platform {
-  background: #a855f7;
-}
-
-.tier-dot.tier-substrate {
-  background: #10b981;
-}
-
-.type-row .kind {
-  flex: 0 0 4.5rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.8em;
-  color: var(--devtools-ink-muted, gray);
-}
-
-/* Routes (task 021): a verb chip before the template, and a mark on a route with no handler. The
-   verb colours are fixed hues that read on both themes' surfaces, like the tier dots. */
-.route-row .verb {
-  flex: 0 0 3.6rem;
-  font-size: 0.75em;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--devtools-ink-muted, gray);
-}
-
-/* A route template wraps instead of ending in an ellipsis: sibling templates often share a long
-   prefix (api/admin/feedback/{FeedbackItemId}/...), so the suffix is what tells them apart. The
-   break may fall anywhere in the template; the sidebar scrolls (task 021, review round 1 M1). */
-.route-row .node-name {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.route-row .verb-get {
-  color: #2f8f5b;
-}
-
-.route-row .verb-post {
-  color: #3b6fd4;
-}
-
-.route-row .verb-put,
-.route-row .verb-patch {
-  color: #b7791f;
-}
-
-.route-row .verb-delete {
-  color: #d64545;
-}
-
-.missing-mark {
-  flex: 0 0 auto;
-  padding: 0 var(--devtools-space-xs, 0.25rem);
-  border: 1px solid var(--devtools-danger-border, firebrick);
-  border-radius: var(--devtools-radius, 4px);
-  background: var(--devtools-danger-tint, transparent);
-  font-size: 0.7em;
-  color: var(--devtools-ink, inherit);
-  white-space: nowrap;
-}
-
-.empty {
-  margin: var(--devtools-space-s, 0.5rem) 0 0;
-  color: var(--devtools-ink-muted, gray);
-}
-
 /* The detail pane scrolls on its own; RepoExplorerDetail fills it (task 020). */
 .explorer-detail {
   min-width: 0;
-}
-
-/* A project whose slice root matches no namespace (task 026): a fact, not an error, so dashed. */
-.slice-root-mark {
-  flex: 0 0 auto;
-  padding: 0 var(--devtools-space-xs, 0.25rem);
-  border: 1px dashed var(--devtools-danger-border, firebrick);
-  border-radius: var(--devtools-radius, 4px);
-  font-size: 0.7em;
-  font-weight: normal;
-  color: var(--devtools-ink, inherit);
-  white-space: nowrap;
-  line-height: 1.4;
 }

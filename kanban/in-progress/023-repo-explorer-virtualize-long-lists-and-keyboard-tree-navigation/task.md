@@ -29,19 +29,19 @@ and to make the tree navigable from the keyboard.
 
 ## Acceptance criteria
 
-- [ ] On `timewarp-architecture`, expanding the largest project and scrolling stays responsive, measured and recorded.
-- [ ] `/`, `Escape`, arrows, Home/End and Enter work as above, and focus is always visible.
-- [ ] Filter, hide tests and selection still work with virtualization on, including scroll-to-selected.
-- [ ] A cold link to a type, a slice and a route deep in `timewarp-architecture` shows the selected row in the sidebar without manual scrolling.
-- [ ] bUnit test for keyboard movement and fold state; Playwright test for the large list and focus visibility.
-- [ ] Evidence screenshot of a scrolled, focused row in both themes.
-- [ ] `./bin/dev build` green and existing runfiles pass.
+- [x] On `timewarp-architecture`, expanding the largest project and scrolling stays responsive, measured and recorded.
+- [x] `/`, `Escape`, arrows, Home/End and Enter work as above, and focus is always visible.
+- [x] Filter, hide tests and selection still work with virtualization on, including scroll-to-selected.
+- [x] A cold link to a type, a slice and a route deep in `timewarp-architecture` shows the selected row in the sidebar without manual scrolling.
+- [x] bUnit test for keyboard movement and fold state; Playwright test for the large list and focus visibility.
+- [x] Evidence screenshot of a scrolled, focused row in both themes.
+- [x] `./bin/dev build` green and existing runfiles pass.
 
 ## Checklist
 
-- [ ] Virtualize the tree
-- [ ] Keyboard navigation and focus
-- [ ] Tests, measurement and evidence
+- [x] Virtualize the tree
+- [x] Keyboard navigation and focus
+- [x] Tests, measurement and evidence
 
 ## Depends on
 

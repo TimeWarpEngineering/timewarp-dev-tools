@@ -31,6 +31,9 @@
 // Recent repositories (task 022): RecentRepositories is the chooser's list, copied from
 // RepositoryExplorer.RecentRepositories (the singleton owns it) each time a load is adopted and each
 // time the popover opens, so a repository another circuit mapped shows when this page next looks.
+// Keyboard folds (task 023): SetOpen puts a node in the open or closed state it names, in
+// ExpandedNodes with no filter or in FilterToggledNodes while one is set (so IsOpen reads it back);
+// FoldNode and FollowRoute use it. Which row has keyboard focus is the tree component's, not state.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -84,6 +87,18 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   public bool IsOpen(string key, bool autoOpen) =>
     Filtered ? autoOpen ^ FilterToggledNodes.Contains(key) : ExpandedNodes.Contains(key);
+
+  private void SetOpen(string key, bool autoOpen, bool open)
+  {
+    if (Filtered)
+    {
+      FilterToggledNodes = open != autoOpen ? FilterToggledNodes.Add(key) : FilterToggledNodes.Remove(key);
+    }
+    else
+    {
+      ExpandedNodes = open ? ExpandedNodes.Add(key) : ExpandedNodes.Remove(key);
+    }
+  }
 
   private void Adopt(RepositoryExplorerResult repositoryExplorerResult, ImmutableArray<string> recentRepositories)
   {
