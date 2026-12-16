@@ -61,7 +61,9 @@ Gates:
 
 ### Review
 
-Round 1, effort 2, roster general. Counts: suggestion 1 open (M1), nit 1 wontfix (M2), bugs 0. Disposition is not written while M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. Gates were not re-run; the implementer record above covers the build and the named runfiles.
+Round 1, effort 2, roster general. Counts at the end of that round: suggestion 1 open (M1), nit 1 wontfix (M2), bugs 0. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+Round 2, effort 2, roster general, reviewed the fix delta (`0ddfb49`) and `evidence/repo-explorer-light.png`. Gates were not re-run; the fix-pass record above covers the build and `repo-explorer-tree.render.cs`. Final counts: suggestion 1 fixed (M1), nit 1 wontfix (M2), bugs 0, open 0. Disposition: `accepted-exceptions` (M2 stays wontfix because the overview sentence is already one line and the mid-identifier wrap is the pre-existing `.grid td` rule). Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
@@ -89,7 +91,7 @@ timewarp-architecture the overview reads 43 of 55.
   `repo-explorer-overview-unmatched-slice-roots`). The hint sentences are unchanged. `glossary.md`
   gains rows for Outside slices (the group) and unmatched slice root (the project fact). M2 stays
   wontfix as the review oracle disposed it.
-
+- Round 2: Done
 ## Notes
 
 - Port 5290 was held by another session's host; the evidence host ran this branch's Release build on
@@ -102,9 +104,12 @@ timewarp-architecture the overview reads 43 of 55.
 
 Checked `## Goal (implementer restatement)` against `task.md`. No misread. The restatement's `ProjectMap.SliceRootMatched` is the per-project flag the task places on the map: true only when a type sits at or under the slice root, false when the project has no types or no compilation, with the Outside slices grouping left in place and the overview count stated out of the total.
 
+Round 2 checked the same restatement against `task.md` again. Still no misread. The review rename of the overview label to "Unmatched slice roots" keeps the required count out of the total and leaves the Outside slices grouping in place.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 78f2666c-7470-485f-b692-1d1a502ff616, max-turns 500, Done — 2026-12-16T16:47:17Z
 - Review oracle: general, grok, session 01a27fc0-be8a-75a3-a975-8368fb7f71e2, effort 2, roster general, round 1, turn cap 120 — 2026-12-16
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27fc0-be8a-75a3-a975-8368fb7f71e2, max-turns 120, artifacts general.md, merged.md — 2026-12-16T16:57:05Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7eedc887-9f08-4915-857f-8847ae016344, max-turns 500, Done — 2026-12-16T17:00:25Z
+- Review oracle: review round 2 by reviewer-grok (grok, vendor xai, model grok-4.7), effort 2, roster general, turn cap 120, artifacts round-2/general.md, round-2/merged.md, disposition.md — 2026-12-17

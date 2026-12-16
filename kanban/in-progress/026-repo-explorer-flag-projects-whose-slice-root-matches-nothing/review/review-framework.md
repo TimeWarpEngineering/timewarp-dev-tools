@@ -6,11 +6,15 @@
 **Plan / brief:** `task.md` — flag each project whose slice root matches no namespace, keep the Outside slices grouping, and state the outside-slices count out of the total.
 **Effort:** 2
 **Reviewer roster:** general
-**Session IDs:** implementer 78f2666c-7470-485f-b692-1d1a502ff616 (claude); reviewer 01a27fc0-be8a-75a3-a975-8368fb7f71e2 (grok)
+**Session IDs:** implementer 78f2666c-7470-485f-b692-1d1a502ff616 (claude); reviewer round 1 01a27fc0-be8a-75a3-a975-8368fb7f71e2 (grok); reviewer round 2 grok-4.7 (session id not exposed to this oracle); fix pass 7eedc887-9f08-4915-857f-8847ae016344 (claude)
+
+## Round 2 scope
+
+Delta since round 1: commit `0ddfb49` (mark "unmatched root", overview fact "Unmatched slice roots", pane fact "Slice root match", glossary rows, render-test assertions, evidence retake). Prior rounds stay immutable. Roster remains general, effort 2.
 
 ## Budget (by-diff)
 
-- Lines changed: 295
+- Lines changed: 204
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
