@@ -6,15 +6,21 @@
 **Plan / brief:** `task.md` — Ctrl+K / Cmd+K jump box over types, routes, slices and projects; rank exact, prefix, substring, then capital initials; scope chips with counts; capped list with a total; Enter opens the 020/021 deep link; both themes; no version bump.
 **Effort:** 3 (by-diff, 1823 lines). Roster axes: general only.
 **Reviewer roster:** general
-**Session IDs:** implementer session 90401980-6dad-409a-9afe-2ae8d46a90af (work.md). Review oracle is this Grok walk; the harness did not expose a vendor session id.
+**Session IDs:** implementer session 90401980-6dad-409a-9afe-2ae8d46a90af (work.md). Fix pass session d346bd29-fa78-44d0-b309-c69f87d0a8b0. Review oracles are Grok walks; the harness did not expose a vendor session id.
+
+## Round 2
+
+**Date:** 2026-12-17
+**Diff scope:** the delta since round 1 (`cbaa816..HEAD`, fix `28d959c`), not the whole task diff. Product change is `WrapAtSeparators` in `RepoExplorerJumpBox.razor`, `overflow-wrap: break-word` in `RepoExplorerJumpBox.razor.css`, and the `<wbr>` assertions in `repo-explorer-jump.render.cs`. Retaken screenshots and the kitchen `work.md` notes ride along.
+**Effort:** 1 (general only), as in Budget above.
 
 ## Budget (by-diff)
 
-- Lines changed: 1823
-- Effort: 3
+- Lines changed: 143
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
