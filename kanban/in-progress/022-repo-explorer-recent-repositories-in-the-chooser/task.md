@@ -21,19 +21,19 @@ mapping. Switching between two repositories means typing or browsing the path ag
 
 ## Acceptance criteria
 
-- [ ] Two repositories opened in one host run both appear, most recent first, once each.
-- [ ] Picking a recent repository loads its map without typing a path.
-- [ ] A restart shows only the configured repository; nothing is persisted.
-- [ ] A removed path shows the existing message and the list keeps working.
-- [ ] bUnit test for the list's order, dedupe, cap and reload behavior; existing runfiles pass.
-- [ ] Evidence screenshot of the popover with the list.
-- [ ] `./bin/dev build` green, no version bump and no release.
+- [x] Two repositories opened in one host run both appear, most recent first, once each.
+- [x] Picking a recent repository loads its map without typing a path.
+- [x] A restart shows only the configured repository; nothing is persisted.
+- [x] A removed path shows the existing message and the list keeps working.
+- [x] bUnit test for the list's order, dedupe, cap and reload behavior; existing runfiles pass.
+- [x] Evidence screenshot of the popover with the list.
+- [x] `./bin/dev build` green, no version bump and no release.
 
 ## Checklist
 
-- [ ] Recent list in `RepositoryExplorer`
-- [ ] Popover rendering and pick behavior
-- [ ] Tests and evidence
+- [x] Recent list in `RepositoryExplorer`
+- [x] Popover rendering and pick behavior
+- [x] Tests and evidence
 
 ## Depends on
 
