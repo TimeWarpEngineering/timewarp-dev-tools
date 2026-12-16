@@ -11,6 +11,8 @@
 // route is resolved, because a contract and its handler usually sit in different projects.
 // SliceRoot comes from build_property.TimeWarpSliceRoot (a CompilerVisibleProperty) when the
 // project's analyzer config carries it, else {RootNamespace}.Features.
+// Progress (task 024): MappingProjects reports 0 of N before the first project and n of N after each
+// project is compiled and scanned, so N of N is the stage's completion.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Map;
@@ -23,6 +25,7 @@ public static class RepositoryMapBuilder
   (
     string repositoryRoot,
     RepositoryLoad repositoryLoad,
+    IProgress<RepositoryLoadProgress>? progress,
     CancellationToken cancellationToken
   )
   {
@@ -42,10 +45,12 @@ public static class RepositoryMapBuilder
     AnchorSet anchorSet = new();
     Dictionary<string, TypeMap> handlers = new(StringComparer.Ordinal);
     List<ProjectScan> projectScans = [];
+    progress?.Report(new RepositoryLoadProgress(RepositoryLoadStage.MappingProjects, 0, projects.Length));
     foreach (Project project in projects)
     {
       cancellationToken.ThrowIfCancellationRequested();
       projectScans.Add(await ScanProjectAsync(repositoryRoot, project, anchorSet, handlers, cancellationToken).ConfigureAwait(false));
+      progress?.Report(new RepositoryLoadProgress(RepositoryLoadStage.MappingProjects, projectScans.Count, projects.Length));
     }
 
     ImmutableArray<ProjectMap> projectMaps =

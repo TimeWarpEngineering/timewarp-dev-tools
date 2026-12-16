@@ -9,6 +9,9 @@
 // result with a map closes the Change repository popover and, for another repository, starts the
 // tree over (Adopt).
 // LatestAsync keeps an earlier, slower Open from writing its result over a later choice.
+// The state is read after the await: TimeWarp.State clones the state for each action, so a
+// RefreshLoadStatus during the load (task 024) replaces the instance, and a reference taken before
+// the await would adopt the result into a state the store no longer holds.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -33,7 +36,8 @@ partial class RepoExplorerState
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        RepoExplorerState.Adopt(await repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(action.RepositoryRoot)));
+        RepositoryExplorerResult repositoryExplorerResult = await repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(action.RepositoryRoot));
+        RepoExplorerState.Adopt(repositoryExplorerResult);
         RepoExplorerState.FolderListing = null;
       }
     }
