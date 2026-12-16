@@ -97,3 +97,7 @@ Expect:
 ## Refactor proposal
 
 - `RepoExplorerJumpBox` calls JS interop directly for the shortcut, focus and scroll, like `RepoExplorerTree` (task 023): presentational UI state under tw-blazor's exemption. If dev-tools adopts TWA0026, mark both with `[DirectComponentSideEffect("focus, shortcut and scroll")]`.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 90401980-6dad-409a-9afe-2ae8d46a90af, max-turns 500, Done — 2026-12-16T19:10:12Z
