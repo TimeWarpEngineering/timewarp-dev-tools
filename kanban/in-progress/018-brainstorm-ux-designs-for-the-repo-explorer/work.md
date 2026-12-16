@@ -108,3 +108,7 @@ after D1.
 ## Spec corrections
 
 None.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c26bb268-cf0e-421b-868b-1ef6af9497d7, max-turns 500, Done — 2026-12-16T03:45:38Z
