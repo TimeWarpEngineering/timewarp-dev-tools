@@ -51,23 +51,23 @@ so the panes and the tree are the way to the content.
 
 ## Acceptance criteria
 
-- [ ] Project, slice and type panes show the facts above, each with working breadcrumbs.
-- [ ] The three routes resolve from a cold load, select the node, expand the tree to it, and keep Back and Forward working.
-- [ ] The slug rule is documented in `## Results` and has a round-trip test.
-- [ ] An unknown node shows a message, not an error panel, and the tree keeps working.
-- [ ] Selecting in the tree changes the URL; reloading that URL restores the same pane.
-- [ ] A no-route repository and the overview at the base URL both read as complete.
-- [ ] bUnit tests cover route matching and the slug rule; a Playwright test covers cold deep links, Back/Forward and the unknown-node case.
-- [ ] Evidence screenshots in both themes at 1886 and 1280.
-- [ ] `./bin/dev build` green, existing runfiles pass, no version bump and no release.
+- [x] Project, slice and type panes show the facts above, each with working breadcrumbs.
+- [x] The three routes resolve from a cold load, select the node, expand the tree to it, and keep Back and Forward working.
+- [x] The slug rule is documented in `## Results` and has a round-trip test.
+- [x] An unknown node shows a message, not an error panel, and the tree keeps working.
+- [x] Selecting in the tree changes the URL; reloading that URL restores the same pane.
+- [x] A no-route repository and the overview at the base URL both read as complete.
+- [x] bUnit tests cover route matching and the slug rule; a Playwright test covers cold deep links, Back/Forward and the unknown-node case.
+- [x] Evidence screenshots in both themes at 1886 and 1280.
+- [x] `./bin/dev build` green, existing runfiles pass, no version bump and no release.
 
 ## Checklist
 
-- [ ] Project, slice and type panes with breadcrumbs
-- [ ] Slug rule and the three sub-path routes
-- [ ] Tree follows the URL; Back and Forward
-- [ ] Unknown-node message and cold-link load
-- [ ] Runfiles, Playwright test, evidence
+- [x] Project, slice and type panes with breadcrumbs
+- [x] Slug rule and the three sub-path routes
+- [x] Tree follows the URL; Back and Forward
+- [x] Unknown-node message and cold-link load
+- [x] Runfiles, Playwright test, evidence
 
 ## Depends on
 

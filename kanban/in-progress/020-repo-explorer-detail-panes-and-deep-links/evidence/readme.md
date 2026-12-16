@@ -1,0 +1,19 @@
+# Evidence: task 020
+
+Captured 2026-12-16 with playwright-cli against this branch's standalone host (Release build, port
+5392) mapping the `timewarp-architecture` master checkout (55 projects, 3,844 types, 92 routes).
+Every screenshot is a cold load of its URL in that browser session (page.goto), so each shows the
+deep link resolving after the map is in. For the node panes the sidebar was scrolled so the selected
+row shows (the page does not scroll the tree to the node; see work.md). Each screenshot shows
+`RepoExplorerPage.razor` and `RepoExplorerDetail.razor` with their stylesheets.
+
+- evidence/repo-explorer-type-dark-1886.png route /repo-explorer/types/timewarp-architecture-features-admin-roles-application-createrole-handler principal local developer (no sign-in) look at the type pane in the dark theme at 1886 x 1030: breadcrumbs timewarp-architecture › web-application › Admin.Roles › CreateRole.Handler, kind, project and slice links, path:line, the POST api/admin/roles route with this type as its handler; the tree opened to web-application › Admin.Roles with the row selected; covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-type-light-1886.png route /repo-explorer/types/timewarp-architecture-features-admin-roles-application-createrole-handler principal local developer (no sign-in) look at the same type pane in the light theme at 1886 x 1030; covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-type-dark-1280.png route /repo-explorer/types/timewarp-architecture-features-admin-roles-application-createrole-handler principal local developer (no sign-in) look at the type pane in the dark theme at 1280 x 800: the bar wraps, the summary line cuts the path with an ellipsis, both panes end inside the window; covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-type-light-1280.png route /repo-explorer/types/timewarp-architecture-features-admin-roles-application-createrole-handler principal local developer (no sign-in) look at the type pane in the light theme at 1280 x 800; covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-project-light-1886.png route /repo-explorer/projects/web-application principal local developer (no sign-in) look at the project pane in the light theme at 1886 x 1030: relative path, slice root, 368 types, the slices table with tier and type count; the project row selected and left closed (a link opens the tree to the node's ancestors only); covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-project-dark-1280.png route /repo-explorer/projects/web-application principal local developer (no sign-in) look at the project pane in the dark theme at 1280 x 800; covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-slice-dark-1886.png route /repo-explorer/projects/web-application/slices/admin-roles principal local developer (no sign-in) look at the slice pane in the dark theme at 1886 x 1030: tier product, project link, 22 types with kind, name and location; the tree opened to web-application with Admin.Roles selected; covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-slice-light-1280.png route /repo-explorer/projects/web-application/slices/admin-roles principal local developer (no sign-in) look at the slice pane in the light theme at 1280 x 800; covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-unknown-light-1886.png route /repo-explorer/types/no-such-type principal local developer (no sign-in) look at the unknown-node message ("No type “no-such-type” in this repository.") in the pane, no error panel, the tree untouched and usable, in the light theme at 1886 x 1030; covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-unknown-dark-1280.png route /repo-explorer/types/no-such-type principal local developer (no sign-in) look at the unknown-node message in the dark theme at 1280 x 800; covers RepoExplorerPage, RepoExplorerDetail
