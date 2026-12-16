@@ -80,6 +80,10 @@ Ranking on the same map (match class | kind | name | project › slice):
 
 General reviewer, effort 3. One open nit, M1: the jump preview's `overflow-wrap: anywhere` splits `Handler` so the CRH screenshot shows a lone `r`. Disposition is not written while M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
+### Review (round 2)
+
+General reviewer, effort 1. Re-reviewed the fix delta (`28d959c`), not the whole task diff. M1 is fixed. No new findings. Final counts: nit 1 fixed, 0 open, 0 wontfix. Disposition: clean. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Gates were not re-run; the fix-pass record above covers the change.
+
 ### How to validate
 
 Smoke:
@@ -103,7 +107,7 @@ Expect:
 
 - Round 1: Blocked — open M1
 - Fix pass 1: M1 fixed. `WrapAtSeparators` in RepoExplorerJumpBox.razor renders the preview's name, full name and location with a `<wbr>` after each `.` and `/`; `.jump-preview` uses `overflow-wrap: break-word` in place of `anywhere`, so a segment splits only when it alone is wider than the column. All three screenshots retaken on this tree: `repo-explorer-jump-box.png` (`Handler` whole), and `repo-explorer-light.png` and `repo-explorer-dark.png`, whose `Role` preview location had split `role` / `-permission-seed` before and now wraps after `/` and `-`.
-
+- Round 2: Done
 ## Notes
 
 - The search runs on the server (Blazor Server); each key is one round trip, which is the ~14 ms above on a local host. The index is built on the first open per map (the 63 ms first open) and reused; a render that changes neither the query nor the scopes reuses the last result.
@@ -124,3 +128,4 @@ Expect:
 - Review oracle round 1: general only, effort 3, Grok. M1 open. 2026-12-17
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a28043-b719-7160-ac96-7ee4d2c0aedd, max-turns 200, artifacts general.md, merged.md — 2026-12-16T19:27:15Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d346bd29-fa78-44d0-b309-c69f87d0a8b0, max-turns 500, Done — 2026-12-16T19:32:44Z
+- Review oracle round 2: general only, effort 1, Grok. M1 fixed, disposition clean. The harness did not expose a vendor session id. 2026-12-17
