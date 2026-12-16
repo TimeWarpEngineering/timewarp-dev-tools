@@ -2,19 +2,19 @@
 
 **Date:** 2026-12-16
 **Host task:** kanban/in-progress/022-repo-explorer-recent-repositories-in-the-chooser/
-**Diff scope:** branch `task/022-repo-explorer-recent-repositories-in-the-chooser` vs `master` (3 commits ahead; product diff is the recent-list change plus the audit executable bit on the two new runfiles)
+**Diff scope:** Round 2 reviews the M1 fix only, commit `96e48b9` (`repository-explorer.cs`, `repository-explorer.recent.cs`, kitchen `work.md`). Round 1 reviewed the branch against `master`. UI files and `evidence/repo-explorer.png` are unchanged; the screenshot is judged again as a product page.
 **Plan / brief:** `task.md` — recent repositories in the Change repository chooser, in memory, capped at eight
-**Effort:** 2
+**Effort:** 1 (this round; round 1 was effort 2)
 **Reviewer roster:** general
-**Session IDs:** grok `01a27f6c-e899-7961-869f-3f7070fab079` (review oracle)
+**Session IDs:** grok `01a27f6c-e899-7961-869f-3f7070fab079` (round 1); grok `01a27f77-ed32-7c73-ae77-88a9bf7a563a` (round 2)
 
 ## Budget (by-diff)
 
-- Lines changed: 735
-- Effort: 2
+- Lines changed: 188
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
