@@ -30,6 +30,10 @@
   // The preview's name, full name and path:line carry a <wbr> after each '.' and '/'
   // (WrapAtSeparators), so a long dotted name or path wraps between segments and never inside one;
   // the text content is unchanged.
+  // The query is @bind (oninput), not value plus @oninput: a bind tells the renderer to take the
+  // value the browser sent as what the input already shows, so a render for an older key does not
+  // write that older text back over keys typed since. With value plus @oninput, typing ahead of the
+  // server lost letters (GTH became GH on a loaded machine, a CI flake).
   public const string ModulePath = "./_content/TimeWarp.DevTools.RepoExplorer/repo-explorer-jump.js";
 
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = default!;
@@ -167,9 +171,8 @@
     return LastJumpResult;
   }
 
-  private void OnQueryInput(ChangeEventArgs changeEventArgs)
+  private void OnQueryChanged()
   {
-    Query = changeEventArgs.Value as string ?? "";
     ActiveIndex = 0;
     ShowActivePending = true;
   }
@@ -280,7 +283,7 @@
                aria-autocomplete="list" aria-activedescendant="@(activeIndex >= 0 ? OptionId(activeIndex) : null)"
                aria-label="Search types, routes, slices and projects" placeholder="Type a name: CreateRoleHandler, CRH, api/roles…"
                spellcheck="false" autocomplete="off" data-qa="repo-explorer-jump-input"
-               value="@Query" @oninput="OnQueryInput" @onkeydown="OnQueryKeyDownAsync" />
+               @bind="Query" @bind:event="oninput" @bind:after="OnQueryChanged" @onkeydown="OnQueryKeyDownAsync" />
         <kbd class="jump-escape" title="Escape closes the box">Esc</kbd>
       </div>
 

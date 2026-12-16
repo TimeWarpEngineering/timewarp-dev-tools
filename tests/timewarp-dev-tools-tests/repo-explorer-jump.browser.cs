@@ -18,9 +18,12 @@
 // the standalone host (Release), start it on a free loopback port with RepoExplorer__RepositoryRoot
 // set to the fixture, install Chromium. The keys are real key presses (page.Keyboard), so the
 // shortcut goes through repo-explorer-jump.js's document listener as a person's would. "No page
-// reload" is a value stored on window before Enter and read after it. Back waits for the URL, not
-// for a load event (a client-side history move fires none; the flake task 023 recorded), so
-// WaitForPathAsync polls location.pathname.
+// reload" is a value stored on window before Enter and read after it. OpenAsync waits for the jump
+// root's data-shortcut="ready" (repo-explorer-jump.js attached its listener) before any key: the
+// map can be on screen before the first render's module import has attached the shortcut, and a
+// Ctrl+K pressed then is lost (a CI flake). Back waits for the URL, not for a load event (a
+// client-side history move fires none; the flake task 023 recorded), so WaitForPathAsync polls
+// location.pathname.
 #endregion
 
 #if !JARIBU_MULTI
@@ -231,6 +234,7 @@ namespace RepoExplorerJumpBrowser_
       response.Status.ShouldBe(200);
       await page.Locator("[data-qa=repo-explorer][data-interactive=true]").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
       await WaitForMapAsync(page, "sample-repository");
+      await page.Locator("[data-qa=repo-explorer-jump-root][data-shortcut=ready]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Attached, Timeout = 30_000 });
       return page;
     }
 

@@ -11,6 +11,9 @@
 // and calls OpenFromShortcut on the component; with the box already open it focuses the input
 // again. A second listener on the root keeps ArrowUp and ArrowDown from moving the caret in the
 // query (the component moves the highlight), and wraps Tab and Shift+Tab inside the open box.
+// Once both listeners are on, the root carries data-shortcut="ready" (detach takes it off), so a
+// browser test waits for the shortcut instead of pressing Ctrl+K before the first render's module
+// import has attached it (a CI flake).
 // focusInput(root) runs after the render that opened the box: it remembers the element that had
 // focus (outside the box) and focuses the query. restoreFocus(root) runs after the render that
 // closed it and focuses that element again when it is still on the page.
@@ -78,6 +81,7 @@ export function attach(root, dotNetObjectReference) {
     root.removeEventListener('keydown', onRootKeyDown);
   };
   states.set(root, state);
+  root.dataset.shortcut = 'ready';
 }
 
 export function detach(root) {
@@ -85,6 +89,7 @@ export function detach(root) {
   if (state) {
     state.remove();
     states.delete(root);
+    delete root.dataset.shortcut;
   }
 }
 
