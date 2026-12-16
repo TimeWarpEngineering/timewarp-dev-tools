@@ -40,6 +40,10 @@ Acceptance, in my words:
   screenshots in both themes at both widths; build green with 0 warnings; the repo explorer, state,
   diagrams and standalone host runfiles pass.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - `RepositoryExplorerResult` gains `TestFrameworks` (relative project path → test framework
@@ -197,6 +201,19 @@ Expect:
 - A repository with no routes shows "0 (no [ApiRoute] routes in this repository)" and no routes
   table.
 
+### Review disposition
+
+- Round 1, effort 3, roster general.
+- Counts: bug 0 open / 0 fixed / 0 wontfix; suggestion 0; nit 0. No findings raised.
+- Disposition: clean (`review/disposition.md`).
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 54f346d1-2dfe-40ce-a180-56dfa9c11d74, max-turns 500, Done — 2026-12-16T07:16:32Z
+- Review oracle: grok, task-work review, 2026-12-16. Effort 3, roster general, round 1. Disposition clean.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27db6-38ff-7c43-821c-bc7300bf793c, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T07:27:30Z
+
+## Learnings
+
+- Misread: the task Notes say the flat routes table and the flat project list go away here for D6, and that until card 021 the overview keeps the route count. The Goal restatement's detail pane lists the projects table, the route count, and the one-line summary, and it does not restate that the flat routes table goes away. The page keeps the routes table (see Spec corrections) so the route-to-handler anchor link this card must not change still has a home; card 021 removes the table. Acceptance does not require the table to be gone, and the route count is on the overview. Recorded as a misread, not a finding.
