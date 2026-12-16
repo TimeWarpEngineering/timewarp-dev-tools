@@ -115,3 +115,7 @@ Expect:
   Repo Explorer handlers fixed here; any action dispatched during a Diagrams load (a live-reload
   RefreshCatalog, for one) would leave that page on its loading line. Not checked on this task; worth
   a look and the same one-line change.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9d41c370-5c17-433b-aa14-e7c6884bf601, max-turns 500, Done — 2026-12-16T14:47:58Z
