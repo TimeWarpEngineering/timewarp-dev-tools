@@ -119,6 +119,6 @@ namespace TestProjectRule_
       await Task.CompletedTask;
     }
 
-    private static ProjectMap Project(string name, string relativePath) => new(name, relativePath, "App.Features", [], []);
+    private static ProjectMap Project(string name, string relativePath) => new(name, relativePath, "App.Features", false, [], []);
   }
 }

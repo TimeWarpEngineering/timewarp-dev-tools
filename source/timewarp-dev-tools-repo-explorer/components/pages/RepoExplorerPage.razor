@@ -34,6 +34,8 @@
   // RecentRepositories, most recent first, one button each, so Tab reaches them. A pick calls the
   // same OpenAsync as Open with a typed path; the repository on screen is marked aria-current. The
   // list shows in the in-place chooser too, so it keeps working after a removed path's message.
+  // Slice root misses (task 026): a project whose slice root matches no namespace carries an "unmatched root"
+  // mark on its tree row, titled with the hint (the root it looked for, set TimeWarpSliceRoot).
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft. A finished load writes its root here only when
@@ -418,15 +420,21 @@
           {
             bool projectOpen = RepoExplorerState.IsOpen(projectNode.Key, projectNode.AutoOpen);
             <li class="tree-node project-node" data-qa="repo-explorer-project" data-project="@projectNode.ProjectMap.Name"
-                data-open="@(projectOpen ? "true" : "false")" data-test="@(projectNode.TestProjectVerdict.IsTestProject ? "true" : "false")">
+                data-open="@(projectOpen ? "true" : "false")" data-test="@(projectNode.TestProjectVerdict.IsTestProject ? "true" : "false")"
+                data-slice-root-matched="@(projectNode.ProjectMap.SliceRootMatched ? "true" : "false")">
               <button type="button" class="tree-row @(projectNode.Key == selectedNodeKey ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@projectNode.Key"
                       aria-expanded="@(projectOpen ? "true" : "false")" aria-current="@(projectNode.Key == selectedNodeKey ? "true" : "false")"
-                      title="@projectNode.ProjectMap.RelativePath" @onclick="() => ToggleNodeAsync(projectNode.Key)">
+                      title="@(projectNode.ProjectMap.SliceRootMatched ? projectNode.ProjectMap.RelativePath : projectNode.ProjectMap.RelativePath + " — " + DisplayText.SliceRootHint(projectNode.ProjectMap))"
+                      @onclick="() => ToggleNodeAsync(projectNode.Key)">
                 <span class="twisty" aria-hidden="true"></span>
                 <span class="node-name">@projectNode.ProjectMap.Name</span>
                 @if (projectNode.TestProjectVerdict.IsTestProject)
                 {
                   <span class="test-mark" title="Test project: @projectNode.TestProjectVerdict.Reason">test</span>
+                }
+                @if (!projectNode.ProjectMap.SliceRootMatched)
+                {
+                  <span class="slice-root-mark" data-qa="repo-explorer-slice-root-unmatched" title="@DisplayText.SliceRootHint(projectNode.ProjectMap)">@DisplayText.SliceRootMark</span>
                 }
                 <span class="node-count" data-qa="repo-explorer-project-types" data-count="@projectNode.TypeCount">@DisplayText.Number(projectNode.TypeCount)</span>
               </button>

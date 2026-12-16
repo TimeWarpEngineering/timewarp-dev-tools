@@ -10,7 +10,8 @@
 // Routes and handlers follow RouteRule. Handlers are collected across every project before any
 // route is resolved, because a contract and its handler usually sit in different projects.
 // SliceRoot comes from build_property.TimeWarpSliceRoot (a CompilerVisibleProperty) when the
-// project's analyzer config carries it, else {RootNamespace}.Features.
+// project's analyzer config carries it, else {RootNamespace}.Features. SliceRootMatched is read off
+// the slices SliceRule produced: any slice that is not Outside. It is never set without one (task 026).
 // Progress (task 024): MappingProjects reports 0 of N before the first project and n of N after each
 // project is compiled and scanned, so N of N is the stage's completion.
 #endregion
@@ -62,6 +63,7 @@ public static class RepositoryMapBuilder
           projectScan.Name,
           projectScan.RelativePath,
           projectScan.SliceRoot,
+          projectScan.Slices.Any(sliceMap => sliceMap.SliceTier != SliceTier.Outside),
           projectScan.Slices,
           [
             .. projectScan.Routes

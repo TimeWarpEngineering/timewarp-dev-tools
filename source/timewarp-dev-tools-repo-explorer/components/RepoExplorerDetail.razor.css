@@ -309,3 +309,31 @@ body[data-theme="dark"] .verb-delete {
     transform: rotate(90deg);
   }
 }
+
+/* A project whose slice root matches no namespace (task 026): a fact, not an error, so dashed. */
+.slice-root-mark {
+  flex: 0 0 auto;
+  padding: 0 var(--devtools-space-xs, 0.25rem);
+  border: 1px dashed var(--devtools-danger-border, firebrick);
+  border-radius: var(--devtools-radius, 4px);
+  font-size: 0.7em;
+  font-weight: normal;
+  color: var(--devtools-ink, inherit);
+  white-space: nowrap;
+  line-height: 1.4;
+  margin-left: var(--devtools-space-xs, 0.25rem);
+}
+
+.slice-root-hint {
+  display: block;
+  font-size: 0.85em;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.slice-root-miss {
+  color: var(--devtools-danger-border, firebrick);
+}
+
+.unmatched-hint {
+  margin-left: var(--devtools-space-xs, 0.25rem);
+}

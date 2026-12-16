@@ -306,6 +306,7 @@ namespace NodeRouteMatch_
         "app-domain",
         "source/app-domain/app-domain.csproj",
         "App.Features",
+        true,
         [
           new SliceMap("Admin.Roles", SliceTier.Product, [Type("App.Features.Admin.Roles.Box<T>", "class", "source/app-domain/roles.cs:8"), Type("App.Features.Admin.Roles.CreateRole", "class", "source/app-domain/roles.cs:3"), Type("App.Features.Admin.Roles.CreateRole.Handler", "class", "source/app-domain/roles.cs:5")]),
           new SliceMap("Orders", SliceTier.Product, [Type("App.Features.Orders.GetOrder", "class", "source/app-domain/orders.cs:7"), queryTypeMap, handlerTypeMap, Type("App.Features.Orders.Order", "class", "source/app-domain/orders.cs:5")]),
@@ -322,6 +323,7 @@ namespace NodeRouteMatch_
         "App.Web",
         "source/app-web/App.Web.csproj",
         "App.Features",
+        false,
         [new SliceMap("", SliceTier.Outside, [webHostTypeMap])],
         [
           new RouteMap("DELETE", "api/orders/{Id}", Request("App.Features.Orders.DeleteOrder.Command"), null),
