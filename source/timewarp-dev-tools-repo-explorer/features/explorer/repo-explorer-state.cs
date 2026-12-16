@@ -34,6 +34,11 @@
 // Keyboard folds (task 023): SetOpen puts a node in the open or closed state it names, in
 // ExpandedNodes with no filter or in FilterToggledNodes while one is set (so IsOpen reads it back);
 // FoldNode and FollowRoute use it. Which row has keyboard focus is the tree component's, not state.
+// Features by projects (task 027): MatrixShown is true while the URL names the matrix view; the
+// selection stays as it was, so the tree keeps its highlighted row under the matrix and the view
+// switch can link back to it. SelectedLabel is the label the URL names (labels/{label}), shown in
+// the detail pane with no tree selection. MatrixFilter narrows the matrix's rows only; Hide tests is
+// the sidebar's, shared. A load that maps another repository clears all three.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -66,6 +71,12 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   public string? RouteMessage { get; private set; }
 
+  public bool MatrixShown { get; private set; }
+
+  public string? SelectedLabel { get; private set; }
+
+  public string MatrixFilter { get; private set; } = "";
+
   public bool Filtered => Filter.Trim().Length > 0;
 
   public override void Initialize()
@@ -83,6 +94,9 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     SelectedNodeKey = null;
     RouteSubPath = null;
     RouteMessage = null;
+    MatrixShown = false;
+    SelectedLabel = null;
+    MatrixFilter = "";
   }
 
   public bool IsOpen(string key, bool autoOpen) =>
@@ -122,6 +136,9 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
       FilterToggledNodes = [];
       SelectedNodeKey = null;
       RouteMessage = null;
+      MatrixShown = false;
+      SelectedLabel = null;
+      MatrixFilter = "";
     }
   }
 }

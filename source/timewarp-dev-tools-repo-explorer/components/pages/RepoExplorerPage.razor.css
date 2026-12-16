@@ -267,3 +267,32 @@
 .explorer-detail {
   min-width: 0;
 }
+
+/* The view switch (task 027): Detail and Features × projects, two links styled as a segmented
+   control; the one on screen is aria-current. */
+.view-switch {
+  display: inline-flex;
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.view-switch a {
+  padding: 0.1rem var(--devtools-space-s, 0.5rem);
+  color: var(--devtools-ink, inherit);
+  text-decoration: none;
+}
+
+.view-switch a + a {
+  border-left: 1px solid var(--devtools-border, #ccc);
+}
+
+.view-switch a:hover {
+  background: var(--devtools-hover, #e8e8ec);
+}
+
+.view-switch a[aria-current="page"] {
+  background: var(--devtools-selected, #dde7f7);
+  font-weight: 600;
+}

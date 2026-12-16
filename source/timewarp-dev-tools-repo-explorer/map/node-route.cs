@@ -33,6 +33,11 @@
 // share a URL and it opens the first in RoutePath.Ordered.
 // NodePath carries a node with its ancestors, so the pane can print breadcrumbs and the tree can be
 // opened down to it. Its Key is the tree's key (RepositoryTreeView.ProjectKey, SliceKey, TypeKey).
+// Task 027 (T9) adds two views that are not tree nodes:
+//   matrix                               the Features by projects matrix (FeatureMatrix)
+//   labels/{label}                       a slice label across projects, by the slug of the label
+// A matrix match is IsMatrix with no key, so FollowRoute keeps the tree's selection under it. A
+// label match carries the label as the map prints it (FeatureMatrix.FindLabel, first in map order).
 // NodePath.DiagnosticsOf: the workspace diagnostics are plain messages, so a project owns the ones
 // whose text names its project file, by absolute path or by its path relative to the repository
 // root; a message that names no project file belongs to the repository only. NodePath.RoutesOf: the
@@ -50,6 +55,10 @@ public static class NodeRoute
   public const string TypesSegment = "types";
 
   public const string RoutesSegment = "routes";
+
+  public const string MatrixSegment = "matrix";
+
+  public const string LabelsSegment = "labels";
 
   private const string FoldedCharacters = ".`+<>/";
 
@@ -114,6 +123,12 @@ public static class NodeRoute
     return ProjectSubPath(projectMap) + "/" + SlicesSegment + "/" + Slug(sliceMap.Label);
   }
 
+  public static string LabelSubPath(string label)
+  {
+    ArgumentNullException.ThrowIfNull(label);
+    return LabelsSegment + "/" + Slug(label);
+  }
+
   public static string TypeSubPath(TypeMap typeMap)
   {
     ArgumentNullException.ThrowIfNull(typeMap);
@@ -132,6 +147,8 @@ public static class NodeRoute
       [ProjectsSegment, string projectSlug] => MatchProject(repositoryMap, trimmedSubPath, projectSlug),
       [ProjectsSegment, string projectSlug, SlicesSegment, string sliceSlug] => MatchSlice(repositoryMap, trimmedSubPath, projectSlug, sliceSlug),
       [TypesSegment, string typeSlug] => MatchType(repositoryMap, trimmedSubPath, typeSlug),
+      [MatrixSegment] => new NodeRouteMatch(trimmedSubPath, null, null, IsMatrix: true),
+      [LabelsSegment, string labelSlug] => MatchLabel(repositoryMap, trimmedSubPath, labelSlug),
       [RoutesSegment, string verbSlug, _, ..] => MatchRoute(repositoryMap, trimmedSubPath, verbSlug, TemplateSlug(string.Join('/', rawSegments[2..]))),
       _ => new NodeRouteMatch(trimmedSubPath, null, $"The Repo Explorer has no page at “{trimmedSubPath}”."),
     };
@@ -175,13 +192,18 @@ public static class NodeRoute
       ? new NodeRouteMatch(subPath, null, null, new RoutePath(routeMap))
       : new NodeRouteMatch(subPath, null, $"No {verbSlug.ToUpperInvariant()} route “{templateSlug}” in this repository.");
 
+  private static NodeRouteMatch MatchLabel(RepositoryMap repositoryMap, string subPath, string labelSlug) =>
+    FeatureMatrix.FindLabel(repositoryMap, labelSlug) is string label
+      ? new NodeRouteMatch(subPath, null, null, Label: label)
+      : new NodeRouteMatch(subPath, null, $"No slice label “{labelSlug}” in this repository.");
+
   private static ProjectMap? FindProject(RepositoryMap repositoryMap, string projectSlug) =>
     repositoryMap.Projects.FirstOrDefault(projectMap => Slug(projectMap.Name) == projectSlug);
 }
 
-public sealed record NodeRouteMatch(string SubPath, NodePath? NodePath, string? Message, RoutePath? RoutePath = null)
+public sealed record NodeRouteMatch(string SubPath, NodePath? NodePath, string? Message, RoutePath? RoutePath = null, bool IsMatrix = false, string? Label = null)
 {
-  public bool IsOverview => NodePath is null && RoutePath is null && Message is null;
+  public bool IsOverview => NodePath is null && RoutePath is null && Message is null && !IsMatrix && Label is null;
 
   public string? Key => NodePath?.Key ?? RoutePath?.Key;
 }

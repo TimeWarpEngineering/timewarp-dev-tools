@@ -55,6 +55,15 @@ detail pane, each scrolling on its own.
     request or their handler, each a link to its route pane.
   - **Overview** (the base URL): the solution, the counts (routes, route areas and routes without
     a handler), the load time, the workspace diagnostics and a projects table.
+  - **Label:** one slice label across the projects: how many projects have it, its type total, and
+    each project's slice (tier, type count), each a link to its pane.
+- **Features × projects** (the view switch in the bar, beside **Detail**) shows the matrix of slice
+  labels against projects in the detail area: each cell is the type count of that project's slice
+  of the label, empty when the project has none. Labels sort by total types, with **Outside
+  slices** (types outside every slice root) last; projects keep the map's order, and a project with
+  no types is left out. A cell links to the slice, a project header to the project, a label to its
+  label pane. Its own filter box narrows the labels; **Hide tests** drops test projects' columns.
+  The tree keeps its selection under the matrix, **Detail** links back to it, and Back returns.
 
 ## Deep links
 
@@ -68,6 +77,8 @@ with Back and Forward:
 | Slice | `/repo-explorer/projects/{project}/slices/{slice}` |
 | Type | `/repo-explorer/types/{type}` |
 | Route | `/repo-explorer/routes/{verb}/{template}` |
+| Features × projects | `/repo-explorer/matrix` |
+| Label | `/repo-explorer/labels/{label}` |
 
 Each segment is a slug of the project name, the slice label or the type's full name: lowercase,
 then `.`, `` ` ``, `+`, `<`, `>`, `/` and whitespace become `-`, then each run of `-` becomes one

@@ -18,6 +18,10 @@
 // Task 023: while a filter is set the tree reads FilterToggledNodes, not ExpandedNodes, so the
 // node's area, or its project and slice, are also opened there (SetOpen) when the filter keeps them;
 // the tree then scrolls the row into view. A node the filter hides keeps its pane and has no row.
+// Task 027: the matrix URL shows the matrix and leaves SelectedNodeKey as it is, so the tree keeps
+// the row the person came from. A label URL shows the label pane and clears the selection, as the
+// overview does: a label is not a tree node, so no row claims to be the pane on screen. Every other
+// URL turns both off.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -51,6 +55,13 @@ partial class RepoExplorerState
         NodeRouteMatch nodeRouteMatch = NodeRoute.Match(repositoryMap, action.SubPath);
         RepoExplorerState.RouteSubPath = action.SubPath;
         RepoExplorerState.RouteMessage = nodeRouteMatch.Message;
+        RepoExplorerState.MatrixShown = nodeRouteMatch.IsMatrix;
+        RepoExplorerState.SelectedLabel = nodeRouteMatch.Label;
+        if (nodeRouteMatch.IsMatrix)
+        {
+          return default;
+        }
+
         RepoExplorerState.SelectedNodeKey = nodeRouteMatch.Key;
         if (nodeRouteMatch.RoutePath is RoutePath routePath)
         {

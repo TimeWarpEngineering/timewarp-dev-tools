@@ -1,0 +1,178 @@
+/* The Features by projects view (task 027) fills the detail area: the bar keeps its height and the
+   table box takes the rest, scrolling both ways on its own so its sticky headers stay in view. */
+.matrix-view {
+  container-type: inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--devtools-space-s, 0.5rem);
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  color: var(--devtools-ink, inherit);
+  --repo-explorer-link: #2f5fc4;
+}
+
+/* The shell has no link token; the detail pane's accent pair, so links read alike in both views. */
+body[data-theme="dark"] .matrix-view {
+  --repo-explorer-link: #8aa4f0;
+}
+
+a {
+  color: var(--repo-explorer-link);
+}
+
+.muted {
+  color: var(--devtools-ink-muted, gray);
+}
+
+.matrix-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--devtools-space-xs, 0.25rem) var(--devtools-space-m, 0.75rem);
+}
+
+.matrix-title {
+  margin: 0;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+
+.matrix-filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.matrix-filter {
+  width: 16rem;
+  max-width: 100%;
+  padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-surface, transparent);
+  color: var(--devtools-ink, inherit);
+}
+
+.matrix-counts {
+  font-size: 0.85em;
+}
+
+.empty {
+  margin: 0;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.matrix-wrap {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  scrollbar-color: var(--devtools-scrollbar-thumb, gray) var(--devtools-scrollbar-track, transparent);
+}
+
+.matrix {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.matrix th,
+.matrix td {
+  padding: 0.15rem 0.3rem;
+  border-bottom: 1px solid var(--devtools-border, #ccc);
+  text-align: right;
+}
+
+/* Project names run bottom to top in a header of fixed height; a longer name is cut and its link's
+   title holds it whole. */
+.matrix thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 10rem;
+  vertical-align: bottom;
+  background: var(--devtools-chrome, Canvas);
+}
+
+.project-name {
+  display: inline-block;
+  max-height: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-weight: 600;
+}
+
+.matrix thead th.corner {
+  left: 0;
+  z-index: 3;
+  text-align: left;
+}
+
+/* Row labels stay at the left while the projects scroll; a long label is cut at 16rem. */
+.matrix tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 600;
+  background: var(--devtools-surface, Canvas);
+}
+
+.matrix .label a {
+  display: block;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.matrix td.cell {
+  min-width: 1.75rem;
+}
+
+.matrix td.cell a {
+  display: block;
+  text-decoration: none;
+}
+
+.matrix td.cell a:hover,
+.matrix td.cell a:focus-visible {
+  text-decoration: underline;
+}
+
+.matrix tbody tr:hover th,
+.matrix tbody tr:hover td {
+  background: var(--devtools-hover, rgba(127, 127, 127, 0.12));
+}
+
+/* The Total column stays at the right edge, so a label's total shows however far the projects
+   scroll. */
+.matrix .total {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  border-left: 1px solid var(--devtools-border, #ccc);
+  background: var(--devtools-surface, Canvas);
+  color: var(--devtools-ink-muted, gray);
+}
+
+.matrix thead th.total {
+  z-index: 3;
+  background: var(--devtools-chrome, Canvas);
+}
+
+/* The Outside slices row is not a feature: a heavier rule sets it apart at the end. */
+.matrix tr.outside th,
+.matrix tr.outside td {
+  border-top: 2px solid var(--devtools-border, #ccc);
+  font-style: italic;
+}
