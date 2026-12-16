@@ -10,6 +10,7 @@ global using System.Collections.Immutable;
 global using System.Diagnostics;
 global using System.Globalization;
 global using System.Text;
+global using Microsoft.AspNetCore.Components.Web;
 global using Microsoft.CodeAnalysis;
 global using Microsoft.CodeAnalysis.CSharp.Syntax;
 global using Microsoft.CodeAnalysis.MSBuild;

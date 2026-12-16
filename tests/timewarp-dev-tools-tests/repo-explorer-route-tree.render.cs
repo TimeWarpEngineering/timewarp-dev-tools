@@ -222,7 +222,7 @@ namespace RepoExplorerRouteTree_
       routedPage.WaitForPane("unknown");
       routedPage.Find("[data-qa=repo-explorer-unknown-message]").TextContent.ShouldBe("No PUT route “api-orders-id” in this repository.");
       routedPage.FindAll("[data-qa=repo-explorer-node][aria-current=true]").ShouldBeEmpty();
-      routedPage.FindAll("[data-qa=repo-explorer-route-tree]").Count.ShouldBe(1);
+      routedPage.FindAll("[data-qa=repo-explorer-routes-root]").Count.ShouldBe(1);
     }
 
     public static async Task Filter_Should_NarrowTheRoutesAndOpenTheAreasThatMatch()

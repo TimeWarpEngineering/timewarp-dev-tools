@@ -36,6 +36,10 @@
   // list shows in the in-place chooser too, so it keeps working after a removed path's message.
   // Slice root misses (task 026): a project whose slice root matches no namespace carries an "unmatched root"
   // mark on its tree row, titled with the hint (the root it looked for, set TimeWarpSliceRoot).
+  // Sidebar (task 023): the filter, Hide tests and the tree are RepoExplorerTree, which virtualizes a
+  // long tree, owns the keyboard, and scrolls a node selected by the URL into view. It dispatches
+  // the tree's actions itself and calls back here after a row click selected a node, so this page
+  // keeps the one place that turns the selection into a URL.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft. A finished load writes its root here only when
@@ -164,27 +168,8 @@
   private Task OnChooserKeyDownAsync(KeyboardEventArgs keyboardEventArgs) =>
     keyboardEventArgs.Key == "Escape" ? RepoExplorerState.SetChooserOpen(false) : Task.CompletedTask;
 
-  private Task FilterAsync(ChangeEventArgs changeEventArgs) => RepoExplorerState.SetFilter(changeEventArgs.Value as string ?? "");
-
-  private Task ClearFilterAsync() => RepoExplorerState.SetFilter("");
-
-  private Task ToggleHideTestsAsync() => RepoExplorerState.ToggleHideTests();
-
-  private async Task ToggleNodeAsync(string nodeKey)
-  {
-    await RepoExplorerState.ToggleNode(nodeKey);
-    await NavigateToSelectionAsync();
-  }
-
-  private Task ToggleAreaAsync(string areaKey) => RepoExplorerState.ToggleArea(areaKey);
-
-  private async Task SelectNodeAsync(string nodeKey)
-  {
-    await RepoExplorerState.SelectNode(nodeKey);
-    await NavigateToSelectionAsync();
-  }
-
-  // The URL follows the selection; a click on the node already in the URL adds no history entry.
+  // The URL follows the selection after a tree click (RepoExplorerTree's OnSelectionChanged); a
+  // click on the node already in the URL adds no history entry.
   private async Task NavigateToSelectionAsync()
   {
     RepositoryMap? repositoryMap = RepoExplorerState.RepositoryExplorerResult?.RepositoryMap;
@@ -326,168 +311,12 @@
   }
   else
   {
-    RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(repositoryMap, repositoryExplorerResult!.TestFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests);
-    RouteTreeView routeTreeView = RouteTreeView.Of(repositoryMap, RepoExplorerState.Filter);
     string? selectedNodeKey = RepoExplorerState.RouteMessage is null
       ? NodePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)?.Key ?? RoutePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)?.Key
       : null;
     <div class="explorer-body" data-qa="repo-explorer-body">
-      <nav class="explorer-sidebar" data-qa="repo-explorer-sidebar" aria-label="Repository outline">
-        <div class="tree-tools">
-          <div class="filter-row">
-            <input type="search" class="filter" placeholder="Filter routes, projects, slices, types" aria-label="Filter routes, projects, slices and types by name"
-                   spellcheck="false" autocomplete="off" data-qa="repo-explorer-filter"
-                   value="@RepoExplorerState.Filter" @oninput="FilterAsync" />
-            @if (RepoExplorerState.Filter.Length > 0)
-            {
-              <button type="button" class="filter-clear" data-qa="repo-explorer-filter-clear" title="Clear the filter" @onclick="ClearFilterAsync">Clear</button>
-            }
-          </div>
-          <label class="test-toggle" title="Test projects: a test framework reference, else a path under tests/ or a name ending -tests">
-            <input type="checkbox" data-qa="repo-explorer-hide-tests" checked="@RepoExplorerState.HideTests" @onchange="ToggleHideTestsAsync" />
-            Hide tests
-            @if (RepoExplorerState.HideTests)
-            {
-              <span class="muted" data-qa="repo-explorer-hidden-tests" data-count="@repositoryTreeView.HiddenTestCount">(@DisplayText.Count(repositoryTreeView.HiddenTestCount, "project", "projects") hidden)</span>
-            }
-          </label>
-        </div>
-
-        @if (routeTreeView.TotalRouteCount > 0)
-        {
-          <div class="tree-root" data-qa="repo-explorer-routes-root">
-            <span>Routes</span>
-            <span class="node-count" data-qa="repo-explorer-route-count" data-shown="@routeTreeView.ShownRouteCount" data-total="@routeTreeView.TotalRouteCount">
-              @(routeTreeView.Filtered ? DisplayText.Number(routeTreeView.ShownRouteCount) + " of " + DisplayText.Number(routeTreeView.TotalRouteCount) : DisplayText.Number(routeTreeView.TotalRouteCount))
-            </span>
-          </div>
-          <ul class="tree" data-qa="repo-explorer-route-tree">
-            @foreach (AreaNode areaNode in routeTreeView.Areas)
-            {
-              bool areaOpen = RepoExplorerState.IsOpen(areaNode.Key, areaNode.AutoOpen);
-              int missingHandlerCount = areaNode.MissingHandlerCount;
-              <li class="tree-node area-node" data-qa="repo-explorer-area" data-area="@areaNode.Area" data-count="@areaNode.Routes.Length"
-                  data-missing="@missingHandlerCount" data-open="@(areaOpen ? "true" : "false")">
-                <button type="button" class="tree-row" data-qa="repo-explorer-area-row" data-area-key="@areaNode.Key"
-                        aria-expanded="@(areaOpen ? "true" : "false")" title="Routes in the @areaNode.Area area" @onclick="() => ToggleAreaAsync(areaNode.Key)">
-                  <span class="twisty" aria-hidden="true"></span>
-                  <span class="node-name mono">@areaNode.Area</span>
-                  @if (missingHandlerCount > 0)
-                  {
-                    <span class="missing-mark" data-qa="repo-explorer-area-no-handler" title="@DisplayText.Count(missingHandlerCount, "route", "routes") in this area with no handler">@DisplayText.Number(missingHandlerCount) no handler</span>
-                  }
-                  <span class="node-count" data-qa="repo-explorer-area-routes" data-count="@areaNode.Routes.Length">@DisplayText.Number(areaNode.Routes.Length)</span>
-                </button>
-                @if (areaOpen)
-                {
-                  <ul class="tree-children">
-                    @foreach (RouteNode routeNode in areaNode.Routes)
-                    {
-                      RouteMap routeMap = routeNode.RouteMap;
-                      string verb = RoutePath.VerbOf(routeMap);
-                      <li class="tree-node route-node" data-qa="repo-explorer-route" data-route="@RoutePath.Label(routeMap)" data-handler="@(routeMap.HandlerTypeMap is null ? "false" : "true")">
-                        <button type="button" class="tree-row route-row @(routeNode.Key == selectedNodeKey ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@routeNode.Key"
-                                aria-current="@(routeNode.Key == selectedNodeKey ? "true" : "false")"
-                                title="@RoutePath.Label(routeMap) → @(routeMap.HandlerTypeMap?.FullName ?? "no handler")" @onclick="() => SelectNodeAsync(routeNode.Key)">
-                          <span class="verb verb-@verb.ToLowerInvariant()">@verb</span>
-                          <span class="node-name mono">@routeMap.Template</span>
-                          @if (routeMap.HandlerTypeMap is null)
-                          {
-                            <span class="missing-mark" data-qa="repo-explorer-route-no-handler" title="No IRequestHandler handles this route's request">no handler</span>
-                          }
-                        </button>
-                      </li>
-                    }
-                  </ul>
-                }
-              </li>
-            }
-          </ul>
-          @if (routeTreeView.Areas.IsEmpty)
-          {
-            <p class="empty" data-qa="repo-explorer-no-route-matches">No route matches the filter.</p>
-          }
-        }
-
-        <div class="tree-root" data-qa="repo-explorer-tree-root">
-          <span>Projects</span>
-          <span class="node-count" data-qa="repo-explorer-project-count" data-shown="@repositoryTreeView.ShownProjectCount" data-total="@repositoryTreeView.TotalProjectCount">
-            @(repositoryTreeView.ShownProjectCount == repositoryTreeView.TotalProjectCount ? DisplayText.Number(repositoryTreeView.TotalProjectCount) : DisplayText.Number(repositoryTreeView.ShownProjectCount) + " of " + DisplayText.Number(repositoryTreeView.TotalProjectCount))
-          </span>
-        </div>
-        <ul class="tree" data-qa="repo-explorer-tree">
-          @foreach (ProjectNode projectNode in repositoryTreeView.Projects)
-          {
-            bool projectOpen = RepoExplorerState.IsOpen(projectNode.Key, projectNode.AutoOpen);
-            <li class="tree-node project-node" data-qa="repo-explorer-project" data-project="@projectNode.ProjectMap.Name"
-                data-open="@(projectOpen ? "true" : "false")" data-test="@(projectNode.TestProjectVerdict.IsTestProject ? "true" : "false")"
-                data-slice-root-matched="@(projectNode.ProjectMap.SliceRootMatched ? "true" : "false")">
-              <button type="button" class="tree-row @(projectNode.Key == selectedNodeKey ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@projectNode.Key"
-                      aria-expanded="@(projectOpen ? "true" : "false")" aria-current="@(projectNode.Key == selectedNodeKey ? "true" : "false")"
-                      title="@(projectNode.ProjectMap.SliceRootMatched ? projectNode.ProjectMap.RelativePath : projectNode.ProjectMap.RelativePath + " — " + DisplayText.SliceRootHint(projectNode.ProjectMap))"
-                      @onclick="() => ToggleNodeAsync(projectNode.Key)">
-                <span class="twisty" aria-hidden="true"></span>
-                <span class="node-name">@projectNode.ProjectMap.Name</span>
-                @if (projectNode.TestProjectVerdict.IsTestProject)
-                {
-                  <span class="test-mark" title="Test project: @projectNode.TestProjectVerdict.Reason">test</span>
-                }
-                @if (!projectNode.ProjectMap.SliceRootMatched)
-                {
-                  <span class="slice-root-mark" data-qa="repo-explorer-slice-root-unmatched" title="@DisplayText.SliceRootHint(projectNode.ProjectMap)">@DisplayText.SliceRootMark</span>
-                }
-                <span class="node-count" data-qa="repo-explorer-project-types" data-count="@projectNode.TypeCount">@DisplayText.Number(projectNode.TypeCount)</span>
-              </button>
-              @if (projectOpen)
-              {
-                <ul class="tree-children">
-                  @foreach (SliceNode sliceNode in projectNode.Slices)
-                  {
-                    bool sliceOpen = RepoExplorerState.IsOpen(sliceNode.Key, sliceNode.AutoOpen);
-                    <li class="tree-node slice-node" data-qa="repo-explorer-slice" data-slice="@sliceNode.SliceMap.Label" data-tier="@sliceNode.SliceMap.SliceTier"
-                        data-open="@(sliceOpen ? "true" : "false")">
-                      <button type="button" class="tree-row @(sliceNode.Key == selectedNodeKey ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@sliceNode.Key"
-                              aria-expanded="@(sliceOpen ? "true" : "false")" aria-current="@(sliceNode.Key == selectedNodeKey ? "true" : "false")"
-                              @onclick="() => ToggleNodeAsync(sliceNode.Key)">
-                        <span class="twisty" aria-hidden="true"></span>
-                        <span class="tier-dot tier-@sliceNode.SliceMap.SliceTier.ToString().ToLowerInvariant()" title="@sliceNode.SliceMap.SliceTier" aria-hidden="true"></span>
-                        <span class="node-name">@sliceNode.SliceMap.Label</span>
-                        <span class="node-count" data-qa="repo-explorer-slice-types" data-count="@sliceNode.Types.Length">@DisplayText.Number(sliceNode.Types.Length)</span>
-                      </button>
-                      @if (sliceOpen)
-                      {
-                        <ul class="tree-children">
-                          @foreach (TypeNode typeNode in sliceNode.Types)
-                          {
-                            <li class="tree-node type-node" data-qa="repo-explorer-type" data-type="@typeNode.TypeMap.FullName">
-                              <button type="button" class="tree-row type-row @(typeNode.Key == selectedNodeKey ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@typeNode.Key"
-                                      aria-current="@(typeNode.Key == selectedNodeKey ? "true" : "false")" title="@typeNode.TypeMap.FullName"
-                                      @onclick="() => SelectNodeAsync(typeNode.Key)">
-                                <span class="kind">@typeNode.TypeMap.Kind</span>
-                                <span class="node-name mono">@typeNode.TypeMap.Name</span>
-                              </button>
-                            </li>
-                          }
-                        </ul>
-                      }
-                    </li>
-                  }
-                </ul>
-              }
-            </li>
-          }
-        </ul>
-        @if (repositoryTreeView.ShownProjectCount == 0)
-        {
-          <p class="empty" data-qa="repo-explorer-no-matches">
-            @(repositoryTreeView.Filtered ? "Nothing matches the filter." : "No projects to show.")
-            @if (repositoryTreeView.HiddenTestCount > 0)
-            {
-              <span>Test projects are hidden.</span>
-            }
-          </p>
-        }
-      </nav>
+      <RepoExplorerTree RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult!.TestFrameworks" SelectedNodeKey="@selectedNodeKey"
+                        OnSelectionChanged="NavigateToSelectionAsync" />
 
       <div class="explorer-detail" data-qa="repo-explorer-detail">
         <RepoExplorerDetail RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks"

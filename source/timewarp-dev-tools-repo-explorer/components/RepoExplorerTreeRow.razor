@@ -1,0 +1,150 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components
+
+@code {
+  // Purpose: one row of the Repo Explorer sidebar tree (RepoExplorerTree): a group header, the "no
+  // route matches" line, or a route area, route, project, slice or type.
+  // Design (task 023): a component so the same markup serves the plain list and <Virtualize>. The
+  // wrapper keeps the data-qa and data-* attributes the nested lists of tasks 019-026 had, plus
+  // data-key; the button is the treeitem, with the aria-level, aria-posinset and aria-setsize a
+  // virtualized row needs, and the tab stop when TabStopKey names it. A click or key goes up to the
+  // tree (OnActivate, OnKeyDown, OnFocus), which dispatches the actions; the row holds no state.
+  [Parameter, EditorRequired] public SidebarRow SidebarRow { get; set; } = default!;
+
+  [Parameter, EditorRequired] public RouteTreeView RouteTreeView { get; set; } = default!;
+
+  [Parameter, EditorRequired] public RepositoryTreeView RepositoryTreeView { get; set; } = default!;
+
+  [Parameter] public string? SelectedNodeKey { get; set; }
+
+  [Parameter] public string? TabStopKey { get; set; }
+
+  [Parameter] public EventCallback<SidebarRow> OnActivate { get; set; }
+
+  [Parameter] public EventCallback<SidebarRowKey> OnKeyDown { get; set; }
+  [Parameter] public EventCallback<SidebarRow> OnFocus { get; set; }
+
+  private static string Bool(bool value) => value ? "true" : "false";
+}
+
+<div class="tree-line" role="none" data-row-index="@SidebarRow.Index">
+  @switch (SidebarRow)
+  {
+    case GroupRow { Key: SidebarTree.RoutesGroupKey }:
+      <div class="tree-root" role="none" data-qa="repo-explorer-routes-root">
+        <span>Routes</span>
+        <span class="node-count" data-qa="repo-explorer-route-count" data-shown="@RouteTreeView.ShownRouteCount" data-total="@RouteTreeView.TotalRouteCount">
+          @(RouteTreeView.Filtered ? DisplayText.Number(RouteTreeView.ShownRouteCount) + " of " + DisplayText.Number(RouteTreeView.TotalRouteCount) : DisplayText.Number(RouteTreeView.TotalRouteCount))
+        </span>
+      </div>
+      break;
+    case GroupRow:
+      <div class="tree-root" role="none" data-qa="repo-explorer-tree-root">
+        <span>Projects</span>
+        <span class="node-count" data-qa="repo-explorer-project-count" data-shown="@RepositoryTreeView.ShownProjectCount" data-total="@RepositoryTreeView.TotalProjectCount">
+          @(RepositoryTreeView.ShownProjectCount == RepositoryTreeView.TotalProjectCount ? DisplayText.Number(RepositoryTreeView.TotalProjectCount) : DisplayText.Number(RepositoryTreeView.ShownProjectCount) + " of " + DisplayText.Number(RepositoryTreeView.TotalProjectCount))
+        </span>
+      </div>
+      break;
+    case EmptyRow:
+      <p class="empty" role="none" data-qa="repo-explorer-no-route-matches">No route matches the filter.</p>
+      break;
+    case AreaRow areaRow:
+      AreaNode areaNode = areaRow.AreaNode;
+      int missingHandlerCount = areaNode.MissingHandlerCount;
+      <div class="tree-node area-node" role="none" data-qa="repo-explorer-area" data-key="@areaRow.Key" data-area="@areaNode.Area" data-count="@areaNode.Routes.Length"
+           data-missing="@missingHandlerCount" data-open="@Bool(areaRow.IsOpen)">
+        <button type="button" class="tree-row level-1" data-qa="repo-explorer-area-row" data-area-key="@areaNode.Key" data-row-key="@areaRow.Key"
+                role="treeitem" aria-level="1" aria-posinset="@areaRow.PositionInSet" aria-setsize="@areaRow.SetSize" aria-expanded="@Bool(areaRow.IsOpen)"
+                tabindex="@(areaRow.Key == TabStopKey ? 0 : -1)" title="Routes in the @areaNode.Area area"
+                @onclick="() => OnActivate.InvokeAsync(areaRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(areaRow, keyboardEventArgs))"
+                @onfocus="() => OnFocus.InvokeAsync(areaRow)">
+          <span class="twisty" aria-hidden="true"></span>
+          <span class="node-name mono">@areaNode.Area</span>
+          @if (missingHandlerCount > 0)
+          {
+            <span class="missing-mark" data-qa="repo-explorer-area-no-handler" title="@DisplayText.Count(missingHandlerCount, "route", "routes") in this area with no handler">@DisplayText.Number(missingHandlerCount) no handler</span>
+          }
+          <span class="node-count" data-qa="repo-explorer-area-routes" data-count="@areaNode.Routes.Length">@DisplayText.Number(areaNode.Routes.Length)</span>
+        </button>
+      </div>
+      break;
+    case RouteRow routeRow:
+      RouteMap routeMap = routeRow.RouteNode.RouteMap;
+      string verb = RoutePath.VerbOf(routeMap);
+      bool routeSelected = routeRow.Key == SelectedNodeKey;
+      <div class="tree-node route-node" role="none" data-qa="repo-explorer-route" data-key="@routeRow.Key" data-route="@RoutePath.Label(routeMap)" data-handler="@Bool(routeMap.HandlerTypeMap is not null)">
+        <button type="button" class="tree-row route-row level-2 @(routeSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@routeRow.Key" data-row-key="@routeRow.Key"
+                role="treeitem" aria-level="2" aria-posinset="@routeRow.PositionInSet" aria-setsize="@routeRow.SetSize" aria-selected="@Bool(routeSelected)" aria-current="@Bool(routeSelected)"
+                tabindex="@(routeRow.Key == TabStopKey ? 0 : -1)" title="@RoutePath.Label(routeMap) → @(routeMap.HandlerTypeMap?.FullName ?? "no handler")"
+                @onclick="() => OnActivate.InvokeAsync(routeRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(routeRow, keyboardEventArgs))"
+                @onfocus="() => OnFocus.InvokeAsync(routeRow)">
+          <span class="verb verb-@verb.ToLowerInvariant()">@verb</span>
+          <span class="node-name mono">@routeMap.Template</span>
+          @if (routeMap.HandlerTypeMap is null)
+          {
+            <span class="missing-mark" data-qa="repo-explorer-route-no-handler" title="No IRequestHandler handles this route's request">no handler</span>
+          }
+        </button>
+      </div>
+      break;
+    case ProjectRow projectRow:
+      ProjectNode projectNode = projectRow.ProjectNode;
+      bool projectSelected = projectRow.Key == SelectedNodeKey;
+      <div class="tree-node project-node" role="none" data-qa="repo-explorer-project" data-key="@projectRow.Key" data-project="@projectNode.ProjectMap.Name"
+           data-open="@Bool(projectRow.IsOpen)" data-test="@Bool(projectNode.TestProjectVerdict.IsTestProject)"
+           data-slice-root-matched="@Bool(projectNode.ProjectMap.SliceRootMatched)">
+        <button type="button" class="tree-row level-1 @(projectSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@projectRow.Key" data-row-key="@projectRow.Key"
+                role="treeitem" aria-level="1" aria-posinset="@projectRow.PositionInSet" aria-setsize="@projectRow.SetSize"
+                aria-expanded="@Bool(projectRow.IsOpen)" aria-selected="@Bool(projectSelected)" aria-current="@Bool(projectSelected)"
+                tabindex="@(projectRow.Key == TabStopKey ? 0 : -1)"
+                title="@(projectNode.ProjectMap.SliceRootMatched ? projectNode.ProjectMap.RelativePath : projectNode.ProjectMap.RelativePath + " — " + DisplayText.SliceRootHint(projectNode.ProjectMap))"
+                @onclick="() => OnActivate.InvokeAsync(projectRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(projectRow, keyboardEventArgs))"
+                @onfocus="() => OnFocus.InvokeAsync(projectRow)">
+          <span class="twisty" aria-hidden="true"></span>
+          <span class="node-name">@projectNode.ProjectMap.Name</span>
+          @if (projectNode.TestProjectVerdict.IsTestProject)
+          {
+            <span class="test-mark" title="Test project: @projectNode.TestProjectVerdict.Reason">test</span>
+          }
+          @if (!projectNode.ProjectMap.SliceRootMatched)
+          {
+            <span class="slice-root-mark" data-qa="repo-explorer-slice-root-unmatched" title="@DisplayText.SliceRootHint(projectNode.ProjectMap)">@DisplayText.SliceRootMark</span>
+          }
+          <span class="node-count" data-qa="repo-explorer-project-types" data-count="@projectNode.TypeCount">@DisplayText.Number(projectNode.TypeCount)</span>
+        </button>
+      </div>
+      break;
+    case SliceRow sliceRow:
+      SliceNode sliceNode = sliceRow.SliceNode;
+      bool sliceSelected = sliceRow.Key == SelectedNodeKey;
+      <div class="tree-node slice-node" role="none" data-qa="repo-explorer-slice" data-key="@sliceRow.Key" data-slice="@sliceNode.SliceMap.Label" data-tier="@sliceNode.SliceMap.SliceTier"
+           data-open="@Bool(sliceRow.IsOpen)">
+        <button type="button" class="tree-row level-2 @(sliceSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@sliceRow.Key" data-row-key="@sliceRow.Key"
+                role="treeitem" aria-level="2" aria-posinset="@sliceRow.PositionInSet" aria-setsize="@sliceRow.SetSize"
+                aria-expanded="@Bool(sliceRow.IsOpen)" aria-selected="@Bool(sliceSelected)" aria-current="@Bool(sliceSelected)"
+                tabindex="@(sliceRow.Key == TabStopKey ? 0 : -1)"
+                @onclick="() => OnActivate.InvokeAsync(sliceRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(sliceRow, keyboardEventArgs))"
+                @onfocus="() => OnFocus.InvokeAsync(sliceRow)">
+          <span class="twisty" aria-hidden="true"></span>
+          <span class="tier-dot tier-@sliceNode.SliceMap.SliceTier.ToString().ToLowerInvariant()" title="@sliceNode.SliceMap.SliceTier" aria-hidden="true"></span>
+          <span class="node-name">@sliceNode.SliceMap.Label</span>
+          <span class="node-count" data-qa="repo-explorer-slice-types" data-count="@sliceNode.Types.Length">@DisplayText.Number(sliceNode.Types.Length)</span>
+        </button>
+      </div>
+      break;
+    case TypeRow typeRow:
+      TypeMap typeMap = typeRow.TypeNode.TypeMap;
+      bool typeSelected = typeRow.Key == SelectedNodeKey;
+      <div class="tree-node type-node" role="none" data-qa="repo-explorer-type" data-key="@typeRow.Key" data-type="@typeMap.FullName">
+        <button type="button" class="tree-row type-row level-3 @(typeSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@typeRow.Key" data-row-key="@typeRow.Key"
+                role="treeitem" aria-level="3" aria-posinset="@typeRow.PositionInSet" aria-setsize="@typeRow.SetSize" aria-selected="@Bool(typeSelected)" aria-current="@Bool(typeSelected)"
+                tabindex="@(typeRow.Key == TabStopKey ? 0 : -1)" title="@typeMap.FullName"
+                @onclick="() => OnActivate.InvokeAsync(typeRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(typeRow, keyboardEventArgs))"
+                @onfocus="() => OnFocus.InvokeAsync(typeRow)">
+          <span class="kind">@typeMap.Kind</span>
+          <span class="node-name mono">@typeMap.Name</span>
+        </button>
+      </div>
+      break;
+  }
+</div>
