@@ -104,6 +104,10 @@ General reviewer, effort 3. One open nit, M1: the jump preview's `overflow-wrap:
 
 General reviewer, effort 1. Re-reviewed the fix delta (`28d959c`), not the whole task diff. M1 is fixed. No new findings. Final counts: nit 1 fixed, 0 open, 0 wontfix. Disposition: clean. Paths: `review/review-framework.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Gates were not re-run; the fix-pass record above covers the change.
 
+### Review (round 3)
+
+General reviewer, effort 1. Re-reviewed the fix delta since round 2 (`7f88ea3`), not the whole task diff: the jump query `@bind`, the shortcut-ready mark, and the sidebar focus guard. M1 stays fixed. No new findings. Final counts: nit 1 fixed, 0 open, 0 wontfix. Disposition: clean. Paths: `review/review-framework.md`, `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`. Gates were not re-run; `### Gates (fix pass 3, CI red)` covers the change. Both screenshots were opened again; see `review/round-3/merged.md` Evidence.
+
 ### How to validate
 
 Smoke:
@@ -130,6 +134,7 @@ Expect:
 - Fix pass 1: M1 fixed. `WrapAtSeparators` in RepoExplorerJumpBox.razor renders the preview's name, full name and location with a `<wbr>` after each `.` and `/`; `.jump-preview` uses `overflow-wrap: break-word` in place of `anywhere`, so a segment splits only when it alone is wider than the column. All three screenshots retaken on this tree: `repo-explorer-jump-box.png` (`Handler` whole), and `repo-explorer-light.png` and `repo-explorer-dark.png`, whose `Role` preview location had split `role` / `-permission-seed` before and now wraps after `/` and `-`.
 - Round 2: Done
 - Fix pass 3 (CI red): the jump-box shortcut race, the jump query's lost letters (`@bind`), and two sidebar-tree focus races from task 023 (an echoed focus event, and a pending focus taken by an older render). See `### Gates (fix pass 3, CI red)`.
+- Round 3: Done
 ## Notes
 
 - Follow-up, not fixed here: the sidebar filter (`RepoExplorerTree.razor`) and the Diagrams filter (`DiagramsPage.razor`) still use `value="@…" @oninput`, so fast typing on a slow circuit can lose letters there too. No test asserts on the typed text (the large-tree test only waits for the Clear button). The fix is the jump box's: `@bind:get` / `@bind:set` with `@bind:event="oninput"`.
@@ -154,3 +159,4 @@ Expect:
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d346bd29-fa78-44d0-b309-c69f87d0a8b0, max-turns 500, Done — 2026-12-16T19:32:44Z
 - Review oracle round 2: general only, effort 1, Grok. M1 fixed, disposition clean. The harness did not expose a vendor session id. 2026-12-17
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session dade9b2c-b5c1-43b7-8098-f60982987cb9, max-turns 500, Done — 2026-12-16T19:58:46Z
+- Review oracle round 3: general only, effort 1, Grok. M1 still fixed, no new findings, disposition clean. The harness did not expose a vendor session id. 2026-12-17

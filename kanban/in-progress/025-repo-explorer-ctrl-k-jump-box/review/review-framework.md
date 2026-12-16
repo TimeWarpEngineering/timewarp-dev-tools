@@ -14,6 +14,12 @@
 **Diff scope:** the delta since round 1 (`cbaa816..HEAD`, fix `28d959c`), not the whole task diff. Product change is `WrapAtSeparators` in `RepoExplorerJumpBox.razor`, `overflow-wrap: break-word` in `RepoExplorerJumpBox.razor.css`, and the `<wbr>` assertions in `repo-explorer-jump.render.cs`. Retaken screenshots and the kitchen `work.md` notes ride along.
 **Effort:** 1 (general only), as in Budget above.
 
+## Round 3
+
+**Date:** 2026-12-17
+**Diff scope:** the delta since round 2 (`28d959c..HEAD`, fix `7f88ea3`), not the whole task diff. Product change is the jump query `@bind` (`oninput`) in `RepoExplorerJumpBox.razor`, `data-shortcut="ready"` in `repo-explorer-jump.js`, the browser test waiting for that attribute, and the sidebar focus guard in `RepoExplorerTree.razor` (`OnRowFocus` while `FocusPending`, and `FocusRequestedOnTree`). Screenshots were not retaken; this round still opens `evidence/repo-explorer-jump-box.png` and `evidence/repo-explorer-dark.png`.
+**Effort:** 1 (general only).
+
 ## Budget (by-diff)
 
 - Lines changed: 143
