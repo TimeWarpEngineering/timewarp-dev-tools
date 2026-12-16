@@ -35,22 +35,22 @@ and its anchors (D6).
 
 ## Acceptance criteria
 
-- [ ] The tree has a Routes group by area with counts and missing-handler markers; a repository with no routes shows no group and 0 routes.
-- [ ] The route pane shows the chain, the other verbs on the template, the area, and links to both types' panes.
-- [ ] A `routes/{verb}/{template-slug}` link resolves from a cold load and selects the route.
-- [ ] The flat routes table, the `#type-…` anchors and the anchor handler link are gone, and nothing depends on them.
-- [ ] `timewarp-architecture`'s 92 routes stay usable, with the measurement in `## Results`.
-- [ ] bUnit tests cover area grouping, the missing-handler marker and route link matching; a Playwright test covers the route pane and a cold route link.
-- [ ] Evidence screenshots in both themes at 1886 and 1280, including one route chain on `timewarp-architecture`.
-- [ ] `./bin/dev build` green, existing runfiles pass, no version bump and no release.
+- [x] The tree has a Routes group by area with counts and missing-handler markers; a repository with no routes shows no group and 0 routes.
+- [x] The route pane shows the chain, the other verbs on the template, the area, and links to both types' panes.
+- [x] A `routes/{verb}/{template-slug}` link resolves from a cold load and selects the route.
+- [x] The flat routes table, the `#type-…` anchors and the anchor handler link are gone, and nothing depends on them.
+- [x] `timewarp-architecture`'s 92 routes stay usable, with the measurement in `## Results`.
+- [x] bUnit tests cover area grouping, the missing-handler marker and route link matching; a Playwright test covers the route pane and a cold route link.
+- [x] Evidence screenshots in both themes at 1886 and 1280, including one route chain on `timewarp-architecture`.
+- [x] `./bin/dev build` green, existing runfiles pass, no version bump and no release.
 
 ## Checklist
 
-- [ ] Routes group in the tree with areas, counts and markers
-- [ ] Route pane and chain card with links
-- [ ] `routes/{verb}/{template-slug}` links
-- [ ] Remove the table, anchors and anchor link
-- [ ] Measure `timewarp-architecture`, tests, evidence
+- [x] Routes group in the tree with areas, counts and markers
+- [x] Route pane and chain card with links
+- [x] `routes/{verb}/{template-slug}` links
+- [x] Remove the table, anchors and anchor link
+- [x] Measure `timewarp-architecture`, tests, evidence
 
 ## Depends on
 
