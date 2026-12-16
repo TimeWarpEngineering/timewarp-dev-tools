@@ -8,6 +8,9 @@
 //   projects/{project}                   a project, by the slug of its name
 //   projects/{project}/slices/{slice}    a slice of that project, by the slug of its label
 //   types/{type}                         a type, by the slug of its full name
+// Task 021 (T3) adds the fourth:
+//   routes/{verb}/{template}             a route, by its verb lowercased and TemplateSlug of its
+//                                        template (RoutePath)
 // The empty sub-path is the overview. The shell routes a plugin with {*SubPath:nonfile}, which
 // refuses a last segment with a dot, and a type's full name has dots, so every segment is a slug.
 // Slug: lowercase (invariant), then each of . ` + < > / and each whitespace character becomes -,
@@ -19,7 +22,15 @@
 // that has no such pair.
 // The repository is never in the URL (D2): a link carries the node only and resolves against the
 // map the host holds now. A sub-path that matches no route shape, or names a node the map does not
-// have, is a NodeRouteMatch with a Message the pane shows; nothing throws.
+// have, is a NodeRouteMatch with a Message the pane shows; nothing throws. NodeRouteMatch.Key is the
+// tree key of the node or route it names.
+// TemplateSlug is stricter than Slug: a template carries { } ? : * = and a path segment must not (?
+// starts the query). Lowercase, then every character that is not an ASCII letter, digit, - or _
+// becomes -, runs of - collapse, and - is trimmed at both ends ("-" when nothing is left). It is
+// idempotent, so Match joins the segments after the verb with / and slugs them: routes/post/api/x
+// (slashes kept) finds the route routes/post/api-x names. The verb segment is the verb lowercased,
+// "any" for a route whose attribute names no verb. Two templates that slug alike under one verb
+// share a URL and it opens the first in RoutePath.Ordered.
 // NodePath carries a node with its ancestors, so the pane can print breadcrumbs and the tree can be
 // opened down to it. Its Key is the tree's key (RepositoryTreeView.ProjectKey, SliceKey, TypeKey).
 // NodePath.DiagnosticsOf: the workspace diagnostics are plain messages, so a project owns the ones
@@ -37,6 +48,8 @@ public static class NodeRoute
   public const string SlicesSegment = "slices";
 
   public const string TypesSegment = "types";
+
+  public const string RoutesSegment = "routes";
 
   private const string FoldedCharacters = ".`+<>/";
 
@@ -56,6 +69,37 @@ public static class NodeRoute
     }
 
     return stringBuilder.ToString();
+  }
+
+  public static string TemplateSlug(string template)
+  {
+    ArgumentNullException.ThrowIfNull(template);
+    StringBuilder stringBuilder = new(template.Length);
+    foreach (char character in template.ToLowerInvariant())
+    {
+      char slugCharacter = char.IsAsciiLetterOrDigit(character) || character is '-' or '_' ? character : '-';
+      if (slugCharacter == '-' && (stringBuilder.Length == 0 || stringBuilder[^1] == '-'))
+      {
+        continue;
+      }
+
+      stringBuilder.Append(slugCharacter);
+    }
+
+    string slug = stringBuilder.ToString().TrimEnd('-');
+    return slug.Length == 0 ? "-" : slug;
+  }
+
+  public static string VerbSegment(string verb)
+  {
+    ArgumentNullException.ThrowIfNull(verb);
+    return verb.Length == 0 ? "any" : Slug(verb);
+  }
+
+  public static string RouteSubPath(RouteMap routeMap)
+  {
+    ArgumentNullException.ThrowIfNull(routeMap);
+    return RoutesSegment + "/" + VerbSegment(routeMap.Verb) + "/" + TemplateSlug(routeMap.Template);
   }
 
   public static string ProjectSubPath(ProjectMap projectMap)
@@ -80,13 +124,15 @@ public static class NodeRoute
   {
     ArgumentNullException.ThrowIfNull(repositoryMap);
     string trimmedSubPath = (subPath ?? "").Trim('/');
-    string[] segments = [.. trimmedSubPath.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(segment => Slug(Uri.UnescapeDataString(segment)))];
+    string[] rawSegments = [.. trimmedSubPath.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(Uri.UnescapeDataString)];
+    string[] segments = [.. rawSegments.Select(Slug)];
     return segments switch
     {
       [] => new NodeRouteMatch(trimmedSubPath, null, null),
       [ProjectsSegment, string projectSlug] => MatchProject(repositoryMap, trimmedSubPath, projectSlug),
       [ProjectsSegment, string projectSlug, SlicesSegment, string sliceSlug] => MatchSlice(repositoryMap, trimmedSubPath, projectSlug, sliceSlug),
       [TypesSegment, string typeSlug] => MatchType(repositoryMap, trimmedSubPath, typeSlug),
+      [RoutesSegment, string verbSlug, _, ..] => MatchRoute(repositoryMap, trimmedSubPath, verbSlug, TemplateSlug(string.Join('/', rawSegments[2..]))),
       _ => new NodeRouteMatch(trimmedSubPath, null, $"The Repo Explorer has no page at “{trimmedSubPath}”."),
     };
   }
@@ -124,13 +170,20 @@ public static class NodeRoute
     return new NodeRouteMatch(subPath, null, $"No type “{typeSlug}” in this repository.");
   }
 
+  private static NodeRouteMatch MatchRoute(RepositoryMap repositoryMap, string subPath, string verbSlug, string templateSlug) =>
+    RoutePath.Ordered(repositoryMap).FirstOrDefault(routeMap => VerbSegment(routeMap.Verb) == verbSlug && TemplateSlug(routeMap.Template) == templateSlug) is RouteMap routeMap
+      ? new NodeRouteMatch(subPath, null, null, new RoutePath(routeMap))
+      : new NodeRouteMatch(subPath, null, $"No {verbSlug.ToUpperInvariant()} route “{templateSlug}” in this repository.");
+
   private static ProjectMap? FindProject(RepositoryMap repositoryMap, string projectSlug) =>
     repositoryMap.Projects.FirstOrDefault(projectMap => Slug(projectMap.Name) == projectSlug);
 }
 
-public sealed record NodeRouteMatch(string SubPath, NodePath? NodePath, string? Message)
+public sealed record NodeRouteMatch(string SubPath, NodePath? NodePath, string? Message, RoutePath? RoutePath = null)
 {
-  public bool IsOverview => NodePath is null && Message is null;
+  public bool IsOverview => NodePath is null && RoutePath is null && Message is null;
+
+  public string? Key => NodePath?.Key ?? RoutePath?.Key;
 }
 
 public sealed record NodePath(ProjectMap ProjectMap, SliceMap? SliceMap, TypeMap? TypeMap)

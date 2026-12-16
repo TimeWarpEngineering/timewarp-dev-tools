@@ -8,6 +8,8 @@
 // The Repo Explorer's deep links on their own (task 020): the slug rule, the match of a sub-path to
 // a project, slice or type, the message for each kind of unknown node, the round trip of every
 // node's sub-path back to that node, and the project diagnostics and type routes the panes list.
+// Task 021: a route's area, its template slug, the round trip of every route's sub-path, the route
+// match and its messages, the other verbs and the rest of the area, and the Routes tree's areas.
 #endregion
 
 #region Design
@@ -17,6 +19,11 @@
 // a nested type, a generic type, a backtick and a plus, which are the characters the slug rule
 // folds. Anchors are unique per map as the map builder makes them. The page under a deep link is
 // repo-explorer-routes.render.cs.
+// App.Web declares the extra routes task 021 reads: a second verb and a missing handler on
+// api/orders/{Id}, another template in the orders area, a constrained parameter, a template with
+// one segment, the bare prefix, and a route with no verb. Their request and handler types are
+// records only (not in a slice), which the route rules never look up. The page under a route link
+// is repo-explorer-route-tree.render.cs.
 #endregion
 
 #if !JARIBU_MULTI
@@ -112,7 +119,8 @@ namespace NodeRouteMatch_
       NodeRoute.Match(repositoryMap, "projects/app-domain/slices/nope").Message.ShouldBe("No slice “nope” in project app-domain.");
       NodeRoute.Match(repositoryMap, "types/nope").Message.ShouldBe("No type “nope” in this repository.");
       NodeRoute.Match(repositoryMap, "projects").Message.ShouldBe("The Repo Explorer has no page at “projects”.");
-      NodeRoute.Match(repositoryMap, "routes/get/api").Message.ShouldBe("The Repo Explorer has no page at “routes/get/api”.");
+      NodeRoute.Match(repositoryMap, "routes/get").Message.ShouldBe("The Repo Explorer has no page at “routes/get”.");
+      NodeRoute.Match(repositoryMap, "routes/get/nope").Message.ShouldBe("No GET route “nope” in this repository.");
       NodeRoute.Match(repositoryMap, "types/nope").NodePath.ShouldBeNull();
       await Task.CompletedTask;
     }
@@ -131,6 +139,151 @@ namespace NodeRouteMatch_
       NodePath.RoutesOf(repositoryMap, queryTypeMap).Select(routeMap => routeMap.Verb + " " + routeMap.Template).ShouldBe(["GET api/orders/{Id}"]);
       NodePath.RoutesOf(repositoryMap, handlerTypeMap).Select(routeMap => routeMap.Verb + " " + routeMap.Template).ShouldBe(["GET api/orders/{Id}"]);
       NodePath.RoutesOf(repositoryMap, orderTypeMap).ShouldBeEmpty();
+      await Task.CompletedTask;
+    }
+  }
+
+  [TestTag("RepoExplorer")]
+  public class RoutePath_Given_
+  {
+    [ModuleInitializer]
+    internal static void Register() => RegisterTests<RoutePath_Given_>();
+
+    public static async Task AreaOf_Should_TakeTheFirstSegmentAfterThePrefix()
+    {
+      RoutePath.AreaOf("api/orders/{Id}").ShouldBe("orders");
+      RoutePath.AreaOf("/api/orders/").ShouldBe("orders");
+      RoutePath.AreaOf("API/Orders").ShouldBe("Orders");
+      RoutePath.AreaOf("api/admin/roles/{RoleId:int}").ShouldBe("admin");
+      RoutePath.AreaOf("v1/things/{Id}").ShouldBe("v1");
+      RoutePath.AreaOf("health").ShouldBe("health");
+      RoutePath.AreaOf("api").ShouldBe("api");
+      RoutePath.AreaOf("").ShouldBe("/");
+      RoutePath.AreaOf("/").ShouldBe("/");
+      await Task.CompletedTask;
+    }
+
+    public static async Task TemplateSlug_Should_KeepOnlyLettersDigitsAndDashes()
+    {
+      NodeRoute.TemplateSlug("api/orders/{Id}").ShouldBe("api-orders-id");
+      NodeRoute.TemplateSlug("api/admin/roles/{RoleId:int}").ShouldBe("api-admin-roles-roleid-int");
+      NodeRoute.TemplateSlug("api/items/{id?}").ShouldBe("api-items-id");
+      NodeRoute.TemplateSlug("/api/files/{*path}/").ShouldBe("api-files-path");
+      NodeRoute.TemplateSlug("api/todo-items").ShouldBe("api-todo-items");
+      NodeRoute.TemplateSlug("api/snake_case").ShouldBe("api-snake_case");
+      NodeRoute.TemplateSlug("").ShouldBe("-");
+      foreach (string template in new[] { "api/orders/{Id}", "api/items/{id?}", "/x//y/", "", "Ünïcode/route" })
+      {
+        NodeRoute.TemplateSlug(NodeRoute.TemplateSlug(template)).ShouldBe(NodeRoute.TemplateSlug(template), $"TemplateSlug is not idempotent for {template}");
+      }
+
+      NodeRoute.VerbSegment("GET").ShouldBe("get");
+      NodeRoute.VerbSegment("").ShouldBe("any");
+      await Task.CompletedTask;
+    }
+
+    public static async Task EveryRoute_Should_RoundTripThroughItsSubPath()
+    {
+      RepositoryMap repositoryMap = SampleMap.Create();
+      ImmutableArray<RouteMap> routeMaps = RoutePath.Ordered(repositoryMap);
+
+      routeMaps.Select(RoutePath.Label).ShouldBe
+      ([
+        "GET api",
+        "GET api/admin/roles/{RoleId:int}",
+        "POST api/orders",
+        "DELETE api/orders/{Id}",
+        "GET api/orders/{Id}",
+        "ANY api/ping",
+        "GET health",
+      ]);
+      foreach (RouteMap routeMap in routeMaps)
+      {
+        string subPath = NodeRoute.RouteSubPath(routeMap);
+        subPath.ShouldBe(subPath.ToLowerInvariant());
+        subPath.Split('/').Length.ShouldBe(3, subPath);
+        subPath.ShouldAllBe(character => char.IsAsciiLetterOrDigit(character) || character == '-' || character == '/' || character == '_', subPath);
+        NodeRouteMatch nodeRouteMatch = NodeRoute.Match(repositoryMap, subPath);
+        nodeRouteMatch.Message.ShouldBeNull(subPath);
+        nodeRouteMatch.IsOverview.ShouldBeFalse(subPath);
+        nodeRouteMatch.NodePath.ShouldBeNull(subPath);
+        nodeRouteMatch.Key.ShouldBe(RoutePath.RouteKey(routeMap), subPath);
+        RoutePath.Find(repositoryMap, nodeRouteMatch.Key).ShouldNotBeNull(subPath).SubPath.ShouldBe(subPath);
+      }
+
+      routeMaps.Select(NodeRoute.RouteSubPath).ShouldBe
+      ([
+        "routes/get/api",
+        "routes/get/api-admin-roles-roleid-int",
+        "routes/post/api-orders",
+        "routes/delete/api-orders-id",
+        "routes/get/api-orders-id",
+        "routes/any/api-ping",
+        "routes/get/health",
+      ]);
+      await Task.CompletedTask;
+    }
+
+    public static async Task Match_Should_ReadARouteLinkInEitherFormAndNameAnUnknownRoute()
+    {
+      RepositoryMap repositoryMap = SampleMap.Create();
+
+      Label(NodeRoute.Match(repositoryMap, "routes/post/api/orders")).ShouldBe("POST api/orders");
+      Label(NodeRoute.Match(repositoryMap, "routes/GET/API-Orders-%7BId%7D")).ShouldBe("GET api/orders/{Id}");
+      Label(NodeRoute.Match(repositoryMap, "/routes/delete/api/orders/%7BId%7D/")).ShouldBe("DELETE api/orders/{Id}");
+      Label(NodeRoute.Match(repositoryMap, "routes/get/api/admin/roles/{RoleId:int}")).ShouldBe("GET api/admin/roles/{RoleId:int}");
+      NodeRoute.Match(repositoryMap, "routes/patch/api-orders-id").Message.ShouldBe("No PATCH route “api-orders-id” in this repository.");
+      NodeRoute.Match(repositoryMap, "routes/get/api-nope").Message.ShouldBe("No GET route “api-nope” in this repository.");
+      NodeRoute.Match(repositoryMap, "routes/get/api-nope").Key.ShouldBeNull();
+      RoutePath.Find(repositoryMap, "type:type-1").ShouldBeNull();
+      RoutePath.Find(repositoryMap, "route:GET nope|type-1").ShouldBeNull();
+      NodePath.Find(repositoryMap, NodeRoute.Match(repositoryMap, "routes/get/health").Key).ShouldBeNull();
+      await Task.CompletedTask;
+
+      static string Label(NodeRouteMatch nodeRouteMatch) => RoutePath.Label(nodeRouteMatch.RoutePath.ShouldNotBeNull(nodeRouteMatch.Message).RouteMap);
+    }
+
+    public static async Task RoutePane_Should_ListOtherVerbsAndTheRestOfTheArea()
+    {
+      RepositoryMap repositoryMap = SampleMap.Create();
+      RouteMap getRouteMap = RoutePath.Ordered(repositoryMap).Single(routeMap => RoutePath.Label(routeMap) == "GET api/orders/{Id}");
+      RouteMap postRouteMap = RoutePath.Ordered(repositoryMap).Single(routeMap => RoutePath.Label(routeMap) == "POST api/orders");
+
+      RoutePath.OtherVerbsOf(repositoryMap, getRouteMap).Select(RoutePath.Label).ShouldBe(["DELETE api/orders/{Id}"]);
+      RoutePath.RestOfAreaOf(repositoryMap, getRouteMap).Select(RoutePath.Label).ShouldBe(["POST api/orders"]);
+      RoutePath.OtherVerbsOf(repositoryMap, postRouteMap).ShouldBeEmpty();
+      RoutePath.RestOfAreaOf(repositoryMap, postRouteMap).Select(RoutePath.Label).ShouldBe(["DELETE api/orders/{Id}", "GET api/orders/{Id}"]);
+      new RoutePath(getRouteMap).Area.ShouldBe("orders");
+      new RoutePath(getRouteMap).AreaKey.ShouldBe("routes|area:orders");
+      await Task.CompletedTask;
+    }
+
+    public static async Task RouteTree_Should_GroupByAreaCountAndMarkMissingHandlers()
+    {
+      RepositoryMap repositoryMap = SampleMap.Create();
+
+      RouteTreeView routeTreeView = RouteTreeView.Of(repositoryMap, null);
+      routeTreeView.TotalRouteCount.ShouldBe(7);
+      routeTreeView.ShownRouteCount.ShouldBe(7);
+      routeTreeView.Filtered.ShouldBeFalse();
+      routeTreeView.Areas.Select(areaNode => $"{areaNode.Area}={areaNode.Routes.Length}/{areaNode.MissingHandlerCount}")
+        .ShouldBe(["api=1/1", "admin=1/1", "orders=3/1", "ping=1/1", "health=1/1"]);
+      routeTreeView.Areas.ShouldAllBe(areaNode => !areaNode.AutoOpen);
+      routeTreeView.Areas[2].Routes.Select(routeNode => RoutePath.Label(routeNode.RouteMap)).ShouldBe(["POST api/orders", "DELETE api/orders/{Id}", "GET api/orders/{Id}"]);
+      routeTreeView.Areas[2].Routes[0].Key.ShouldBe(RoutePath.RouteKey(routeTreeView.Areas[2].Routes[0].RouteMap));
+
+      RouteTreeView handlerRouteTreeView = RouteTreeView.Of(repositoryMap, "createorderhandler");
+      handlerRouteTreeView.Filtered.ShouldBeTrue();
+      handlerRouteTreeView.ShownRouteCount.ShouldBe(1);
+      handlerRouteTreeView.Areas.Single().Area.ShouldBe("orders");
+      handlerRouteTreeView.Areas.Single().AutoOpen.ShouldBeTrue();
+
+      RouteTreeView areaRouteTreeView = RouteTreeView.Of(repositoryMap, "ORDERS");
+      areaRouteTreeView.Areas.Select(areaNode => areaNode.Area + "=" + areaNode.Routes.Length).ShouldBe(["orders=3"]);
+
+      RouteTreeView.Of(repositoryMap, "no such route").Areas.ShouldBeEmpty();
+      RouteTreeView.Of(repositoryMap, "no such route").TotalRouteCount.ShouldBe(7);
+      RouteTreeView.Of(repositoryMap with { Projects = [.. repositoryMap.Projects.Select(projectMap => projectMap with { Routes = [] })] }, null).TotalRouteCount.ShouldBe(0);
       await Task.CompletedTask;
     }
   }
@@ -162,13 +315,22 @@ namespace NodeRouteMatch_
         ],
         [new RouteMap("GET", "api/orders/{Id}", queryTypeMap, handlerTypeMap)]
       );
+      TypeMap webHostTypeMap = Type("App.Web.WebHost", "class", "source/app-web/program.cs:3");
+      TypeMap Request(string fullName) => Type(fullName, "class", "source/app-web/requests.cs:1");
       ProjectMap webProjectMap = new
       (
         "App.Web",
         "source/app-web/App.Web.csproj",
         "App.Features",
-        [new SliceMap("", SliceTier.Outside, [Type("App.Web.WebHost", "class", "source/app-web/program.cs:3")])],
-        []
+        [new SliceMap("", SliceTier.Outside, [webHostTypeMap])],
+        [
+          new RouteMap("DELETE", "api/orders/{Id}", Request("App.Features.Orders.DeleteOrder.Command"), null),
+          new RouteMap("POST", "api/orders", Request("App.Features.Orders.CreateOrder.Command"), Request("App.Features.Orders.CreateOrderHandler")),
+          new RouteMap("GET", "api/admin/roles/{RoleId:int}", Request("App.Features.Admin.Roles.GetRole.Query"), null),
+          new RouteMap("GET", "health", Request("App.Web.Health.Query"), null),
+          new RouteMap("GET", "api", Request("App.Web.Root.Query"), null),
+          new RouteMap("", "api/ping", Request("App.Web.Ping.Query"), null),
+        ]
       );
       return new RepositoryMap
       (

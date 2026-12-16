@@ -350,8 +350,42 @@
   color: var(--devtools-ink-muted, gray);
 }
 
-.type-node:target > .tree-row {
-  background: var(--devtools-selected, #dde7f7);
+/* Routes (task 021): a verb chip before the template, and a mark on a route with no handler. The
+   verb colours are fixed hues that read on both themes' surfaces, like the tier dots. */
+.route-row .verb {
+  flex: 0 0 3.6rem;
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--devtools-ink-muted, gray);
+}
+
+.route-row .verb-get {
+  color: #2f8f5b;
+}
+
+.route-row .verb-post {
+  color: #3b6fd4;
+}
+
+.route-row .verb-put,
+.route-row .verb-patch {
+  color: #b7791f;
+}
+
+.route-row .verb-delete {
+  color: #d64545;
+}
+
+.missing-mark {
+  flex: 0 0 auto;
+  padding: 0 var(--devtools-space-xs, 0.25rem);
+  border: 1px solid var(--devtools-danger-border, firebrick);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-danger-tint, transparent);
+  font-size: 0.7em;
+  color: var(--devtools-ink, inherit);
+  white-space: nowrap;
 }
 
 .empty {

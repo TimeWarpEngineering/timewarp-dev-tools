@@ -10,7 +10,8 @@
 // Closed-box check of the Repo Explorer page in a real browser (task 019): the page is bounded to the
 // shell (the shell content and the document do not scroll, the sidebar tree and the detail pane end
 // inside the window and each scrolls on its own) at 1886 x 1030 and 1280 x 800 in both themes, the
-// Change repository popover works at 1280, and a route's handler link selects and reveals its type.
+// Change repository popover works at 1280, and a route in the tree reaches its handler's type
+// through the route pane (task 021; the overview's handler link and its #type-… anchor are gone).
 #endregion
 
 #region Design
@@ -19,8 +20,8 @@
 // with RepoExplorer__RepositoryRoot set to the fixture, then installs Chromium (a no-op when it is
 // installed). Chromium runs without Playwright's --hide-scrollbars default, so a scroll bar takes
 // width the way it does in a desktop browser. The chosen repository is held by the host for every
-// page and Jaribu runs the tests in declared order: the handler-link test reads the fixture (it has
-// routes; the tree opens collapsed, so the handler's row exists only after the link opens its
+// page and Jaribu runs the tests in declared order: the route-to-handler test reads the fixture (it
+// has routes; the tree opens collapsed, so the handler's row exists only after its link opens its
 // project and slice); the popover test opens this repository from the popover at 1280 x 800; the
 // layout test then loads the page at each size and theme without opening anything, which also shows
 // the choice survives a reload.
@@ -133,23 +134,29 @@ namespace RepoExplorerLayout_
       }
     }
 
-    public static async Task HandlerLink_Should_SelectAndRevealItsType()
+    public static async Task RouteInTheTree_Should_ReachItsHandlerTypeThroughTheRoutePane()
     {
       IPage page = await OpenRepoExplorerAsync(ColorScheme.Light, ViewportWidth, ViewportHeight);
       try
       {
         await WaitForMapAsync(page, "sample-repository.slnx");
-        const string Handler = "type-sample-features-todos-application-gettodohandler";
-        (await page.Locator($"#{Handler}").CountAsync()).ShouldBe(0);
+        const string HandlerKey = "type:type-sample-features-todos-application-gettodohandler";
+        (await page.Locator("[data-qa=repo-explorer-routes]").CountAsync()).ShouldBe(0);
+        (await page.Locator("[id^=type-]").CountAsync()).ShouldBe(0);
 
-        await page.Locator("[data-qa=repo-explorer-route][data-route=\"GET api/todos/{TodoId}\"] [data-qa=repo-explorer-handler-link]").ClickAsync();
+        await page.Locator("[data-qa=repo-explorer-area][data-area=todos] > [data-qa=repo-explorer-area-row]").ClickAsync();
+        await page.Locator("[data-qa=repo-explorer-route][data-route=\"GET api/todos/{TodoId}\"] [data-qa=repo-explorer-node]").ClickAsync();
+        await page.Locator("[data-qa=repo-explorer-route-pane]").WaitForAsync();
+        await page.Locator("[data-qa=repo-explorer-chain-handler-link]").ClickAsync();
 
-        ILocator typeRowLocator = page.Locator($"#{Handler} [data-qa=repo-explorer-node]");
+        ILocator typeRowLocator = page.Locator($"[data-qa=repo-explorer-node][data-node-key=\"{HandlerKey}\"]");
         await typeRowLocator.WaitForAsync();
         (await typeRowLocator.GetAttributeAsync("aria-current")).ShouldBe("true");
         (await page.Locator("[data-qa=repo-explorer-selection-name]").TextContentAsync()).ShouldBe("GetTodoHandler");
         (await page.Locator("[data-qa=repo-explorer-selection-location]").TextContentAsync() ?? "").ShouldStartWith("source/sample-application/todos-handlers.cs:");
-        new Uri(page.Url).Fragment.ShouldBe($"#{Handler}");
+        new Uri(page.Url).AbsolutePath.ShouldBe("/repo-explorer/types/sample-features-todos-application-gettodohandler");
+        new Uri(page.Url).Fragment.ShouldBeEmpty();
+        (await page.Locator("[id^=type-]").CountAsync()).ShouldBe(0);
       }
       finally
       {
