@@ -131,3 +131,4 @@ Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 9d41c370-5c17-433b-aa14-e7c6884bf601, max-turns 500, Done — 2026-12-16T14:47:58Z
 - Review oracle: general (grok), session 01a27f53-c785-7b61-9d04-79c00006e2bd, effort 3, round 1, disposition clean — 2026-12-16
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27f53-c785-7b61-9d04-79c00006e2bd, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-16T14:57:37Z
+- Installed ganda changed during this walk: was 12288 bytes fdad164acf1e4c449d084df3d0c945cdc406c5f7931398c03b4e14864155a0a0; now 12288 bytes 2a6223180b7ec2a9f55bf3e6899b9ff1afccd379be7a4efc3e928a45debdb551
