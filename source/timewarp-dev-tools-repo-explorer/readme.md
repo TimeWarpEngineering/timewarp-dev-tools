@@ -13,10 +13,27 @@ webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer("
 That path is the first repository the page shows. A missing path, or a repository root with no
 `.slnx`, shows a message on the page.
 
+## The page
+
+The page fits the shell's content area: a repository bar on top (the root, the project, type and
+route counts, the load time, **Reload** and **Change repository…**), then a sidebar tree and a
+detail pane, each scrolling on its own.
+
+- The tree lists **Projects → slices → types** in map order with counts. It opens collapsed at the
+  project level; a row opens or closes with a click, Enter or Space.
+- The filter box matches a project name, a slice label or a type name, ignoring case. Counts follow
+  the filter, and clearing it brings back the tree as you left it.
+- **Hide tests** (on by default) hides test projects and says how many. A test project references
+  `Microsoft.NET.Test.Sdk`, `TimeWarp.Jaribu`, xunit, NUnit or MSTest; with none of those, a project
+  under `tests/` or named `*-tests` is one. The reference half needs a restored repository.
+- The detail pane shows the selected node's name, kind and `path:line` above the repository
+  overview: the solution, the counts, the load time, the workspace diagnostics and a projects table,
+  then the routes table when the repository has routes.
+
 ## Choose the repository
 
-The page has a path box and a **Browse...** control, so it can map another repository without a
-host restart.
+**Change repository…** opens the path box and a **Browse...** control, so the page can map another
+repository without a host restart. With no repository mapped they show on the page without a click.
 
 - Type a path (absolute, relative to the host's working folder, or starting with `~`) and press
   Enter or **Open**.

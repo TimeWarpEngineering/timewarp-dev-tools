@@ -1,11 +1,21 @@
 #region Purpose
-// The Repo Explorer page's state: the loaded result, whether a load is running, and the open folder listing.
+// The Repo Explorer page's state: the loaded result, whether a load is running, the open folder
+// listing and chooser popover, and how the sidebar tree is narrowed, opened and selected.
 #endregion
 
 #region Design
 // Per circuit. Which repository the host maps is RepositoryExplorer's (a singleton), so every
 // circuit and a browser reload see the same choice; this state holds what this page shows of it.
-// FolderListing is null while the browse control is closed.
+// FolderListing is null while the browse control is closed. ChooserOpen is the Change repository
+// popover; with no map on screen the page shows the chooser without it.
+// The tree (task 019): Filter and HideTests only change what RepositoryTreeView lists. HideTests
+// starts on so a large repository's test projects do not flood the tree. ExpandedNodes holds the
+// projects and slices the user opened with no filter set; the tree starts collapsed at the project
+// level. While a filter is set the tree opens the nodes that hold matches (AutoOpen) and
+// FilterToggledNodes records the user's flips of that; a new filter text starts it empty, and
+// clearing the filter shows ExpandedNodes again, untouched. SelectedNodeKey is the node whose
+// summary the detail pane shows; it is a key, so it survives a reload and reads nothing when the
+// node is gone. A load that maps another repository starts the tree over (Adopt).
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -18,10 +28,54 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   public FolderListing? FolderListing { get; private set; }
 
+  public bool ChooserOpen { get; private set; }
+
+  public string Filter { get; private set; } = "";
+
+  public bool HideTests { get; private set; } = true;
+
+  public ImmutableHashSet<string> ExpandedNodes { get; private set; } = [];
+
+  public ImmutableHashSet<string> FilterToggledNodes { get; private set; } = [];
+
+  public string? SelectedNodeKey { get; private set; }
+
+  public bool Filtered => Filter.Trim().Length > 0;
+
   public override void Initialize()
   {
     RepositoryExplorerResult = null;
     Loading = false;
     FolderListing = null;
+    ChooserOpen = false;
+    Filter = "";
+    HideTests = true;
+    ExpandedNodes = [];
+    FilterToggledNodes = [];
+    SelectedNodeKey = null;
+  }
+
+  public bool IsOpen(string key, bool autoOpen) =>
+    Filtered ? autoOpen ^ FilterToggledNodes.Contains(key) : ExpandedNodes.Contains(key);
+
+  private void Adopt(RepositoryExplorerResult repositoryExplorerResult)
+  {
+    string? previousRoot = RepositoryExplorerResult?.RepositoryMap?.RepositoryRoot;
+    RepositoryExplorerResult = repositoryExplorerResult;
+    Loading = false;
+    if (repositoryExplorerResult.RepositoryMap is not RepositoryMap repositoryMap)
+    {
+      return;
+    }
+
+    ChooserOpen = false;
+    FolderListing = null;
+    if (!string.Equals(previousRoot, repositoryMap.RepositoryRoot, StringComparison.Ordinal))
+    {
+      Filter = "";
+      ExpandedNodes = [];
+      FilterToggledNodes = [];
+      SelectedNodeKey = null;
+    }
   }
 }

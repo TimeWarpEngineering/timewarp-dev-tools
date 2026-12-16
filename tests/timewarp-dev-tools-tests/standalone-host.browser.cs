@@ -21,13 +21,9 @@
 // with no configured path: `/` opens the Repo Explorer and shows its missing-path message and the
 // chooser, not the shell's error panel, and About still renders at /about.
 // The chosen repository is held by the host for every page, and Jaribu runs the tests in the order
-// they are declared. The tests that read the unconfigured page come first; the tests that open a
-// repository come after them and each opens the one it checks. The scroll test opens this
-// repository (its map is several screens tall) at 1886 by 1030 in the dark theme, then loads the
-// page again in the light theme without opening anything, which shows the choice survives a reload.
-// FluentUI drops body[data-theme] in light mode; the tokens' light values are the default, so a
-// missing attribute is the light theme. It turns the mouse wheel over the content area: on a layout where the body clips the page the
-// wheel moves nothing and the last project stays below the window.
+// they are declared. The tests that read the unconfigured page come first; the browse test opens the
+// fixture repository last. With no map on screen the Repo Explorer shows its chooser in place. The
+// bounded layout, the Change repository popover and the tree are repo-explorer-layout.browser.cs.
 // The process runs under Amuru; cancelling its token stops it in CleanUpOnce, and
 // OperationCanceledException from that wait is the stop. A connection failure or a timeout while
 // polling the plugins endpoint means the host is not listening yet. The theme check waits for
@@ -264,90 +260,6 @@ namespace StandaloneHost_
       {
         await page.Context.CloseAsync();
       }
-    }
-
-    public static async Task ShellContent_Should_ScrollWithHeaderAndNavigationInPlace()
-    {
-      string repositoryRoot = RepoRoot();
-      IPage darkPage = await OpenRepoExplorerAsync(ColorScheme.Dark);
-      try
-      {
-        ILocator pathLocator = darkPage.Locator("[data-qa=repo-explorer-path]");
-        await pathLocator.FillAsync(repositoryRoot);
-        await darkPage.Locator("[data-qa=repo-explorer-open]").ClickAsync();
-        await WaitForMapAsync(darkPage, "timewarp-dev-tools.slnx");
-        await AssertContentScrollsAsync(darkPage, "dark");
-      }
-      finally
-      {
-        await darkPage.Context.CloseAsync();
-      }
-
-      IPage lightPage = await OpenRepoExplorerAsync(ColorScheme.Light);
-      try
-      {
-        await WaitForMapAsync(lightPage, "timewarp-dev-tools.slnx");
-        (await lightPage.Locator("[data-qa=repo-explorer-path]").InputValueAsync()).ShouldBe(repositoryRoot);
-        await AssertContentScrollsAsync(lightPage, "light");
-      }
-      finally
-      {
-        await lightPage.Context.CloseAsync();
-      }
-    }
-
-    private static async Task AssertContentScrollsAsync(IPage page, string theme)
-    {
-      const string MetricsScript = """
-        () => {
-          const content = document.querySelector('.devtools-content');
-          const style = getComputedStyle(content);
-          return {
-            theme: document.body.dataset.theme,
-            colorScheme: style.colorScheme,
-            overflowY: style.overflowY,
-            clientHeight: content.clientHeight,
-            scrollHeight: content.scrollHeight,
-            scrollbarWidth: content.offsetWidth - content.clientWidth,
-            documentScrollHeight: document.scrollingElement.scrollHeight,
-            innerHeight: window.innerHeight
-          };
-        }
-        """;
-      JsonElement metrics = await page.EvaluateAsync<JsonElement>(MetricsScript);
-      (metrics.GetProperty("theme").GetString() ?? "light").ShouldBe(theme);
-      metrics.GetProperty("colorScheme").GetString().ShouldBe(theme);
-      metrics.GetProperty("overflowY").GetString().ShouldBe("auto");
-      metrics.GetProperty("scrollHeight").GetInt32()
-        .ShouldBeGreaterThan(metrics.GetProperty("clientHeight").GetInt32(), "The content area does not scroll: it grew to fit the page.");
-      metrics.GetProperty("scrollbarWidth").GetInt32().ShouldBeGreaterThan(0, "The content area shows no scroll bar.");
-      metrics.GetProperty("documentScrollHeight").GetInt32()
-        .ShouldBeLessThanOrEqualTo(metrics.GetProperty("innerHeight").GetInt32(), "The shell is taller than the window.");
-
-      ILocator lastProjectLocator = page.Locator("[data-qa=repo-explorer-project]").Last;
-      await page.Mouse.MoveAsync(1000, 600);
-      LocatorBoundingBoxResult? lastProjectLocatorBoundingBoxResult = null;
-      for (int attempt = 0; attempt < 40; attempt++)
-      {
-        await page.Mouse.WheelAsync(0, 1500);
-        await page.WaitForTimeoutAsync(100);
-        lastProjectLocatorBoundingBoxResult = await lastProjectLocator.BoundingBoxAsync();
-        if (lastProjectLocatorBoundingBoxResult is not null && lastProjectLocatorBoundingBoxResult.Y + lastProjectLocatorBoundingBoxResult.Height <= ViewportHeight)
-        {
-          break;
-        }
-      }
-
-      lastProjectLocatorBoundingBoxResult.ShouldNotBeNull();
-      (lastProjectLocatorBoundingBoxResult.Y + lastProjectLocatorBoundingBoxResult.Height).ShouldBeLessThanOrEqualTo(ViewportHeight, "The mouse wheel did not bring the last project into the window.");
-
-      LocatorBoundingBoxResult? headerLocatorBoundingBoxResult = await page.Locator(".devtools-header").BoundingBoxAsync();
-      LocatorBoundingBoxResult? navLocatorBoundingBoxResult = await page.Locator("[data-qa=plugin-nav]").BoundingBoxAsync();
-      headerLocatorBoundingBoxResult.ShouldNotBeNull();
-      navLocatorBoundingBoxResult.ShouldNotBeNull();
-      headerLocatorBoundingBoxResult.Y.ShouldBe(0);
-      navLocatorBoundingBoxResult.Y.ShouldBe(headerLocatorBoundingBoxResult.Height);
-      (await page.Locator("[data-qa=plugin-nav] a[data-plugin-id=repo-explorer]").IsVisibleAsync()).ShouldBeTrue();
     }
 
     private static async Task<IPage> OpenRepoExplorerAsync(ColorScheme colorScheme)
