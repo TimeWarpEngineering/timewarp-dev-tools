@@ -41,7 +41,7 @@ Acceptance, in my words:
 - Round 1: Blocked — open M1
 - Fix pass 1 (implement-fix-2): M1 fixed. `.route-row .node-name` wraps (`white-space: normal`,
   `overflow-wrap: anywhere`, no ellipsis); project, slice and type names keep the ellipsis.
-
+- Round 2: Done
 ## Notes
 
 - Map layer, no record change: `RoutePath` (`map/route-path.cs`) wraps a `RouteMap` with its area,
@@ -219,7 +219,7 @@ Expect:
 
 ### Review
 
-Round 1, general only, effort 3. Counts: suggestion 1 open (M1), no bugs, no nits. M1 is the route-row ellipsis that hides the template suffix in the admin tree. Disposition is not written while M1 is open. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`. Build, test, and audit were not re-run; the implementer's `## Results` record stands.
+Round 1, general only, effort 3. One suggestion (M1), the route-row ellipsis. Round 2, general only, effort 1, re-checked the fix delta (`2600567`, `24e4484`) and `evidence/repo-explorer-routes-post-api-admin-roles-dark-1886.png`. Final counts: suggestion 1 fixed (M1), 0 open, 0 wontfix; no bugs, no nits. Disposition: clean. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`. Build, test, and audit were not re-run this round; the implementer's `## Results` and the fix-pass record cover the change.
 
 ## Session
 
@@ -227,8 +227,10 @@ Round 1, general only, effort 3. Counts: suggestion 1 open (M1), no bugs, no nit
 - Review oracle round 1: general, effort 3, Grok, 2026-12-16. M1 open. No disposition yet.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a27f1d-f99f-76c2-9727-1331cb8d1d66, max-turns 200, artifacts general.md, merged.md — 2026-12-16T14:03:27Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a29545dc-f1ea-43f8-a4e1-46a0bc2fe69e, max-turns 500, Done — 2026-12-16T14:07:27Z
+- Review oracle round 2: general, effort 1, Grok, 2026-12-16. M1 fixed. Disposition clean.
 
 ## Learnings
 
 - Misread check against `## Goal (implementer restatement)` and `task.md`. Two wording gaps, both already under Spec corrections, and both match the code. The restatement takes the area prefix as the constant `api` instead of the task's "configured prefix": the route rule has no prefix setting (`[ApiRoute("api/…")]`, task 003). The template slug folds a wider set of characters than 020's `Slug`, because a template can contain `?` and that would start the query string; the family (lowercase, fold, collapse, idempotent, matched by slugging the link) is the one the task asked for. Neither gap leaves the tree, the pane, or the link short of the acceptance criteria. Not an open defect.
+- Round 2 re-checked the same restatement against `task.md`. The same two gaps stand, both already under Spec corrections, and the fix delta does not add another. Not an open defect.
 
