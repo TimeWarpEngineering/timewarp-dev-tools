@@ -24,6 +24,11 @@
 // whose own n of N reports repository-explorer.progress.cs checks on the fixture. A superseding Open
 // is called on the RepositoryExplorer singleton, as another circuit would. Each repository is an
 // empty temp folder, which is all RepositoryExplorer checks before it calls the loader.
+// The wait after the superseding Open finishes is WaitForAssertionAsync, not the blocking WaitForAssertion.
+// The later load is a Task.Run task. The test's await on it can resume inline on the thread that
+// finished it, ahead of the page's LatestAsync continuation, which is still waiting on the earlier
+// load's map build. A blocking wait there holds that thread, so the page never adopts the result
+// until the wait times out (task 027, CI red on master and PR #27).
 #endregion
 
 #if !JARIBU_MULTI
@@ -165,7 +170,7 @@ namespace RepoExplorerProgress_
       scriptedRepositoryLoader.Finish(laterRoot);
       (await later.WaitAsync(Wait)).RepositoryMap.ShouldNotBeNull();
 
-      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=repo-explorer-root]").TextContent.ShouldBe(laterRoot), Wait);
+      await renderedComponent.WaitForAssertionAsync(() => renderedComponent.Find("[data-qa=repo-explorer-root]").TextContent.ShouldBe(laterRoot), Wait);
       renderedComponent.Find("[data-qa=repo-explorer-summary]").ShouldNotBeNull();
       renderedComponent.FindAll("[data-qa=repo-explorer-loading]").ShouldBeEmpty();
     }
