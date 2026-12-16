@@ -26,3 +26,13 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2
+
+**Date:** 2026-12-17
+**Diff scope:** `d8f5535..HEAD` only (the superseded-load wait in `repo-explorer-progress.render.cs`, plus the CI-fix record in `work.md`). Not the whole task diff.
+**Effort:** 1 (general only)
+**Reviewer roster:** general
+**Session IDs:** grok 01a280b2-6c49-7060-b7fd-74257ffde26a
+**Turn cap:** 80 (effort-1 review rung)
+**Screenshots judged:** `evidence/repo-explorer-matrix.png`, `evidence/repo-explorer-labels-identity.png`
