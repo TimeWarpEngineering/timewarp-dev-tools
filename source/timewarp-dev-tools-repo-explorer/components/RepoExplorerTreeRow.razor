@@ -135,7 +135,7 @@
     case TypeRow typeRow:
       TypeMap typeMap = typeRow.TypeNode.TypeMap;
       bool typeSelected = typeRow.Key == SelectedNodeKey;
-      <div class="tree-node type-node" role="none" data-qa="repo-explorer-type" data-key="@typeRow.Key" data-type="@typeMap.FullName">
+      <div class="tree-node type-node" role="none" data-qa="repo-explorer-type" data-key="@typeRow.Key" data-type="@typeMap.FullName" data-generated="@Bool(typeMap.GeneratedOnly)">
         <button type="button" class="tree-row type-row level-3 @(typeSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@typeRow.Key" data-row-key="@typeRow.Key"
                 role="treeitem" aria-level="3" aria-posinset="@typeRow.PositionInSet" aria-setsize="@typeRow.SetSize" aria-selected="@Bool(typeSelected)" aria-current="@Bool(typeSelected)"
                 tabindex="@(typeRow.Key == TabStopKey ? 0 : -1)" title="@typeMap.FullName"
@@ -143,6 +143,10 @@
                 @onfocus="() => OnFocus.InvokeAsync(typeRow)">
           <span class="kind">@typeMap.Kind</span>
           <span class="node-name mono">@typeMap.Name</span>
+          @if (typeMap.GeneratedOnly)
+          {
+            <span class="generated-mark" data-qa="repo-explorer-type-generated" title="Declared only in source-generated code">generated</span>
+          }
         </button>
       </div>
       break;

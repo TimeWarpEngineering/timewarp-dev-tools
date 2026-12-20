@@ -296,7 +296,9 @@ namespace NodeRouteMatch_
       TypeMap Type(string fullName, string kind, string location)
       {
         anchor++;
-        return new TypeMap(fullName, fullName[(fullName.LastIndexOf('.') + 1)..], kind, location, "type-" + anchor.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        int colon = location.LastIndexOf(':');
+        TypeDeclaration typeDeclaration = new(location[..colon], int.Parse(location[(colon + 1)..], System.Globalization.CultureInfo.InvariantCulture), Generated: false);
+        return new TypeMap(fullName, fullName[(fullName.LastIndexOf('.') + 1)..], kind, [typeDeclaration], "type-" + anchor.ToString(System.Globalization.CultureInfo.InvariantCulture));
       }
 
       TypeMap queryTypeMap = Type("App.Features.Orders.GetOrder.Query", "class", "source/app-domain/orders.cs:9");

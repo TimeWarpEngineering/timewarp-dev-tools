@@ -129,12 +129,12 @@ namespace RepoExplorerTree_
       Node(renderedComponent, "project:source/app-domain/app-domain.csproj").GetAttribute("aria-expanded").ShouldBe("true");
       SliceCounts(renderedComponent).ShouldBe(["Orders/Product=2", "Applications/Platform=1", "Substrate/Substrate=1", "Outside slices/Outside=1"]);
       renderedComponent.FindAll("[data-qa=repo-explorer-type]").ShouldBeEmpty();
-      Selection(renderedComponent).ShouldBe("app-domain|project|source/app-domain/app-domain.csproj");
+      renderedComponent.WaitForAssertion(() => Selection(renderedComponent).ShouldBe("app-domain|project|source/app-domain/app-domain.csproj"), Wait);
 
       await ClickNodeAsync(renderedComponent, "project:source/app-domain/app-domain.csproj|slice:Product:Orders");
 
       renderedComponent.WaitForAssertion(() => TypeNames(renderedComponent).ShouldBe(["App.Features.Orders.Order", "App.Features.Orders.OrderLine"]), Wait);
-      Selection(renderedComponent).ShouldBe("Orders|slice, product|source/app-domain/app-domain.csproj");
+      renderedComponent.WaitForAssertion(() => Selection(renderedComponent).ShouldBe("Orders|slice, product|source/app-domain/app-domain.csproj"), Wait);
 
       await ClickNodeAsync(renderedComponent, "project:source/app-domain/app-domain.csproj");
 

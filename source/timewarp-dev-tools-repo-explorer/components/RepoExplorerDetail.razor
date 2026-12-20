@@ -26,6 +26,15 @@
   // link: the label's slices across every project of the map, each with its project, tier and type
   // count, each a link to the slice pane. Its breadcrumbs are repository › Features × projects (a
   // link to the matrix) › label.
+  // Generated code (task 030): the type pane lists every declaration of the type, handwritten first,
+  // each with its path:line (a generated one with its hint name, a generated mark, and the header
+  // line its generator wrote under the auto-generated marker). A generated declaration has a View
+  // source button: the pane still only presents, so the button raises OnToggleSource with the
+  // declaration's key and the page dispatches ToggleGeneratedSource; the open one (OpenSourceDeclaration)
+  // shows its text from RepositoryMap.GeneratedSources read-only under the list, the lines around the
+  // declaration when the file is long (SourceExcerpt). A handwritten
+  // declaration has no button, as before. Generated-only types carry the generated mark in the type
+  // tables, and the overview, project and slice panes count them.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
   [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
@@ -35,6 +44,12 @@
   [Parameter] public string? RouteMessage { get; set; }
 
   [Parameter] public string? SelectedLabel { get; set; }
+
+  /// <summary>The generated declaration whose source is open (RepoExplorerState.TypeDeclarationKey), or null.</summary>
+  [Parameter] public string? OpenSourceDeclaration { get; set; }
+
+  /// <summary>Raised with a declaration key when its View source button is pressed.</summary>
+  [Parameter] public EventCallback<string> OnToggleSource { get; set; }
 
   /// <summary>The plugin's base path (/repo-explorer); node links go under it.</summary>
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
@@ -52,6 +67,22 @@
   private string RepositoryName => Path.GetFileNameWithoutExtension(RepositoryMap.Source);
 
   private static string Current(bool current) => current ? "page" : "false";
+
+  private (TypeDeclaration TypeDeclaration, string Text)? OpenDeclaration(TypeMap typeMap)
+  {
+    for (int index = 0; index < typeMap.Declarations.Length; index++)
+    {
+      TypeDeclaration typeDeclaration = typeMap.Declarations[index];
+      if (RepoExplorerState.TypeDeclarationKey(typeMap, index) == OpenSourceDeclaration
+        && typeDeclaration.SourceKey is string sourceKey
+        && RepositoryMap.GeneratedSources.TryGetValue(sourceKey, out string? text))
+      {
+        return (typeDeclaration, text);
+      }
+    }
+
+    return null;
+  }
 
   private static string PaneOf(NodePath? nodePath, RoutePath? routePath, string? routeMessage, string? label) =>
     routeMessage is not null ? "unknown"
@@ -72,7 +103,13 @@
         {
           <tr data-qa="repo-explorer-pane-type" data-type="@typeMap.FullName">
             <td class="muted">@typeMap.Kind</td>
-            <td class="mono"><a href="@TypeLink(typeMap)" title="@typeMap.FullName">@typeMap.Name</a></td>
+            <td class="mono">
+              <a href="@TypeLink(typeMap)" title="@typeMap.FullName">@typeMap.Name</a>
+              @if (typeMap.GeneratedOnly)
+              {
+                <span class="generated-mark" data-qa="repo-explorer-pane-type-generated" title="Declared only in source-generated code">generated</span>
+              }
+            </td>
             <td class="mono muted">@typeMap.Location</td>
           </tr>
         }
@@ -286,6 +323,7 @@
   else if (nodePath?.TypeMap is TypeMap typeMap)
   {
     ImmutableArray<RouteMap> typeRoutes = NodePath.RoutesOf(RepositoryMap, typeMap);
+    int generatedDeclarationCount = typeMap.Declarations.Count(typeDeclaration => typeDeclaration.Generated);
     <section class="pane" data-qa="repo-explorer-type-pane" data-type="@typeMap.FullName" aria-label="Type">
       <h2 class="pane-title mono" data-qa="repo-explorer-pane-title">@typeMap.FullName</h2>
       <dl class="facts">
@@ -297,7 +335,51 @@
         <dd><a href="@SliceLink(nodePath.ProjectMap, nodePath.SliceMap!)" data-qa="repo-explorer-type-slice">@nodePath.SliceMap!.Label</a> <span class="muted">(@DisplayText.Tier(nodePath.SliceMap.SliceTier))</span></dd>
         <dt>Location</dt>
         <dd class="mono" data-qa="repo-explorer-type-location">@typeMap.Location</dd>
+        <dt>Declarations</dt>
+        <dd data-qa="repo-explorer-type-declaration-count" data-count="@typeMap.Declarations.Length" data-generated="@generatedDeclarationCount">
+          @DisplayText.Number(typeMap.Declarations.Length)@(generatedDeclarationCount > 0 ? " (" + DisplayText.Number(generatedDeclarationCount) + " generated)" : "")
+        </dd>
       </dl>
+
+      <h3 class="section-title">Declarations</h3>
+      <ol class="declaration-list" data-qa="repo-explorer-type-declarations">
+        @for (int declarationIndex = 0; declarationIndex < typeMap.Declarations.Length; declarationIndex++)
+        {
+          TypeDeclaration typeDeclaration = typeMap.Declarations[declarationIndex];
+          string declarationKey = RepoExplorerState.TypeDeclarationKey(typeMap, declarationIndex);
+          bool sourceOpen = declarationKey == OpenSourceDeclaration;
+          <li class="declaration" data-qa="repo-explorer-type-declaration" data-generated="@(typeDeclaration.Generated ? "true" : "false")" data-location="@typeDeclaration.Location">
+            <span class="mono declaration-location">@typeDeclaration.Location</span>
+            @if (typeDeclaration.Generated)
+            {
+              <span class="generated-mark" data-qa="repo-explorer-declaration-generated" title="A source-generated document; it has no file in the repository">generated</span>
+              @if (typeDeclaration.SourceKey is not null && RepositoryMap.GeneratedSources.ContainsKey(typeDeclaration.SourceKey))
+              {
+                <button type="button" class="source-toggle" data-qa="repo-explorer-declaration-source-toggle" aria-expanded="@(sourceOpen ? "true" : "false")"
+                        aria-controls="@(sourceOpen ? "repo-explorer-generated-source" : null)" @onclick="() => OnToggleSource.InvokeAsync(declarationKey)">@(sourceOpen ? "Hide source" : "View source")</button>
+              }
+              @if (typeDeclaration.Header is not null)
+              {
+                <span class="declaration-header muted" data-qa="repo-explorer-declaration-header">@typeDeclaration.Header</span>
+              }
+            }
+          </li>
+        }
+      </ol>
+      @if (OpenDeclaration(typeMap) is (TypeDeclaration openTypeDeclaration, string openSourceText))
+      {
+        SourceExcerpt sourceExcerpt = SourceExcerpt.Of(openSourceText, openTypeDeclaration.Line);
+        <figure class="generated-source" id="repo-explorer-generated-source" data-qa="repo-explorer-generated-source" data-location="@openTypeDeclaration.Location"
+                data-first-line="@sourceExcerpt.FirstLine" data-last-line="@sourceExcerpt.LastLine" data-line-count="@sourceExcerpt.LineCount">
+          <figcaption class="muted" data-qa="repo-explorer-generated-source-caption">
+            <span class="mono">@openTypeDeclaration.Path</span>, read-only, from the compilation.
+            @(sourceExcerpt.Whole
+              ? "All " + DisplayText.Count(sourceExcerpt.LineCount, "line", "lines")
+              : "Lines " + DisplayText.Number(sourceExcerpt.FirstLine) + "–" + DisplayText.Number(sourceExcerpt.LastLine) + " of " + DisplayText.Number(sourceExcerpt.LineCount))@("; the declaration is at line " + DisplayText.Number(openTypeDeclaration.Line) + ".")
+          </figcaption>
+          <pre class="source mono" tabindex="0" aria-label="Generated source of @openTypeDeclaration.Path" data-qa="repo-explorer-generated-source-text">@sourceExcerpt.Text</pre>
+        </figure>
+      }
 
       <h3 class="section-title">Routes</h3>
       @if (typeRoutes.IsEmpty)
@@ -346,6 +428,11 @@
         <dd><a href="@ProjectLink(nodePath.ProjectMap)" data-qa="repo-explorer-slice-project">@nodePath.ProjectMap.Name</a></dd>
         <dt>Types</dt>
         <dd data-qa="repo-explorer-slice-type-count">@DisplayText.Number(sliceMap.Types.Length)</dd>
+        @if (sliceMap.GeneratedOnlyTypeCount > 0)
+        {
+          <dt>Generated-only</dt>
+          <dd data-qa="repo-explorer-slice-generated-count">@DisplayText.Number(sliceMap.GeneratedOnlyTypeCount)</dd>
+        }
       </dl>
       <h3 class="section-title">Types</h3>
       @TypesTable(sliceMap.Types)
@@ -376,6 +463,11 @@
         }
         <dt>Types</dt>
         <dd data-qa="repo-explorer-project-type-count">@DisplayText.Number(projectMap.TypeCount)</dd>
+        @if (projectMap.GeneratedOnlyTypeCount > 0)
+        {
+          <dt>Generated-only</dt>
+          <dd data-qa="repo-explorer-project-generated-count">@DisplayText.Number(projectMap.GeneratedOnlyTypeCount)</dd>
+        }
       </dl>
 
       <h3 class="section-title">Slices</h3>
@@ -433,6 +525,10 @@
         <dd data-qa="repo-explorer-overview-projects">@DisplayText.Number(RepositoryMap.Projects.Length)</dd>
         <dt>Types</dt>
         <dd data-qa="repo-explorer-overview-types">@DisplayText.Number(RepositoryMap.TypeCount)</dd>
+        <dt>Generated-only types</dt>
+        <dd data-qa="repo-explorer-overview-generated" data-count="@RepositoryMap.GeneratedOnlyTypeCount">
+          @DisplayText.Number(RepositoryMap.GeneratedOnlyTypeCount) <span class="muted">(declared only in source-generated code; Hide generated in the tree)</span>
+        </dd>
         <dt>Unmatched slice roots</dt>
         <dd data-qa="repo-explorer-overview-unmatched-slice-roots" data-unmatched="@RepositoryMap.UnmatchedSliceRootProjectCount" data-total="@RepositoryMap.Projects.Length">
           @DisplayText.Number(RepositoryMap.UnmatchedSliceRootProjectCount) of @DisplayText.Count(RepositoryMap.Projects.Length, "project", "projects")

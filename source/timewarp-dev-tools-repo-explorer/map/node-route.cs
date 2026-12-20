@@ -19,7 +19,11 @@
 // link still finds its node. Matching walks the map in RepositoryMap order and takes the first
 // node whose slug matches, so two names that differ only in characters the rule folds (Foo.Bar and
 // Foo+Bar) share a URL and it opens the first one; the round-trip test covers every node of a map
-// that has no such pair.
+// that has no such pair. A type's slug is TypeSlug: its RouteSlug when the builder set one, else
+// the slug of its full name (task 030). The builder sets a RouteSlug only on a generated-only type
+// whose full-name slug an earlier type already answers (handwritten types first): it gets
+// {slug}-generated (then -generated-2, -3, ...), so mapping generated code never moves a link a
+// handwritten type answered before, and a generated-only namesake still has a link that opens it.
 // The repository is never in the URL (D2): a link carries the node only and resolves against the
 // map the host holds now. A sub-path that matches no route shape, or names a node the map does not
 // have, is a NodeRouteMatch with a Message the pane shows; nothing throws. NodeRouteMatch.Key is the
@@ -129,11 +133,13 @@ public static class NodeRoute
     return LabelsSegment + "/" + Slug(label);
   }
 
-  public static string TypeSubPath(TypeMap typeMap)
+  public static string TypeSlug(TypeMap typeMap)
   {
     ArgumentNullException.ThrowIfNull(typeMap);
-    return TypesSegment + "/" + Slug(typeMap.FullName);
+    return typeMap.RouteSlug ?? Slug(typeMap.FullName);
   }
+
+  public static string TypeSubPath(TypeMap typeMap) => TypesSegment + "/" + TypeSlug(typeMap);
 
   public static NodeRouteMatch Match(RepositoryMap repositoryMap, string? subPath)
   {
@@ -177,7 +183,7 @@ public static class NodeRoute
     {
       foreach (SliceMap sliceMap in projectMap.Slices)
       {
-        if (sliceMap.Types.FirstOrDefault(typeMap => Slug(typeMap.FullName) == typeSlug) is TypeMap typeMap)
+        if (sliceMap.Types.FirstOrDefault(typeMap => TypeSlug(typeMap) == typeSlug) is TypeMap typeMap)
         {
           return new NodeRouteMatch(subPath, new NodePath(projectMap, sliceMap, typeMap), null);
         }

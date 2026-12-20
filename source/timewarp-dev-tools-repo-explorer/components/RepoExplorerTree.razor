@@ -52,6 +52,9 @@
   // FollowRoute render can land while the first render still imports the module; that render leaves
   // the selection unseen, and the first render's continuation reveals it once the module is there.
   // Which row is active, and the pending focus, are component-local: they are focus, not state.
+  // Generated code (task 030): Hide generated sits under Hide tests and works like it: on, the
+  // generated-only types leave the tree and the label says how many; off, each carries a generated
+  // mark on its row.
   public const string ModulePath = "./_content/TimeWarp.DevTools.RepoExplorer/repo-explorer-tree.js";
 
   private const float RowHeight = 23;
@@ -198,6 +201,8 @@
 
   private Task ToggleHideTestsAsync() => RepoExplorerState.ToggleHideTests();
 
+  private Task ToggleHideGeneratedAsync() => RepoExplorerState.ToggleHideGenerated();
+
   private async Task ActivateAsync(SidebarRow sidebarRow)
   {
     ActiveRowKey = sidebarRow.Key;
@@ -262,7 +267,7 @@
 }
 
 @{
-  RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(RepositoryMap, TestFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests);
+  RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(RepositoryMap, TestFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests, RepoExplorerState.HideGenerated);
   RouteTreeView routeTreeView = RouteTreeView.Of(RepositoryMap, RepoExplorerState.Filter);
   SidebarTree sidebarTree = SidebarTree.Of(routeTreeView, repositoryTreeView, RepoExplorerState.IsOpen);
   SidebarTreeOnScreen = sidebarTree;
@@ -286,6 +291,18 @@
       @if (RepoExplorerState.HideTests)
       {
         <span class="muted" data-qa="repo-explorer-hidden-tests" data-count="@repositoryTreeView.HiddenTestCount">(@DisplayText.Count(repositoryTreeView.HiddenTestCount, "project", "projects") hidden)</span>
+      }
+    </label>
+    <label class="test-toggle" title="Generated-only types: declared only in source-generated documents. @DisplayText.Count(RepositoryMap.GeneratedOnlyTypeCount, "type", "types") in this repository.">
+      <input type="checkbox" data-qa="repo-explorer-hide-generated" checked="@RepoExplorerState.HideGenerated" @onchange="ToggleHideGeneratedAsync" />
+      Hide generated
+      @if (RepoExplorerState.HideGenerated)
+      {
+        <span class="muted" data-qa="repo-explorer-hidden-generated" data-count="@repositoryTreeView.HiddenGeneratedCount">(@DisplayText.Count(repositoryTreeView.HiddenGeneratedCount, "type", "types") hidden)</span>
+      }
+      else
+      {
+        <span class="muted" data-qa="repo-explorer-generated-count" data-count="@RepositoryMap.GeneratedOnlyTypeCount">(@DisplayText.Count(RepositoryMap.GeneratedOnlyTypeCount, "type", "types") generated-only)</span>
       }
     </label>
   </div>

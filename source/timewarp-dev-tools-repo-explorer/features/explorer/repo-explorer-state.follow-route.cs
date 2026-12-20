@@ -11,7 +11,8 @@
 // The overview (empty sub-path) clears the selection. A node's project and slice are added to
 // ExpandedNodes, its ancestors only, so the node's row shows in the unfiltered tree and a project the
 // user closed by clicking it stays closed when its own URL arrives. A node in a test project turns
-// Hide tests off, else its row could not show. An unknown node keeps the tree as it is and clears
+// Hide tests off, else its row could not show; a generated-only type turns Hide generated off for
+// the same reason (task 030). An unknown node keeps the tree as it is and clears
 // the selection, so no row claims to be the pane on screen.
 // Task 021: a route link selects the route (its RoutePath key) and adds its area to ExpandedNodes,
 // so the route's row shows in the unfiltered tree's Routes group. Hide tests does not apply to it.
@@ -93,6 +94,11 @@ partial class RepoExplorerState
           RepoExplorerState.HideTests = false;
         }
 
+        if (RepoExplorerState.HideGenerated && nodePath.TypeMap is { GeneratedOnly: true })
+        {
+          RepoExplorerState.HideGenerated = false;
+        }
+
         if (RepoExplorerState.Filtered && nodePath.SliceMap is SliceMap shownSliceMap)
         {
           OpenFilteredAncestors(repositoryMap, repositoryExplorerResult.TestFrameworks, nodePath.ProjectMap, nodePath.TypeMap is null ? null : shownSliceMap);
@@ -103,7 +109,7 @@ partial class RepoExplorerState
 
       private void OpenFilteredAncestors(RepositoryMap repositoryMap, ImmutableDictionary<string, ImmutableArray<string>> testFrameworks, Map.ProjectMap projectMap, SliceMap? sliceMap)
       {
-        RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(repositoryMap, testFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests);
+        RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(repositoryMap, testFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests, RepoExplorerState.HideGenerated);
         string projectKey = RepositoryTreeView.ProjectKey(projectMap);
         if (repositoryTreeView.Projects.FirstOrDefault(projectNode => projectNode.Key == projectKey) is not ProjectNode filteredProjectNode)
         {

@@ -94,7 +94,8 @@ a {
   overflow-wrap: anywhere;
 }
 
-.test-mark {
+.test-mark,
+.generated-mark {
   padding: 0 var(--devtools-space-s, 0.5rem);
   border-radius: var(--devtools-radius, 4px);
   background: var(--devtools-selected, #dde7f7);
@@ -336,4 +337,56 @@ body[data-theme="dark"] .verb-delete {
 
 .unmatched-hint {
   margin-left: var(--devtools-space-xs, 0.25rem);
+}
+
+.generated-mark {
+  white-space: nowrap;
+}
+
+.declaration-list {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.declaration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--devtools-space-s, 0.5rem);
+  padding: var(--devtools-space-xs, 0.25rem) 0;
+}
+
+.declaration-location {
+  overflow-wrap: anywhere;
+}
+
+.declaration-header {
+  flex-basis: 100%;
+  font-style: italic;
+}
+
+.source-toggle {
+  font-size: 0.85em;
+}
+
+.generated-source {
+  margin: var(--devtools-space-s, 0.5rem) 0 0;
+}
+
+.generated-source figcaption {
+  margin-bottom: var(--devtools-space-xs, 0.25rem);
+  font-size: 0.85em;
+}
+
+.generated-source .source {
+  max-height: 32rem;
+  margin: 0;
+  overflow: auto;
+  padding: var(--devtools-space-s, 0.5rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-chrome, transparent);
+  color: var(--devtools-ink, inherit);
+  font-size: 0.8em;
+  white-space: pre;
 }

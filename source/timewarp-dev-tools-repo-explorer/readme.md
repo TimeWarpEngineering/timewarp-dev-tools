@@ -41,6 +41,12 @@ detail pane, each scrolling on its own.
 - **Hide tests** (on by default) hides test projects and says how many. A test project references
   `Microsoft.NET.Test.Sdk`, `TimeWarp.Jaribu`, xunit, NUnit or MSTest; with none of those, a project
   under `tests/` or named `*-tests` is one. The reference half needs a restored repository.
+- The map includes source-generated code: the documents the project's source generators add to its
+  compilation. A generated-only type (declared only in generated code) carries a `generated` mark.
+  **Hide generated** (on by default) hides generated-only types and says how many; a link to one
+  turns it off. Generators run only when the project's analyzer references resolve, so a
+  repository that is not restored may show less generated code; an analyzer reference that does
+  not resolve is listed in the workspace diagnostics.
 - The detail pane shows the node the URL names, under breadcrumbs (repository › project › slice ›
   type, each a link, or repository › Routes › area › route) and the node's name, kind and
   `path:line`:
@@ -51,10 +57,14 @@ detail pane, each scrolling on its own.
   - **Project:** relative path, slice root, type count, its slices (tier, type count), its types
     (kind, name, `path:line`) and the workspace diagnostics that name its project file.
   - **Slice:** tier, project, type count and its types.
-  - **Type:** full name, kind, project, slice, `path:line`, and the routes that name it as their
-    request or their handler, each a link to its route pane.
-  - **Overview** (the base URL): the solution, the counts (routes, route areas and routes without
-    a handler), the load time, the workspace diagnostics and a projects table.
+  - **Type:** full name, kind, project, slice, `path:line`, every declaration of the type
+    (handwritten files first, then generated ones by hint name, each marked `generated` with the
+    comment line its generator wrote under the auto-generated marker), and the routes that name it
+    as their request or their handler, each a link to its route pane. **View source** on a
+    generated declaration shows its text read-only, from the compilation: the whole file, or the
+    400 lines around the declaration in a long one.
+  - **Overview** (the base URL): the solution, the counts (types, generated-only types, routes,
+    route areas and routes without a handler), the load time, the workspace diagnostics and a projects table.
   - **Label:** one slice label across the projects: how many projects have it, its type total, and
     each project's slice (tier, type count), each a link to its pane.
 - **Features × projects** (the view switch in the bar, beside **Detail**) shows the matrix of slice
@@ -85,7 +95,9 @@ then `.`, `` ` ``, `+`, `<`, `>`, `/` and whitespace become `-`, then each run o
 (`Sample.Features.Todos.GetTodo.Query` is `sample-features-todos-gettodo-query`). A route's verb is
 lowercased, and its template keeps only letters, digits, `-` and `_`: everything else becomes `-`,
 runs collapse and the ends are trimmed (`GET api/todos/{TodoId}` is `routes/get/api-todos-todoid`;
-`routes/get/api/todos/{TodoId}` opens it too). A click in the
+`routes/get/api/todos/{TodoId}` opens it too). A generated-only type whose full name another
+type already links to (for example a handwritten type of the same name in another project) gets
+`{type}-generated` instead, so both open their own pane. A click in the
 tree changes the URL without reloading the page; opening a URL waits for the map, selects the node
 and opens the tree down to it. The URL never names the repository: a link opens the node in the
 repository the host maps now. A URL that names no node shows a message, and the tree keeps working.
