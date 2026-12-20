@@ -25,6 +25,10 @@ implements, so the Repo Explorer never references the Diagrams plugin.
 - Acceptance: evidence screenshots in both themes.
 - Acceptance: `./bin/dev build` green and existing runfiles pass.
 
+## Review
+
+- Round 1: Blocked — open M1, M2
+
 ## Notes
 
 - Design: the Repo Explorer asks contributors through TimeWarp.State actions, so the pane stays
@@ -104,6 +108,15 @@ Evidence (both themes, see `evidence/readme.md`):
 - [evidence/repo-explorer-projects-door-model-slices-outside-slices.png](evidence/repo-explorer-projects-door-model-slices-outside-slices.png)
 - [evidence/repo-explorer-projects-door-model-slices-outside-slices-dark.png](evidence/repo-explorer-projects-door-model-slices-outside-slices-dark.png)
 
+### Review round 1
+
+General review at effort 3 requests a fix pass for two open bugs, M1 and M2.
+The Diagrams contributor hides catalog failures for the current repository, and
+the timeout excludes work done before a contributor returns its task.
+The restatement matches the task. The recorded build and targeted checks cover
+the change. The full runfile suite remains for CI.
+See [framework](review/review-framework.md) and [round 1](review/round-1/merged.md).
+
 ## Refactor proposal
 
 - The three render-test files that drive `RepoExplorerPage` (matrix, generated, related links) each
@@ -113,4 +126,7 @@ Evidence (both themes, see `evidence/readme.md`):
 
 ## Session
 
+- Round 1 general reviewer, Codex, session 01a29215-2b1c-7d11-88eb-5351933abcad, effort 3, uncapped. A read-only helper inspected the contribution and routing paths.
+
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 53da8cc8-28d0-42f7-b579-3c73ceff68f2, max-turns 500, Done — 2026-12-20T06:12:40Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-20T06:14:23Z
