@@ -28,7 +28,7 @@ implements, so the Repo Explorer never references the Diagrams plugin.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Design: the Repo Explorer asks contributors through TimeWarp.State actions, so the pane stays
@@ -131,6 +131,12 @@ The restatement matches the task. The recorded build and targeted checks cover
 the change. The full runfile suite remains for CI.
 See [framework](review/review-framework.md) and [round 1](review/round-1/merged.md).
 
+### Review round 2
+
+Clean after two general reviews (effort 3 then 2). Both bugs are fixed, with zero open findings, exceptions, suggestions or nits. M1 now surfaces catalog failures for the displayed repository. M2 covers synchronous contributor work with the timeout. The recorded regression runs passed and the full runfile suite remains for CI. The Lock screenshot places the Diagrams link clearly above Declarations.
+
+See the [framework](review/review-framework.md), [merged review](review/round-2/merged.md) and [verdict](review/round-2/verdict.json).
+
 ## Refactor proposal
 
 - The three render-test files that drive `RepoExplorerPage` (matrix, generated, related links) each
@@ -145,3 +151,5 @@ See [framework](review/review-framework.md) and [round 1](review/round-1/merged.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 53da8cc8-28d0-42f7-b579-3c73ceff68f2, max-turns 500, Done — 2026-12-20T06:12:40Z
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-20T06:14:23Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 25c77d51-3a36-41d5-aec5-3560f7c8e720, max-turns 500, Done — 2026-12-20T06:17:27Z
+
+- Round 2 general reviewer, Codex, session 01a29219-9f4d-7fd3-9f6c-e466ad6bf768, effort 2, uncapped. A read-only helper checked the validation record.
