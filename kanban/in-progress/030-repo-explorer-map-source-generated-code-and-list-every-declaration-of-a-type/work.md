@@ -21,6 +21,10 @@ Goal: make generated code visible in the Repo Explorer and show every place a ty
 
 ## Results
 
+### Review round 2
+
+Clean after two general reviews (effort 3 then 2). Both bugs are fixed, with zero open findings, suggestions, nits or exceptions. M1 now has separate links and source checks for both Clock declarations in different projects. M2 records all 50 runfiles passing with the original tree selection expectations intact. The goal matches the task. See the [framework](review/review-framework.md), [merged review](review/round-2/merged.md) and [disposition in the verdict](review/round-2/verdict.json).
+
 ### Review round 1
 
 General review at effort 3 requests a fix pass. Two bugs remain open, with no suggestions, nits, fixes or exceptions. M1 covers the generated Clock link resolving to the handwritten namesake. M2 covers the missing existing-runfile validation. The restatement matches the task. See [framework](review/review-framework.md), [merged review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json).
@@ -104,7 +108,7 @@ Tests: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Fixture: the "fixture project with a source generator" is an in-memory `AdhocWorkspace` project with an `AnalyzerReference` that hands Roslyn a real `IIncrementalGenerator`, so the generator runs in the compilation exactly as a package's does. The on-disk sample repository (MSBuild) still has no generator; `repo-explorer-plugin.render.cs` covers the builder through MSBuild.
@@ -125,6 +129,8 @@ Tests: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated
 - None.
 
 ## Session
+
+- Round 2, Codex general reviewer, effort 2, uncapped harness (budget 120). A read-only helper checked the fix delta. Reviewed both requested screenshots and the recorded gates without rerunning them.
 
 - Round 1, Codex general reviewer, effort 3, uncapped harness. A read-only helper traced the map builder. Reviewed both requested screenshots and the recorded gates without rerunning them.
 
