@@ -1,0 +1,13 @@
+# Evidence for task 028
+
+Captured by `tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs` with
+`DIAGRAMS_EVIDENCE_DIRECTORY` set to this folder: the Diagrams test host (Release, the fake diagram
+providers, both the Repo Explorer and Diagrams pointed at a restored copy of
+`tests/fixtures/diagrams/sample-repository`) on a loopback port, headless Chromium at 1280 x 800 with
+`prefers-color-scheme` emulated for the theme (the shell's Theme: System follows it). Each screenshot
+is a cold load of its URL.
+
+- evidence/diagrams-class-model-source-door-model-door-class-model-door-parts-elements-lock.png route /diagrams/class-model/source-door-model-door-class-model-door-parts/elements/lock principal local developer (test host, no sign-in) look at the cold element link in the light theme: door-parts selected in the sidebar, the element bar with Lock, its copyable reference source/door-model/door-class-model.cs:21 — Lock, the Open in Repo Explorer link and Clear; the viewport toolbar whose Copy SVG and downloads now run from diagrams-export.js; the Lock box in the drawing outlined in the accent colour; Show source on, with the file heading source/door-model/door-class-model.cs drawn as a link (to the type DoorClassModel) covers DiagramsPage, DiagramViewport, DiagramSourcePane, diagrams-viewport, diagrams-export, DiagramsPage.razor.css, DiagramViewport.razor.css, DiagramSourcePane.razor.css
+- evidence/diagrams-class-model-source-door-model-door-class-model-door-parts-elements-lock-dark.png route /diagrams/class-model/source-door-model-door-class-model-door-parts/elements/lock principal local developer (test host, no sign-in) look at the same link in the dark theme: the element bar, the highlighted Lock box and the two links stay readable on the dark surface covers DiagramsPage, DiagramViewport, DiagramSourcePane, diagrams-viewport, diagrams-export, DiagramsPage.razor.css, DiagramViewport.razor.css, DiagramSourcePane.razor.css
+- evidence/diagrams-class-model-no-such-model.png route /diagrams/class-model/no-such-model principal local developer (test host, no sign-in) look at the unknown link in the light theme: the plain note "The diagram “class-model/no-such-model” was not found in this repository." in the diagram column, no error panel, and the sidebar listing the three diagrams with none selected covers DiagramsPage, DiagramsPage.razor.css
+- evidence/diagrams-class-model-no-such-model-dark.png route /diagrams/class-model/no-such-model principal local developer (test host, no sign-in) look at the same note in the dark theme covers DiagramsPage, DiagramsPage.razor.css

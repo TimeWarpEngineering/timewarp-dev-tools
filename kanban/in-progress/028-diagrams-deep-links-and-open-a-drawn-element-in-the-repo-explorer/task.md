@@ -34,21 +34,21 @@ into a link to the Repo Explorer's type page.
 
 ## Acceptance criteria
 
-- [ ] Selecting a diagram changes the URL, and a cold load, Back and Forward restore the selection.
-- [ ] A URL that names an element highlights it and brings it into view.
-- [ ] An unknown diagram URL shows the not-found note and the sidebar still works.
-- [ ] An element with exactly one matching type shows "Open in Repo Explorer" and the link opens that type's pane; an element with none or several shows no link.
-- [ ] With the Repo Explorer not registered, no link is drawn and nothing throws.
-- [ ] bUnit tests for the URL round trip and the resolution rule (one, none, several, same-folder preference); Playwright test for cold link, Back, and following an element to the Repo Explorer.
-- [ ] Evidence screenshots in both themes.
-- [ ] `./bin/dev build` green and existing runfiles pass.
+- [x] Selecting a diagram changes the URL, and a cold load, Back and Forward restore the selection.
+- [x] A URL that names an element highlights it and brings it into view.
+- [x] An unknown diagram URL shows the not-found note and the sidebar still works.
+- [x] An element with exactly one matching type shows "Open in Repo Explorer" and the link opens that type's pane; an element with none or several shows no link.
+- [x] With the Repo Explorer not registered, no link is drawn and nothing throws.
+- [x] bUnit tests for the URL round trip and the resolution rule (one, none, several, same-folder preference); Playwright test for cold link, Back, and following an element to the Repo Explorer.
+- [x] Evidence screenshots in both themes.
+- [x] `./bin/dev build` green and existing runfiles pass.
 
 ## Checklist
 
-- [ ] Diagram and element URLs
-- [ ] Element to type resolution
-- [ ] Open in Repo Explorer link
-- [ ] Tests and evidence
+- [x] Diagram and element URLs
+- [x] Element to type resolution
+- [x] Open in Repo Explorer link
+- [x] Tests and evidence
 
 ## Session
 

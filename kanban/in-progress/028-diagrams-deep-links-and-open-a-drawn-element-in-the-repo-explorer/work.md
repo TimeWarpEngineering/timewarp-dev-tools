@@ -1,0 +1,125 @@
+# Task 028 work
+
+## Goal (implementer restatement)
+
+Goal: give a diagram and a drawn element a URL, and turn an element into a link to the Repo Explorer's type page.
+
+- A diagram has a URL under `/diagrams` built from its kind slug and a slug of its relative path and name, in the style of the Repo Explorer's `NodeRoute`.
+- Selecting a diagram updates the URL; a cold load, Back and Forward select it.
+- An element may be named in the URL, and a cold load highlights and scrolls it into the viewport.
+- An unknown or stale URL shows the page with a plain "not found in this repository" note, not an error.
+- The repository stays out of the URL, as in the Repo Explorer.
+- A drawn element keeps click-to-copy and gains "Open in Repo Explorer" when the element resolves to exactly one mapped type.
+- Resolution is domain-neutral: by the element's name against `RepositoryMap` types, preferring a type declared in the same folder as the model file, then the same project. No match or more than one match shows no link; the page never guesses.
+- The link is built from `NodeRoute` and is shown only when the Repo Explorer plugin is registered in the host and its map is loaded. A host with Diagrams and no Repo Explorer behaves as today.
+- The source pane's file heading links the same way when the file has mapped types.
+- No Ramani, Muundo or other domain reference in this repository (RFC 017). Use the test providers under `tests/timewarp-dev-tools-diagrams-test-providers`.
+- No version bump and no release.
+- Acceptance: selecting a diagram changes the URL, and a cold load, Back and Forward restore the selection.
+- Acceptance: a URL that names an element highlights it and brings it into view.
+- Acceptance: an unknown diagram URL shows the not-found note and the sidebar still works.
+- Acceptance: an element with exactly one matching type shows "Open in Repo Explorer" and the link opens that type's pane; an element with none or several shows no link.
+- Acceptance: with the Repo Explorer not registered, no link is drawn and nothing throws.
+- Acceptance: bUnit tests for the URL round trip and the resolution rule (one, none, several, same-folder preference); Playwright test for cold link, Back, and following an element to the Repo Explorer.
+- Acceptance: evidence screenshots in both themes.
+- Acceptance: `./bin/dev build` green and existing runfiles pass.
+
+## Notes
+
+- URL shapes (`DiagramRoute`): `/diagrams/{kind}/{diagram}` and `/diagrams/{kind}/{diagram}/elements/{element}`.
+  `{diagram}` is `NodeRoute.Slug` of the relative path without its extension, a `/`, and the model
+  name (`source/door-model/door-machine.cs` + `door` → `source-door-model-door-machine-door`); a
+  solution diagram (no file) is the slug of its name. Segments are escaped when built and unescaped,
+  then slugged, when matched. The empty sub-path keeps today's default selection.
+- History: a sidebar click pushes a history entry (Back returns to the previous diagram); an element
+  click replaces the entry, so clicking through a drawing does not fill the history.
+- Resolution tiers (`DiagramTypeLink.ForElement`): a type with a handwritten declaration in the model
+  file's folder, then a type of the model file's project, then any type in the repository. The first
+  tier that holds any candidate decides, and two or more candidates there is no link. Type names are
+  matched by simple name (after the last dot, type parameters dropped), ordinally.
+- The source pane's heading links to the first type (by line) the file declares (`ForFile`). The
+  spec says "links the same way when the file has mapped types"; every type in the file is in that
+  file, so taking the first one is not a guess between namesakes.
+- Links need the Repo Explorer's map of the same repository the catalog draws (roots compared). The
+  page starts the Repo Explorer load (`RepositoryExplorer.GetAsync`, shared with its page) once it is
+  interactive, only when the host registers the Repo Explorer plugin; the link appears when the map is in.
+- `DiagramsState.RepositoryMap` is `[CloneShared]`: TimeWarp.State's clone generator cannot inspect
+  `RepositoryMap` through the Repo Explorer's reference assembly, and the map is immutable.
+- The line-cap audit failed on `diagrams-viewport.js` (520 lines); the exports and clipboard moved to
+  `wwwroot/diagrams-export.js`, which the viewport module imports.
+- Fixture: `sample-repository` gains `door-parts.cs` (Door, Lock, SmartLock in the class model's
+  folder) and `door-finishes.cs` (two `Finish` enums), so the page and browser tests see one, none and
+  several matches on real declarations.
+
+## Results
+
+The Diagrams page now has deep links. Each diagram has a URL under `/diagrams` made from its kind and
+a slug of its file path and name, and a drawn element adds `/elements/{name}`. Picking a diagram in the
+sidebar puts it in the address bar, so a cold load, Back and Forward select it. Clicking a drawn
+element still copies its reference, and now also puts the element in the URL. A link to an element
+outlines it in the drawing and pans it into view if it is outside the stage. An unknown or stale link
+shows a plain "was not found in this repository" note, and the sidebar keeps working. When the host
+also registers the Repo Explorer and it maps the same repository, the selected element gets an "Open
+in Repo Explorer" link to its type's pane. That happens only when exactly one mapped type has the
+element's name, preferring the model file's folder and then its project. The source pane's file
+heading links to the file's first declared type the same way. A host without the Repo Explorer draws
+no links and loads nothing extra. No domain reference, no version bump. The fixture gains a few plain
+types, the viewport script's exports moved to `diagrams-export.js` to meet the 500-line cap, and the
+package readme documents the links.
+
+### How to validate
+
+Smoke: `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs` (starts the
+Diagrams test host on the sample fixture with both plugins). Expect 4 passed: a cold
+`/diagrams/class-model/source-door-model-door-class-model-door-parts/elements/lock` outlines Lock
+inside the stage and shows Open in Repo Explorer → `/repo-explorer/types/door-parts-lock`. A sidebar
+click changes the URL and Back/Forward restore the selection. Clicking the Lock box puts
+`/elements/lock` in the URL, and following the link opens the Lock type pane, with Back returning to
+the element. `/diagrams/class-model/no-such-model` shows the not-found note, and a sidebar click still
+selects a diagram.
+
+Expect, in a host with both plugins (`tests/timewarp-dev-tools-diagrams-test-host` with
+`Diagrams__RepositoryRoot` and `RepoExplorer__RepositoryRoot` set to a restored copy of the fixture):
+Door, Lock and SmartLock link; Finish (two types) and the door machine's states (no type) do not.
+Show source turns `source/door-model/door-class-model.cs` into a link to `types/door-doorclassmodel`.
+With only `RepoExplorer__RepositoryRoot` empty (the existing `diagrams-host.browser.cs` set-up) no link appears.
+
+Gates (run on this tree):
+
+- `./bin/dev build`: green, 0 errors (rerun after the script split: green).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-route.match.cs`: 14 passed (new).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs`: 10 passed (new).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs`: 4 passed (new; run again after the script split: 4 passed).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs`: 18 passed (covers the changed page).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs`: 5 passed (covers the changed page).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs`: 5 passed (fixture change).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs`: 4 passed (fixture change).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-host.browser.cs`: 7 passed (covers the viewport script; run again after the split: 7 passed).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-layout.browser.cs`: 3 passed (covers the page layout and script).
+- `ganda repo audit --fix`: first run failed `source-file-line-cap` on `diagrams-viewport.js` (520 lines); after the split, 47 passed, 0 failed, 0 warnings, nothing changed by `--fix`.
+- `./bin/dev test` has no `files` parameter, so each file ran with `dotnet run --file`, one after another. The full suite runs in CI.
+
+Evidence (from `diagrams-deep-links.browser.cs` with `DIAGRAMS_EVIDENCE_DIRECTORY` set; see `evidence/readme.md`):
+
+- [evidence/diagrams-class-model-source-door-model-door-class-model-door-parts-elements-lock.png](evidence/diagrams-class-model-source-door-model-door-class-model-door-parts-elements-lock.png): element link, light
+- [evidence/diagrams-class-model-source-door-model-door-class-model-door-parts-elements-lock-dark.png](evidence/diagrams-class-model-source-door-model-door-class-model-door-parts-elements-lock-dark.png): element link, dark
+- [evidence/diagrams-class-model-no-such-model.png](evidence/diagrams-class-model-no-such-model.png): not-found note, light
+- [evidence/diagrams-class-model-no-such-model-dark.png](evidence/diagrams-class-model-no-such-model-dark.png): not-found note, dark
+
+## Checklist additions
+
+- None.
+
+## Refactor proposal
+
+- `DiagramsState.Navigate` and `RepoExplorerState.NavigateToNode` are the same guarded
+  `NavigationManager.NavigateTo`; if a third plugin needs one, a shared helper in the abstractions
+  package would remove the copy.
+
+## Spec corrections
+
+- None.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 10b050c2-43c3-46d7-9148-84412936f898, max-turns 500, Done — 2026-12-20T05:00:20Z
