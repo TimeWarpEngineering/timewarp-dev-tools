@@ -27,7 +27,7 @@ Goal: give a diagram and a drawn element a URL, and turn an element into a link 
 ## Review
 
 - Round 1: Blocked — open M1, M2; fix pass 1 fixed M1 and M2 (see Results).
-
+- Round 2: Done
 ## Notes
 
 - URL shapes (`DiagramRoute`): `/diagrams/{kind}/{diagram}` and `/diagrams/{kind}/{diagram}/elements/{element}`.
@@ -148,6 +148,18 @@ the task. Reviewed the recorded gates and the Lock screenshot without rerunning 
 See [framework](review/review-framework.md), [merged review](review/round-1/merged.md)
 and [verdict](review/round-1/verdict.json).
 
+### Review round 2
+
+After two general reviews (efforts 3 and 2), the disposition is **accepted-exceptions**.
+Both bugs are fixed, with no open findings or suggestions. M1 retains Show list under
+the missing-diagram message. M2 clears the selection before adopting the catalog so
+Open and a cold load of `/diagrams` agree. The one nit, M3, remains wontfix because
+the nested generic type case is a constructed trigger absent from the reviewed fixtures.
+The restatement matches the task. Reviewed the recorded regression results and the Lock
+and hidden-list screenshots without rerunning gates.
+See [framework](review/review-framework.md), [merged review](review/round-2/merged.md)
+and [verdict](review/round-2/verdict.json).
+
 ## Checklist additions
 
 - None.
@@ -169,3 +181,4 @@ and [verdict](review/round-1/verdict.json).
 - Round 1 general reviewer, Codex, effort 3, uncapped. Read-only mapping helper used for Repo Explorer resolution.
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-20T05:02:20Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 968da7a6-6dd4-4fd9-a530-ef79235066bb, max-turns 500, Done — 2026-12-20T05:07:16Z
+- Round 2 general reviewer, Codex, effort 2, uncapped. A read-only helper checked the task and validation record.
