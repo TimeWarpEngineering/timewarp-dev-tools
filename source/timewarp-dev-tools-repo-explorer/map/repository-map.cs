@@ -21,6 +21,9 @@
 // Location is the first declaration's path:line, so a type with a handwritten part keeps the
 // location it had before task 030. GeneratedOnly is a type with no handwritten declaration; the
 // counts below say how many there are, so the page can print them and Hide generated can drop them.
+// RouteSlug (task 030, review M1) is null for every type whose link is the slug of its full name;
+// the builder sets it only on a generated-only type whose slug an earlier type already answers, so
+// that type gets a link of its own (NodeRoute.TypeSlug).
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Map;
@@ -74,6 +77,8 @@ public sealed record SliceMap(string Id, SliceTier SliceTier, ImmutableArray<Typ
 
 public sealed record TypeMap(string FullName, string Name, string Kind, ImmutableArray<TypeDeclaration> Declarations, string Anchor)
 {
+  public string? RouteSlug { get; init; }
+
   public string Location => Declarations.IsDefaultOrEmpty ? "" : Declarations[0].Location;
 
   public bool GeneratedOnly => !Declarations.IsDefaultOrEmpty && Declarations.All(typeDeclaration => typeDeclaration.Generated);

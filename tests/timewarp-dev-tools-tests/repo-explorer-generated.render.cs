@@ -28,7 +28,8 @@
 //                 Also an analyzer reference that does not resolve.
 //   source/app-b  clock.cs: a handwritten App.Shared.Clock, the same full name as app-a's
 //                 generated one. It met no generated rival before task 030, so it keeps the bare
-//                 anchor and the types/app-shared-clock link.
+//                 anchor and the types/app-shared-clock link; app-a's generated Clock gets
+//                 types/app-shared-clock-generated (review M1), and every type's link opens it.
 // The page tests use repo-explorer-matrix.render.cs's harness: RepoExplorerPage under a cascaded
 // DevToolsPluginContext, with RoutedPage standing in for the shell's router.
 #endregion
@@ -63,6 +64,7 @@ namespace RepoExplorerGenerated_
   {
     private const string WidgetLink = "types/app-features-widgets-widget";
     private const string WidgetCacheLink = "types/app-features-widgets-widgetcache";
+    private const string GeneratedClockLink = "types/app-shared-clock-generated";
     private static string RepositoryRoot = "";
 
     [ModuleInitializer]
@@ -128,15 +130,24 @@ namespace RepoExplorerGenerated_
       repositoryMap.Projects.Single(projectMap => projectMap.Name == "app-b").GeneratedOnlyTypeCount.ShouldBe(0);
     }
 
-    public static async Task MapBuilder_Should_KeepTheHandwrittenTypesAnchorAndLinkAheadOfAGeneratedOnlyNamesake()
+    public static async Task MapBuilder_Should_KeepTheHandwrittenTypesLinkAndGiveAGeneratedOnlyNamesakeItsOwn()
     {
       RepositoryMap repositoryMap = await BuildMapAsync();
 
-      TypeOf(repositoryMap, "app-b", "App.Shared.Clock").Anchor.ShouldBe("type-app-shared-clock");
-      TypeOf(repositoryMap, "app-a", "App.Shared.Clock").Anchor.ShouldBe("type-app-shared-clock-2");
-      NodeRouteMatch nodeRouteMatch = NodeRoute.Match(repositoryMap, "types/app-shared-clock");
-      nodeRouteMatch.NodePath.ShouldNotBeNull().ProjectMap.Name.ShouldBe("app-b");
-      nodeRouteMatch.NodePath.TypeMap.ShouldNotBeNull().GeneratedOnly.ShouldBeFalse();
+      TypeMap handwrittenClockTypeMap = TypeOf(repositoryMap, "app-b", "App.Shared.Clock");
+      TypeMap generatedClockTypeMap = TypeOf(repositoryMap, "app-a", "App.Shared.Clock");
+      (handwrittenClockTypeMap.Anchor, generatedClockTypeMap.Anchor).ShouldBe(("type-app-shared-clock", "type-app-shared-clock-2"));
+      NodeRoute.TypeSubPath(handwrittenClockTypeMap).ShouldBe("types/app-shared-clock");
+      NodeRoute.TypeSubPath(generatedClockTypeMap).ShouldBe(GeneratedClockLink);
+      generatedClockTypeMap.Declarations.Select(Describe).ShouldBe(["generated Clock.g.cs:3 header=(none)"]);
+      foreach (ProjectMap projectMap in repositoryMap.Projects)
+      {
+        foreach (TypeMap typeMap in projectMap.Slices.SelectMany(sliceMap => sliceMap.Types))
+        {
+          NodePath nodePath = NodeRoute.Match(repositoryMap, NodeRoute.TypeSubPath(typeMap)).NodePath.ShouldNotBeNull();
+          (nodePath.ProjectMap, nodePath.TypeMap).ShouldBe((projectMap, typeMap));
+        }
+      }
     }
 
     public static async Task MapBuilder_Should_ReportAnAnalyzerReferenceThatDidNotResolve()
@@ -264,6 +275,29 @@ namespace RepoExplorerGenerated_
         .ShouldBe(["true Extras.g.cs:3"]);
       routedPage.FindAll("[data-qa=repo-explorer-declaration-header]").ShouldBeEmpty();
       routedPage.FindAll("[data-qa=repo-explorer-declaration-source-toggle]").ShouldHaveSingleItem();
+    }
+
+    public static async Task LinkToAGeneratedOnlyNamesake_Should_OpenItsPaneAndItsGeneratedSource()
+    {
+      await using BunitContext bunitContext = GeneratedHost.NewContext(RepositoryRoot);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, GeneratedClockLink);
+      routedPage.WaitForPane("type");
+
+      routedPage.Find("[data-qa=repo-explorer-pane-title]").TextContent.ShouldBe("App.Shared.Clock");
+      routedPage.SelectedNodeKeys().ShouldBe(["type:type-app-shared-clock-2"]);
+
+      await routedPage.ClickAsync("[data-qa=repo-explorer-declaration-source-toggle]");
+
+      routedPage.WaitForAssertion(() => routedPage.FindAll("[data-qa=repo-explorer-generated-source]").ShouldHaveSingleItem());
+      routedPage.Find("[data-qa=repo-explorer-generated-source]").GetAttribute("data-location").ShouldBe("Clock.g.cs:3");
+      routedPage.Find("[data-qa=repo-explorer-generated-source-text]").TextContent.ShouldContain("public sealed class Clock;");
+
+      await routedPage.NavigateAsync("types/app-shared-clock");
+
+      routedPage.WaitForAssertion(() => routedPage.SelectedNodeKeys().ShouldBe(["type:type-app-shared-clock"]));
+      routedPage.FindAll("[data-qa=repo-explorer-type-declaration]")
+        .Select(element => $"{element.GetAttribute("data-generated")} {element.GetAttribute("data-location")}")
+        .ShouldBe(["false source/app-b/clock.cs:3"]);
     }
 
     public static async Task Overview_Should_CountTheGeneratedOnlyTypes()

@@ -15,6 +15,9 @@
 // document path, then syntax order, as before task 030), then the generated-only types. So a
 // generated-only type never takes the bare anchor a handwritten type had. Handlers follow the same
 // order, so a handwritten handler keeps its route when a generated type handles the same request.
+// Links follow the same order (RouteSlugSet): a type takes the slug of its full name unless it is
+// generated-only and an earlier type already took that slug; then it gets {slug}-generated (then
+// -generated-2, ...), skipping any slug some type's full name has, as its TypeMap.RouteSlug.
 // A generated declaration's header is the file's first comment line after the auto-generated
 // marker comment that opens it (the self-closing tag, or the opening tag of the block form), the
 // line a generator writes to say where the file came from. Roslyn treats a file whose leading
@@ -82,10 +85,14 @@ public static class RepositoryMapBuilder
       .. projectScans.SelectMany(projectScan => projectScan.TypeEntries).Where(typeEntry => !typeEntry.HasHandwrittenDeclaration),
     ];
     AnchorSet anchorSet = new();
+    RouteSlugSet routeSlugSet = new(typeEntries.Select(typeEntry => typeEntry.FullName));
     Dictionary<string, TypeMap> handlers = new(StringComparer.Ordinal);
     foreach (TypeEntry typeEntry in typeEntries)
     {
-      typeEntry.TypeMap = new TypeMap(typeEntry.FullName, typeEntry.Name, typeEntry.Kind, [.. typeEntry.Declarations], anchorSet.Claim(typeEntry.FullName));
+      typeEntry.TypeMap = new TypeMap(typeEntry.FullName, typeEntry.Name, typeEntry.Kind, [.. typeEntry.Declarations], anchorSet.Claim(typeEntry.FullName))
+      {
+        RouteSlug = routeSlugSet.Claim(typeEntry.FullName, typeEntry.HasHandwrittenDeclaration),
+      };
       foreach (string handledRequestKey in typeEntry.HandledRequestKeys)
       {
         handlers.TryAdd(handledRequestKey, typeEntry.TypeMap);
@@ -367,6 +374,31 @@ public static class RepositoryMapBuilder
       for (int suffix = 2; !Claimed.Add(candidate); suffix++)
       {
         candidate = anchor + "-" + suffix.ToString(CultureInfo.InvariantCulture);
+      }
+
+      return candidate;
+    }
+  }
+
+  private sealed class RouteSlugSet(IEnumerable<string> fullNames)
+  {
+    private readonly HashSet<string> FullNameSlugs = [.. fullNames.Select(NodeRoute.Slug)];
+
+    private readonly HashSet<string> Claimed = new(StringComparer.Ordinal);
+
+    public string? Claim(string fullName, bool hasHandwrittenDeclaration)
+    {
+      string slug = NodeRoute.Slug(fullName);
+      if (Claimed.Add(slug) || hasHandwrittenDeclaration)
+      {
+        return null;
+      }
+
+      string generatedSlug = slug + "-generated";
+      string candidate = generatedSlug;
+      for (int suffix = 2; FullNameSlugs.Contains(candidate) || !Claimed.Add(candidate); suffix++)
+      {
+        candidate = generatedSlug + "-" + suffix.ToString(CultureInfo.InvariantCulture);
       }
 
       return candidate;
