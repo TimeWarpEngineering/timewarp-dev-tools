@@ -24,6 +24,10 @@ Goal: give a diagram and a drawn element a URL, and turn an element into a link 
 - Acceptance: evidence screenshots in both themes.
 - Acceptance: `./bin/dev build` green and existing runfiles pass.
 
+## Review
+
+- Round 1: Blocked — open M1, M2
+
 ## Notes
 
 - URL shapes (`DiagramRoute`): `/diagrams/{kind}/{diagram}` and `/diagrams/{kind}/{diagram}/elements/{element}`.
@@ -106,6 +110,17 @@ Evidence (from `diagrams-deep-links.browser.cs` with `DIAGRAMS_EVIDENCE_DIRECTOR
 - [evidence/diagrams-class-model-no-such-model.png](evidence/diagrams-class-model-no-such-model.png): not-found note, light
 - [evidence/diagrams-class-model-no-such-model-dark.png](evidence/diagrams-class-model-no-such-model-dark.png): not-found note, dark
 
+### Review round 1
+
+General review at effort 3 on `148df6ff0be595e5ead27461aa4e576c3f2015ba` requires a fix pass.
+Two bugs remain open. M1 covers recovering the hidden sidebar on Back to a missing diagram.
+M2 covers restoring the default selection when Open returns to the bare URL.
+One nit (M3) is wontfix because a nested type inside a generic outer type is a constructed
+trigger in the reviewed fixtures. No suggestions or fixed findings. The restatement matches
+the task. Reviewed the recorded gates and the Lock screenshot without rerunning gates.
+See [framework](review/review-framework.md), [merged review](review/round-1/merged.md)
+and [verdict](review/round-1/verdict.json).
+
 ## Checklist additions
 
 - None.
@@ -123,3 +138,6 @@ Evidence (from `diagrams-deep-links.browser.cs` with `DIAGRAMS_EVIDENCE_DIRECTOR
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 10b050c2-43c3-46d7-9148-84412936f898, max-turns 500, Done — 2026-12-20T05:00:20Z
+
+- Round 1 general reviewer, Codex, effort 3, uncapped. Read-only mapping helper used for Repo Explorer resolution.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-20T05:02:20Z
