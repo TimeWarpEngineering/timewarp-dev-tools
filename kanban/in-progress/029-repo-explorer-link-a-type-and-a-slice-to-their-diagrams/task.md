@@ -29,21 +29,21 @@ small domain-neutral contribution contract and has Diagrams implement it.
 
 ## Acceptance criteria
 
-- [ ] The contract is in Abstractions and `dev-tools-contract.references.cs` still passes.
-- [ ] A type drawn by a diagram shows a Diagrams link that opens the diagram with the element highlighted.
-- [ ] A slice whose folder declares models lists those diagrams.
-- [ ] A type and a slice with no diagrams show no Diagrams group, and so does a host without the Diagrams plugin.
-- [ ] A throwing contributor shows the failure note and the rest of the pane renders.
-- [ ] bUnit tests with a fake contributor; Playwright test for type to diagram and back.
-- [ ] Evidence screenshots in both themes.
+- [x] The contract is in Abstractions and `dev-tools-contract.references.cs` still passes.
+- [x] A type drawn by a diagram shows a Diagrams link that opens the diagram with the element highlighted.
+- [x] A slice whose folder declares models lists those diagrams.
+- [x] A type and a slice with no diagrams show no Diagrams group, and so does a host without the Diagrams plugin.
+- [x] A throwing contributor shows the failure note and the rest of the pane renders.
+- [x] bUnit tests with a fake contributor; Playwright test for type to diagram and back.
+- [x] Evidence screenshots in both themes.
 - [ ] `./bin/dev build` green and existing runfiles pass.
 
 ## Checklist
 
-- [ ] Contribution contract in Abstractions
-- [ ] Diagrams group in the type and slice panes
-- [ ] Diagrams contributor
-- [ ] Tests and evidence
+- [x] Contribution contract in Abstractions
+- [x] Diagrams group in the type and slice panes
+- [x] Diagrams contributor
+- [x] Tests and evidence
 
 ## Depends on
 
