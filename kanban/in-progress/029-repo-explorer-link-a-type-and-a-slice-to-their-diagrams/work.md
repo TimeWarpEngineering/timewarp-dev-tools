@@ -110,3 +110,7 @@ Evidence (both themes, see `evidence/readme.md`):
   carry a copy of `RoutedPage` and the bUnit host set-up, and the Diagrams ones a copy of
   `FileRepositoryLoader`. A shared test-support project would remove about 150 lines per file; left
   out here to keep the change to this card.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 53da8cc8-28d0-42f7-b579-3c73ceff68f2, max-turns 500, Done — 2026-12-20T06:12:40Z
