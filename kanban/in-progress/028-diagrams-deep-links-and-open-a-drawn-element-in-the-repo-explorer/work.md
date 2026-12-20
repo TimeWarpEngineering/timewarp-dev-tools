@@ -28,6 +28,7 @@ Goal: give a diagram and a drawn element a URL, and turn an element into a link 
 
 - Round 1: Blocked — open M1, M2; fix pass 1 fixed M1 and M2 (see Results).
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 - URL shapes (`DiagramRoute`): `/diagrams/{kind}/{diagram}` and `/diagrams/{kind}/{diagram}/elements/{element}`.
@@ -182,6 +183,17 @@ and hidden-list screenshots without rerunning gates.
 See [framework](review/review-framework.md), [merged review](review/round-2/merged.md)
 and [verdict](review/round-2/verdict.json).
 
+### Review round 3
+
+General review at effort 1 on `a63fb5aa0c03af620c50b4bbe13d61a16b7a7e3a` retains
+**accepted-exceptions**. M1 and M2 remain fixed. M3 remains wontfix because the nested
+generic type case has no trigger in the reviewed fixtures. No findings are open.
+The restatement matches the task. The first empty route now preserves a valid early
+sidebar selection. Back from a named route and Open still restore the default.
+The recorded build, 25 render tests and audit passed. The tests do not force the
+timing of the original CI failure. Reviewed the Lock screenshot and recorded gates
+without rerunning them. See [round 3](review/round-3/merged.md).
+
 ## Checklist additions
 
 - None.
@@ -205,3 +217,4 @@ and [verdict](review/round-2/verdict.json).
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 968da7a6-6dd4-4fd9-a530-ef79235066bb, max-turns 500, Done — 2026-12-20T05:07:16Z
 - Round 2 general reviewer, Codex, effort 2, uncapped. A read-only helper checked the task and validation record.
 - Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 77b66147-38f4-4e9b-9e8d-563f332fe81a, max-turns 500, Done — 2026-12-20T05:23:36Z
+- Round 3 general reviewer, Codex, effort 1, uncapped. A read-only helper inspected the delta since round 2.
