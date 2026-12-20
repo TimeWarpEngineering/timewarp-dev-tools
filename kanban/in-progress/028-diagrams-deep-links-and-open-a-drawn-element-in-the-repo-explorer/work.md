@@ -119,3 +119,7 @@ Evidence (from `diagrams-deep-links.browser.cs` with `DIAGRAMS_EVIDENCE_DIRECTOR
 ## Spec corrections
 
 - None.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 10b050c2-43c3-46d7-9148-84412936f898, max-turns 500, Done — 2026-12-20T05:00:20Z
