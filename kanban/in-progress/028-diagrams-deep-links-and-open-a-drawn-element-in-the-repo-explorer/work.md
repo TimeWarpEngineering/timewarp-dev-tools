@@ -137,6 +137,28 @@ Gates (fix pass 1, run on this tree):
 
 Evidence added: [evidence/diagrams-class-model-no-such-model-list-hidden.png](evidence/diagrams-class-model-no-such-model-list-hidden.png): Back to the unknown link with the list hidden, Show list stands alone (M1).
 
+### Fix pass 3 (CI red, run 50584378522)
+
+- CI failed `Selection_Should_SwapTheViewportDiagram` (`diagrams-plugin.render.cs:228`): after a
+  click on door-parts the page still showed door. Cause: on a cold load of `/diagrams` the page
+  follows the empty sub-path for the first time in `OnParametersSetAsync`, after the catalog from
+  `LoadRepository` is already on screen. On a slow runner the sidebar click landed before that first
+  `FollowRoute("")`, and `ApplyRoute` then reset the selection to the default diagram. The same race
+  can hit a fast user on a slow load.
+- Fixed in `DiagramsState.ApplyRoute` (`diagrams-state.cs`): following the empty sub-path keeps a
+  selection still in the catalog when the route before it was empty or null too. Coming back to the
+  empty sub-path from a named diagram (Back, a bare URL, `BareUrl_Should_ShowTheDefaultSelection`) still
+  shows the default diagram. Open clears the selection first, so it still lands on the default diagram.
+- No deterministic regression test: the failure needs the click to land between the catalog render
+  and the first follow, which bUnit does not let a test order. The two files that cover the page pass.
+
+Gates (fix pass 3, run on this tree):
+
+- `./bin/dev build`: green, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs`: 13 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs`: 12 passed.
+- `ganda repo audit --fix`: 47 passed, 0 failed, 0 warnings; nothing changed by `--fix`.
+
 ### Review round 1
 
 General review at effort 3 on `148df6ff0be595e5ead27461aa4e576c3f2015ba` requires a fix pass.
@@ -182,3 +204,4 @@ and [verdict](review/round-2/verdict.json).
 - Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-20T05:02:20Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 968da7a6-6dd4-4fd9-a530-ef79235066bb, max-turns 500, Done — 2026-12-20T05:07:16Z
 - Round 2 general reviewer, Codex, effort 2, uncapped. A read-only helper checked the task and validation record.
+- Implement oracle: implement-fix-3 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 77b66147-38f4-4e9b-9e8d-563f332fe81a, max-turns 500, Done — 2026-12-20T05:23:36Z
