@@ -120,6 +120,28 @@ The root component is any Razor component. It needs no `@page`. The shell render
   keeps its own states; the host's generated mediator registers their handlers once the plugin
   assembly opts in with `[assembly: MediatorAssembly]` and `[assembly: MediatorScope(typeof(ClientPipeline))]`.
 
+### Links into another plugin's panes
+
+A plugin can add links to the Repo Explorer's type and slice panes without referencing the Repo
+Explorer, and the Repo Explorer never references it. Implement `IRelatedLinkContributor` from the
+contract and register it in `ConfigureServices`:
+
+```csharp
+serviceCollection.TryAddEnumerable(ServiceDescriptor.Singleton<IRelatedLinkContributor, RunGraphLinks>());
+```
+
+- `GetLinksAsync` gets a `RelatedLinkRequest` for the node on screen: a type (`TypeFullName`,
+  `DeclaringFile`) or a slice's `Folders`, paths relative to `RepositoryRoot`. Return
+  `RelatedLink(label, kind, href)` items, or none. The pane shows them under the contributor's
+  `Group` heading, and shows no heading when no contributor returns a link.
+- A contributor that throws, or does not answer within the Repo Explorer's
+  `RelatedLinksTimeoutMilliseconds`, gets a one-line failure note under its heading. The rest of
+  the pane renders.
+- Raise `LinksChanged` when your answers may have changed (a live reload). The pane asks again for
+  the node on screen.
+
+Diagrams contributes its "Diagrams" group this way (task 029).
+
 ## 4. Compose a host
 
 A host is a small web project. It picks its plugins at build time:

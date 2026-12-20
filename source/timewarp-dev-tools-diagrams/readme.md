@@ -87,6 +87,12 @@ type the file declares. An element links only when exactly one mapped type has i
 type declared in the model file's folder, then one in its project; no match, or more than one, shows
 no link. A host without the Repo Explorer shows no links.
 
+The other direction works too. Diagrams registers an `IRelatedLinkContributor`, so the Repo Explorer's
+type pane shows a Diagrams group with a link to each diagram whose element resolves to that type by the
+rule above (the link opens the diagram with the element highlighted), and its slice pane lists each
+diagram whose model file sits in one of the slice's folders. The Repo Explorer does not reference this
+package. A live reload of a model updates those links in place.
+
 ## Live reload
 
 A debounced `FileSystemWatcher` watches the repository. A changed `.cs` file is re-read and its models
