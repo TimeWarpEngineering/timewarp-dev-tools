@@ -62,7 +62,7 @@ The difference is inside the run-to-run noise of the design-time build. The gene
 - [evidence/repo-explorer-types-timewarp-architecture-features-agentlinks-domain-agenthumanlink-dark.png](evidence/repo-explorer-types-timewarp-architecture-features-agentlinks-domain-agenthumanlink-dark.png): the same, dark theme.
 - [evidence/repo-explorer-tree.png](evidence/repo-explorer-tree.png): generated marks in the tree with Hide generated off, light theme.
 - [evidence/repo-explorer-tree-dark.png](evidence/repo-explorer-tree-dark.png): Hide generated on with "(2 types hidden)", dark theme.
-- [evidence/repo-explorer-types-timewarp-mediator-generated-mediator-chain_global__timewarp_architecture_features_agentlinks_approveagenthumanlink_command-dark.png](evidence/repo-explorer-types-timewarp-mediator-generated-mediator-chain_global__timewarp_architecture_features_agentlinks_approveagenthumanlink_command-dark.png): the source window of a 10,298-line generated file, dark theme.
+- [evidence/repo-explorer-types-timewarp-mediator-generated-mediator-chain-global-timewarp-architecture-features-agentlinks-approveagenthumanlink-command-dark.png](evidence/repo-explorer-types-timewarp-mediator-generated-mediator-chain-global-timewarp-architecture-features-agentlinks-approveagenthumanlink-command-dark.png): the source window of a 10,298-line generated file, dark theme.
 - [evidence/repo-explorer.png](evidence/repo-explorer.png): the overview's Generated-only types count, light theme.
 
 ### Gates
@@ -119,3 +119,9 @@ Tests: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0d1a3784-bf95-4011-8fd4-7bc1ee8c5936, max-turns 500, Done — 2026-12-20T01:29:09Z
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3a20441b-0191-462e-bd35-ef8f416f2fc0, max-turns 500, Done — 2026-12-20T01:30:36Z
+
+### Fix pass 1 (verify: kebab-path-names)
+
+- Renamed `evidence/repo-explorer-types-timewarp-mediator-generated-mediator-chain_global__…_command-dark.png` to `evidence/repo-explorer-types-timewarp-mediator-generated-mediator-chain-global-timewarp-architecture-features-agentlinks-approveagenthumanlink-command-dark.png` (underscores in the route slug became hyphens) and updated its links in `evidence/readme.md` and `## Results`. The route text on its readme line stays the real route.
+- No source change in this pass, so the build and test results above still hold for the code. `ganda repo audit --fix`: 47 passed, 0 failed, 0 warnings, no fixes applied.
