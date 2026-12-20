@@ -21,6 +21,10 @@ Goal: make generated code visible in the Repo Explorer and show every place a ty
 
 ## Results
 
+### Review round 1
+
+General review at effort 3 requests a fix pass. Two bugs remain open, with no suggestions, nits, fixes or exceptions. M1 covers the generated Clock link resolving to the handwritten namesake. M2 covers the missing existing-runfile validation. The restatement matches the task. See [framework](review/review-framework.md), [merged review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json).
+
 The Repo Explorer now maps source-generated code and lists every declaration of a type. `RepositoryMapBuilder` reads each project's source-generated documents (`Project.GetSourceGeneratedDocumentsAsync`) after its handwritten documents, and a `TypeMap` now carries `Declarations` (path or hint name, line, generated or not, the generated file's header line, and a key to its text) instead of one location; `Location` is the first declaration, so every handwritten type keeps the location it had. Anchors are claimed in two passes (types with a handwritten declaration first, then generated-only types) and `NodeRoute` matches a type link against handwritten types first, so existing links, slugs and route-to-handler links do not move. The type pane lists the declarations, handwritten first, marks generated ones, shows the line their generator wrote under the auto-generated marker, and a **View source** button shows the generated text read-only from the compilation (kept in `RepositoryMap.GeneratedSources`, since the workspace is disposed; a long file shows the 400 lines around the declaration). The tree gets **Hide generated** (on by default, in the manner of Hide tests, with the hidden count; a link to a generated-only type turns it off) and a `generated` mark on generated-only rows; the overview, project and slice panes count generated-only types. An analyzer reference that does not resolve (so its generators did not run) becomes a map diagnostic naming the project file. Reading the generated documents costs about 60 ms on timewarp-architecture, so it stays inside the Mapping projects stage and needs no load stage of its own. No domain reference, no version bump.
 
 ### Measurement before (timewarp-architecture master `73565d652`, 55 projects)
@@ -97,6 +101,10 @@ Expect:
 
 Tests: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated.render.cs` (fixture project with an in-memory incremental source generator: a generated-only type and a partial type with a generated part, every declaration, anchors, the unresolved analyzer diagnostic, and bUnit tests for the pane, the source view and the tree toggle).
 
+## Review
+
+- Round 1: Blocked — open M1, M2
+
 ## Notes
 
 - Fixture: the "fixture project with a source generator" is an in-memory `AdhocWorkspace` project with an `AnalyzerReference` that hands Roslyn a real `IIncrementalGenerator`, so the generator runs in the compilation exactly as a package's does. The on-disk sample repository (MSBuild) still has no generator; `repo-explorer-plugin.render.cs` covers the builder through MSBuild.
@@ -118,8 +126,11 @@ Tests: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated
 
 ## Session
 
+- Round 1, Codex general reviewer, effort 3, uncapped harness. A read-only helper traced the map builder. Reviewed both requested screenshots and the recorded gates without rerunning them.
+
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0d1a3784-bf95-4011-8fd4-7bc1ee8c5936, max-turns 500, Done — 2026-12-20T01:29:09Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3a20441b-0191-462e-bd35-ef8f416f2fc0, max-turns 500, Done — 2026-12-20T01:30:36Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-20T01:32:21Z
 
 ### Fix pass 1 (verify: kebab-path-names)
 
