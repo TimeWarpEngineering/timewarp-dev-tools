@@ -115,3 +115,7 @@ Tests: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated
 ## Spec corrections
 
 - None.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0d1a3784-bf95-4011-8fd4-7bc1ee8c5936, max-turns 500, Done — 2026-12-20T01:29:09Z
