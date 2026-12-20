@@ -24,6 +24,10 @@ Goal: give a diagram and a drawn element a URL, and turn an element into a link 
 - Acceptance: evidence screenshots in both themes.
 - Acceptance: `./bin/dev build` green and existing runfiles pass.
 
+## Review
+
+- Round 1: Blocked — open M1, M2; fix pass 1 fixed M1 and M2 (see Results).
+
 ## Notes
 
 - URL shapes (`DiagramRoute`): `/diagrams/{kind}/{diagram}` and `/diagrams/{kind}/{diagram}/elements/{element}`.
@@ -70,13 +74,15 @@ package readme documents the links.
 ### How to validate
 
 Smoke: `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs` (starts the
-Diagrams test host on the sample fixture with both plugins). Expect 4 passed: a cold
+Diagrams test host on the sample fixture with both plugins). Expect 5 passed: a cold
 `/diagrams/class-model/source-door-model-door-class-model-door-parts/elements/lock` outlines Lock
 inside the stage and shows Open in Repo Explorer → `/repo-explorer/types/door-parts-lock`. A sidebar
 click changes the URL and Back/Forward restore the selection. Clicking the Lock box puts
 `/elements/lock` in the URL, and following the link opens the Lock type pane, with Back returning to
 the element. `/diagrams/class-model/no-such-model` shows the not-found note, and a sidebar click still
-selects a diagram.
+selects a diagram. Back to the unknown link after hiding the list shows Show list, which brings the
+sidebar back (the browser file). Open on the current repository from door-parts returns to `/diagrams` with
+door selected, as a cold load of `/diagrams` shows (`diagrams-deep-links.render.cs`, 12 passed).
 
 Expect, in a host with both plugins (`tests/timewarp-dev-tools-diagrams-test-host` with
 `Diagrams__RepositoryRoot` and `RepoExplorer__RepositoryRoot` set to a restored copy of the fixture):
@@ -106,6 +112,42 @@ Evidence (from `diagrams-deep-links.browser.cs` with `DIAGRAMS_EVIDENCE_DIRECTOR
 - [evidence/diagrams-class-model-no-such-model.png](evidence/diagrams-class-model-no-such-model.png): not-found note, light
 - [evidence/diagrams-class-model-no-such-model-dark.png](evidence/diagrams-class-model-no-such-model-dark.png): not-found note, dark
 
+### Fix pass 1 (review round 1)
+
+- M1 fixed: with the list hidden and no diagram selected (a link that names none, reached by Back),
+  the page draws the Show list button on its own under the not-found note
+  (`DiagramsPage.razor`, the button is one `ToggleListButton` fragment shared with the diagram heading).
+  Regression: `BackToUnknownLinkWithTheListHidden_Should_KeepShowList` in both
+  `diagrams-deep-links.render.cs` and `diagrams-deep-links.browser.cs`.
+- M2 fixed: `OpenRepository` clears `SelectedId` with `RouteSubPath`, so `Adopt` picks the default
+  diagram and the bare `/diagrams` the page navigates to matches a cold load of it. Regression:
+  `OpenFromANonDefaultSelection_Should_ShowTheBareUrlAndTheDefaultDiagram` in `diagrams-deep-links.render.cs`.
+- Both bUnit regressions were run against the tree with each fix backed out: both failed (Show list
+  not found; door-parts still selected after Open), then passed with the fixes.
+- M3 stays wontfix (constructed trigger).
+
+Gates (fix pass 1, run on this tree):
+
+- `./bin/dev build`: green, 0 warnings, 0 errors (first run failed TWA0053 on two test comments outside a region; removed, rerun green).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs`: 12 passed (2 new).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs`: 5 passed (1 new), with `DIAGRAMS_EVIDENCE_DIRECTORY` set; evidence refreshed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs`: 5 passed (covers the changed page).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs`: exit 0, no failures (covers the changed page).
+- `ganda repo audit --fix`: 47 passed, 0 failed, 0 warnings; nothing changed by `--fix`.
+
+Evidence added: [evidence/diagrams-class-model-no-such-model-list-hidden.png](evidence/diagrams-class-model-no-such-model-list-hidden.png): Back to the unknown link with the list hidden, Show list stands alone (M1).
+
+### Review round 1
+
+General review at effort 3 on `148df6ff0be595e5ead27461aa4e576c3f2015ba` requires a fix pass.
+Two bugs remain open. M1 covers recovering the hidden sidebar on Back to a missing diagram.
+M2 covers restoring the default selection when Open returns to the bare URL.
+One nit (M3) is wontfix because a nested type inside a generic outer type is a constructed
+trigger in the reviewed fixtures. No suggestions or fixed findings. The restatement matches
+the task. Reviewed the recorded gates and the Lock screenshot without rerunning gates.
+See [framework](review/review-framework.md), [merged review](review/round-1/merged.md)
+and [verdict](review/round-1/verdict.json).
+
 ## Checklist additions
 
 - None.
@@ -123,3 +165,7 @@ Evidence (from `diagrams-deep-links.browser.cs` with `DIAGRAMS_EVIDENCE_DIRECTOR
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 10b050c2-43c3-46d7-9148-84412936f898, max-turns 500, Done — 2026-12-20T05:00:20Z
+
+- Round 1 general reviewer, Codex, effort 3, uncapped. Read-only mapping helper used for Repo Explorer resolution.
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-20T05:02:20Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 968da7a6-6dd4-4fd9-a530-ef79235066bb, max-turns 500, Done — 2026-12-20T05:07:16Z
