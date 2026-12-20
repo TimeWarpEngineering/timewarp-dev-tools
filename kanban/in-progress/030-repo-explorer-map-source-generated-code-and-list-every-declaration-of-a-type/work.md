@@ -21,7 +21,11 @@ Goal: make generated code visible in the Repo Explorer and show every place a ty
 
 ## Results
 
-The Repo Explorer now maps source-generated code and lists every declaration of a type. `RepositoryMapBuilder` reads each project's source-generated documents (`Project.GetSourceGeneratedDocumentsAsync`) after its handwritten documents, and a `TypeMap` now carries `Declarations` (path or hint name, line, generated or not, the generated file's header line, and a key to its text) instead of one location; `Location` is the first declaration, so every handwritten type keeps the location it had. Anchors are claimed in two passes (types with a handwritten declaration first, then generated-only types) and `NodeRoute` matches a type link against handwritten types first, so existing links, slugs and route-to-handler links do not move. The type pane lists the declarations, handwritten first, marks generated ones, shows the line their generator wrote under the auto-generated marker, and a **View source** button shows the generated text read-only from the compilation (kept in `RepositoryMap.GeneratedSources`, since the workspace is disposed; a long file shows the 400 lines around the declaration). The tree gets **Hide generated** (on by default, in the manner of Hide tests, with the hidden count; a link to a generated-only type turns it off) and a `generated` mark on generated-only rows; the overview, project and slice panes count generated-only types. An analyzer reference that does not resolve (so its generators did not run) becomes a map diagnostic naming the project file. Reading the generated documents costs about 60 ms on timewarp-architecture, so it stays inside the Mapping projects stage and needs no load stage of its own. No domain reference, no version bump.
+### Review round 1
+
+General review at effort 3 requests a fix pass. Two bugs remain open, with no suggestions, nits, fixes or exceptions. M1 covers the generated Clock link resolving to the handwritten namesake. M2 covers the missing existing-runfile validation. The restatement matches the task. See [framework](review/review-framework.md), [merged review](review/round-1/merged.md) and [verdict](review/round-1/verdict.json).
+
+The Repo Explorer now maps source-generated code and lists every declaration of a type. `RepositoryMapBuilder` reads each project's source-generated documents (`Project.GetSourceGeneratedDocumentsAsync`) after its handwritten documents, and a `TypeMap` now carries `Declarations` (path or hint name, line, generated or not, the generated file's header line, and a key to its text) instead of one location; `Location` is the first declaration, so every handwritten type keeps the location it had. Anchors and type links are claimed in two passes (types with a handwritten declaration first, then generated-only types), so existing links, slugs and route-to-handler links do not move; a generated-only type whose full-name slug an earlier type already answers (a handwritten namesake in another project) gets its own link, `types/{slug}-generated` (`TypeMap.RouteSlug`, `NodeRoute.TypeSlug`), so every type opens its own pane from its link. The type pane lists the declarations, handwritten first, marks generated ones, shows the line their generator wrote under the auto-generated marker, and a **View source** button shows the generated text read-only from the compilation (kept in `RepositoryMap.GeneratedSources`, since the workspace is disposed; a long file shows the 400 lines around the declaration). The tree gets **Hide generated** (on by default, in the manner of Hide tests, with the hidden count; a link to a generated-only type turns it off) and a `generated` mark on generated-only rows; the overview, project and slice panes count generated-only types. An analyzer reference that does not resolve (so its generators did not run) becomes a map diagnostic naming the project file. Reading the generated documents costs about 60 ms on timewarp-architecture, so it stays inside the Mapping projects stage and needs no load stage of its own. No domain reference, no version bump.
 
 ### Measurement before (timewarp-architecture master `73565d652`, 55 projects)
 
@@ -95,7 +99,11 @@ Expect:
 4. With Hide generated off, the label reads "(1,246 types generated-only)" and generated-only rows (`Mediator.Chain_…`) carry a `generated` mark; checking it again drops them and reads "(2 types hidden)".
 5. The overview lists "Generated-only types 1,246". Every link that worked before still opens the same node.
 
-Tests: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated.render.cs` (fixture project with an in-memory incremental source generator: a generated-only type and a partial type with a generated part, every declaration, anchors, the unresolved analyzer diagnostic, and bUnit tests for the pane, the source view and the tree toggle).
+Tests: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated.render.cs` (fixture project with an in-memory incremental source generator: a generated-only type and a partial type with a generated part, every declaration, anchors, the generated-only namesake's own link and every type's link round-trip, the unresolved analyzer diagnostic, and bUnit tests for the pane, the source view and the tree toggle). Because the change touches shared explorer behavior (links, tree, panes), run every runfile under `tests/timewarp-dev-tools-tests/` one after another (`dotnet run --file <file>`); fix pass 2 below records all 50 green.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -118,10 +126,76 @@ Tests: `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated
 
 ## Session
 
+- Round 1, Codex general reviewer, effort 3, uncapped harness. A read-only helper traced the map builder. Reviewed both requested screenshots and the recorded gates without rerunning them.
+
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0d1a3784-bf95-4011-8fd4-7bc1ee8c5936, max-turns 500, Done — 2026-12-20T01:29:09Z
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 3a20441b-0191-462e-bd35-ef8f416f2fc0, max-turns 500, Done — 2026-12-20T01:30:36Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 200), artifacts verdict.json — 2026-12-20T01:32:21Z
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 95f4782e-b4d9-4d1a-aac6-d7d45d2930d5, max-turns 500, Done — 2026-12-20T01:47:38Z
 
 ### Fix pass 1 (verify: kebab-path-names)
 
 - Renamed `evidence/repo-explorer-types-timewarp-mediator-generated-mediator-chain_global__…_command-dark.png` to `evidence/repo-explorer-types-timewarp-mediator-generated-mediator-chain-global-timewarp-architecture-features-agentlinks-approveagenthumanlink-command-dark.png` (underscores in the route slug became hyphens) and updated its links in `evidence/readme.md` and `## Results`. The route text on its readme line stays the real route.
 - No source change in this pass, so the build and test results above still hold for the code. `ganda repo audit --fix`: 47 passed, 0 failed, 0 warnings, no fixes applied.
+
+### Fix pass 2 (review round 1: M1, M2)
+
+- M1 fixed. `RepositoryMapBuilder` claims type links in the anchor order (`RouteSlugSet`): a type keeps the slug of its full name unless it is generated-only and an earlier type already took that slug; then it gets `{slug}-generated` (then `-generated-2`, …, skipping any slug a type's full name has) as `TypeMap.RouteSlug`. `NodeRoute.TypeSlug` reads it, `TypeSubPath` and `MatchType` use it, so the project table, the jump list, the tree and breadcrumbs all link the generated `App.Shared.Clock` (app-a) to `types/app-shared-clock-generated`, while the handwritten one (app-b) keeps `types/app-shared-clock`. Readme and Design regions updated. The fixture now asserts both Clock links, that every type of the map round-trips through its own link to its own project and node, and (bUnit) that the generated Clock's link opens its pane, selects `type-app-shared-clock-2` and shows `Clock.g.cs:3` read-only from View source, while `types/app-shared-clock` still opens app-b's `source/app-b/clock.cs:3`.
+- M2 fixed. Ran every existing runfile under `tests/timewarp-dev-tools-tests/` one after another; all pass (below). `repo-explorer-tree.render.cs` failed `ProjectAndSlice_Should_OpenAndCloseFromTheirRow` once more (the selection line read before it rendered, the race noted in round 1), so its two `Selection(...)` asserts now wait (`WaitForAssertion`); three reruns 9 of 9. Acceptance item ticked in `task.md`.
+
+Gates (final tree):
+
+- `./bin/dev build`: green, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated.render.cs` (edited): 13 of 13 passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs` (edited): 9 of 9, three runs.
+- Every other runfile, `dotnet run --file tests/timewarp-dev-tools-tests/<file>`, sequential, all exit 0:
+  - action-log-list.columns.cs: 1 of 1
+  - dev-tools-builder.add-plugin.cs: 11 of 11
+  - dev-tools-contract.references.cs: 2 of 2
+  - dev-tools-ingest-cors.cs: 8 of 8
+  - dev-tools-page.navigation.cs: 5 of 5
+  - dev-tools-shell.favicon.cs: 2 of 2
+  - dev-tools-shell.test-host.cs: 7 of 7
+  - diagram-catalog.build.cs: 5 of 5
+  - diagram-catalog.reread.cs: 4 of 4
+  - diagrams-host.browser.cs: 7 of 7
+  - diagrams-layout.browser.cs: 3 of 3
+  - diagrams-plugin.render.cs: 13 of 13
+  - diagrams-sidebar.render.cs: 5 of 5
+  - folder-browser.list.cs: 5 of 5
+  - inspector-log.entries.cs: 11 of 11
+  - inspector-state.actions.cs: 3 of 3
+  - inspector-state.loop.cs: 4 of 4
+  - inspector-view.create.cs: 2 of 2
+  - manifest-ingest-endpoint.cs: 16 of 16
+  - node-route.match.cs: 20 of 20 (4 + 6 + 10)
+  - plugin-host.error-boundary.cs: 3 of 3
+  - repo-explorer-deep-links.browser.cs: 5 of 5
+  - repo-explorer-jump.browser.cs: 2 of 2
+  - repo-explorer-jump.render.cs: 5 of 5
+  - repo-explorer-keyboard.render.cs: 3 of 3
+  - repo-explorer-large-tree.browser.cs: 2 of 2
+  - repo-explorer-layout.browser.cs: 3 of 3
+  - repo-explorer-matrix.browser.cs: 2 of 2
+  - repo-explorer-matrix.render.cs: 5 of 5
+  - repo-explorer-plugin.render.cs: 14 of 14
+  - repo-explorer-progress.render.cs: 3 of 3
+  - repo-explorer-recent.render.cs: 2 of 2
+  - repo-explorer-route-tree.render.cs: 5 of 5
+  - repo-explorer-routes.render.cs: 7 of 7
+  - repo-explorer.references.cs: 2 of 2
+  - repository-explorer.open.cs: 6 of 6
+  - repository-explorer.progress.cs: 3 of 3
+  - repository-explorer.recent.cs: 7 of 7
+  - slice-rule.assign.cs: 7 of 7
+  - span-ingest-endpoint.cs: 13 of 13
+  - standalone-host.browser.cs: 5 of 5
+  - state-diff.compare.cs: 6 of 6
+  - state-plugin.render.cs: 4 of 4
+  - state-tree.parse.cs: 4 of 4
+  - store-badge.label.cs: 8 of 8
+  - store-selection.effective.cs: 5 of 5
+  - test-project-rule.classify.cs: 5 of 5
+  - timewarp-dev-tools-hosting.add-timewarp-dev-tools.cs: 3 of 3
+- `ganda repo audit --fix`: 47 passed, 0 failed, 0 warnings; it changed no file.
+- No UI file changed in this pass (map, route and test code only), so the evidence screenshots stand.

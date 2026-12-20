@@ -42,7 +42,7 @@ Roslyn work and helps any source generator, not only Ramani.
 - [x] Load time before and after on `timewarp-architecture` is in `## Results`.
 - [x] bUnit tests for the pane; a map-builder test on the fixture.
 - [x] Evidence screenshots in both themes.
-- [ ] `./bin/dev build` green and existing runfiles pass.
+- [x] `./bin/dev build` green and existing runfiles pass.
 
 ## Checklist
 
