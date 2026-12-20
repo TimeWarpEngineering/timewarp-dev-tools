@@ -22,6 +22,10 @@
   color: var(--devtools-ink-muted, gray);
 }
 
+a.source-path {
+  color: var(--diagrams-link, #2f5fc4);
+}
+
 .source-header button {
   margin-left: auto;
 }

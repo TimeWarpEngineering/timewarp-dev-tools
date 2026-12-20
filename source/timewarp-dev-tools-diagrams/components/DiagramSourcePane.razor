@@ -6,7 +6,13 @@
   // are marked. A line number, a diagnostic and Copy source carry data-copy / data-copy-from, which the
   // page's copy script (diagrams-viewport.js attachCopy) turns into a clipboard write, so a copy needs
   // no server round trip. The source is the file as last read, so it follows a live reload.
+  // FileHref (task 028): when the page resolved the file to a mapped type (DiagramTypeLink.ForFile),
+  // the file heading is a link to that type's Repo Explorer pane; otherwise it is plain text.
   [Parameter, EditorRequired] public DiagramEntry DiagramEntry { get; set; } = default!;
+
+  [Parameter] public string? FileHref { get; set; }
+
+  [Parameter] public string? FileTypeName { get; set; }
 
   private string[] Lines => (DiagramEntry.Source ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
 
@@ -17,7 +23,14 @@
 
 <section class="source-pane" data-qa="diagrams-source-pane" id="diagrams-source-pane">
   <header class="source-header">
-    <span class="source-path mono" data-qa="diagrams-source-path">@DiagramEntry.RelativePath</span>
+    @if (FileHref is not null)
+    {
+      <a class="source-path mono" data-qa="diagrams-source-path" href="@FileHref" title="Open @FileTypeName in the Repo Explorer">@DiagramEntry.RelativePath</a>
+    }
+    else
+    {
+      <span class="source-path mono" data-qa="diagrams-source-path">@DiagramEntry.RelativePath</span>
+    }
     <button type="button" data-qa="diagrams-copy-source" data-copy-from="#diagrams-source-lines" data-copy-label="source">Copy source</button>
   </header>
   @if (DiagramEntry.Diagnostics.Length > 0)

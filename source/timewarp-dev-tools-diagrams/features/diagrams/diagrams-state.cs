@@ -14,6 +14,19 @@
 // Filter, HideTestModels and CollapsedKinds only change what the sidebar lists (DiagramListView);
 // they never change the selection. HideTestModels starts on so test models do not flood a large
 // repository's list. ListHidden collapses the whole sidebar.
+// Deep links (task 028): RouteSubPath is the plugin sub-path last followed (null before the first
+// FollowRoute), RouteMessage the not-found note for it, SelectedElement the drawn element it names.
+// With a non-empty RouteSubPath, Adopt matches it again on every new catalog (DiagramRoute), so a
+// live reload or Reload keeps the diagram the URL names, and a URL whose diagram is gone shows the
+// note instead of another diagram. The empty sub-path is the default selection Adopt picks.
+// Following the empty sub-path keeps a selection that is still in the catalog when the route before
+// it was empty too (null on a cold load): the first FollowRoute of a cold load of /diagrams runs after
+// the catalog is on screen, and a sidebar click can land before it (CI run 50584378522). Coming back
+// to the empty sub-path from a named diagram (Back, a bare URL) still shows the default diagram.
+// RepositoryMap is the Repo Explorer's map, set only when the host registers the Repo Explorer
+// (LoadTypeMap); the page offers type links only while it maps the repository the catalog draws.
+// The map is immutable records the Repo Explorer shares between circuits, so the state's clone copies
+// it by reference ([CloneShared]); the generator cannot see its fields through the reference assembly.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Features.Diagrams;
@@ -38,6 +51,15 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   public bool ListHidden { get; private set; }
 
+  public string? RouteSubPath { get; private set; }
+
+  public string? RouteMessage { get; private set; }
+
+  public string? SelectedElement { get; private set; }
+
+  [CloneShared]
+  public RepositoryMap? RepositoryMap { get; private set; }
+
   public DiagramEntry? SelectedDiagramEntry => DiagramCatalogResult?.DiagramCatalog?.Find(SelectedId);
 
   public override void Initialize()
@@ -51,19 +73,50 @@ public sealed partial class DiagramsState : State<DiagramsState>
     HideTestModels = true;
     CollapsedKinds = [];
     ListHidden = false;
+    RouteSubPath = null;
+    RouteMessage = null;
+    SelectedElement = null;
+    RepositoryMap = null;
   }
 
   private void Adopt(DiagramCatalogResult diagramCatalogResult)
   {
     DiagramCatalogResult = diagramCatalogResult;
     DiagramCatalog? diagramCatalog = diagramCatalogResult.DiagramCatalog;
-    if (diagramCatalog is null || diagramCatalog.Find(SelectedId) is not null)
+    if (diagramCatalog is null)
     {
       return;
     }
 
+    if (!string.IsNullOrEmpty(RouteSubPath))
+    {
+      ApplyRoute(diagramCatalog, RouteSubPath);
+      return;
+    }
+
+    if (diagramCatalog.Find(SelectedId) is null)
+    {
+      SelectedId = DefaultId(diagramCatalog);
+    }
+  }
+
+  private void ApplyRoute(DiagramCatalog diagramCatalog, string subPath)
+  {
+    DiagramRouteMatch diagramRouteMatch = DiagramRoute.Match(diagramCatalog, subPath);
+    bool keepsSelection = diagramRouteMatch.IsDefault && string.IsNullOrEmpty(RouteSubPath) && diagramCatalog.Find(SelectedId) is not null;
+    RouteSubPath = diagramRouteMatch.SubPath;
+    RouteMessage = diagramRouteMatch.Message;
+    SelectedElement = diagramRouteMatch.ElementName;
+    if (!keepsSelection)
+    {
+      SelectedId = diagramRouteMatch.IsDefault ? DefaultId(diagramCatalog) : diagramRouteMatch.DiagramEntry?.Id;
+    }
+  }
+
+  private static string? DefaultId(DiagramCatalog diagramCatalog)
+  {
     DiagramEntry[] modelDiagramEntries = [.. diagramCatalog.Groups().SelectMany(group => group).Where(diagramEntry => !diagramEntry.IsSolutionDiagram)];
-    SelectedId = (modelDiagramEntries.FirstOrDefault(diagramEntry => !diagramEntry.IsTestModel)
+    return (modelDiagramEntries.FirstOrDefault(diagramEntry => !diagramEntry.IsTestModel)
       ?? modelDiagramEntries.FirstOrDefault()
       ?? diagramCatalog.Groups().SelectMany(group => group).FirstOrDefault())?.Id;
   }

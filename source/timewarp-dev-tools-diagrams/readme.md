@@ -72,6 +72,21 @@ services.AddSolutionDiagramReader<MyPackageDiagramReader>();
   `source/app/door-machine.cs:42 — Closed` for pasting into an agent session. Clicking a diagnostic, a
   line number, or the model reference copies the same shape.
 
+## Links
+
+Every diagram has a URL under `/diagrams`: its kind's slug, then a slug of its relative path (without
+the extension) and its name, as in `/diagrams/state-machine/source-app-door-machine-door`. Picking a
+diagram in the sidebar puts it in the address bar, so Back, Forward, a bookmark or a pasted link
+selects it. A drawn element adds `/elements/{name}`: clicking an element puts it in the URL, and a
+link to it highlights the element and brings it into view. The repository is never in the URL; a link
+to a diagram the repository does not have shows a "not found in this repository" note.
+
+When the host also adds the Repo Explorer and it maps the same repository, the selected element gets
+an Open in Repo Explorer link to its type's pane, and the source pane's file name links to the first
+type the file declares. An element links only when exactly one mapped type has its name, preferring a
+type declared in the model file's folder, then one in its project; no match, or more than one, shows
+no link. A host without the Repo Explorer shows no links.
+
 ## Live reload
 
 A debounced `FileSystemWatcher` watches the repository. A changed `.cs` file is re-read and its models
