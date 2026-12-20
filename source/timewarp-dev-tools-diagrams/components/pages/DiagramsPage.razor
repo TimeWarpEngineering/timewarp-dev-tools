@@ -24,7 +24,8 @@
   // (those clicks, Back, Forward, a cold load) to this page as a new cascaded DevToolsPluginContext,
   // and the page dispatches FollowRoute once per sub-path while a catalog is on screen; on a cold load
   // that is after LoadRepository. Opening another repository goes back to /diagrams. A URL that names
-  // no diagram shows the not-found note in the diagram column, and the sidebar keeps working.
+  // no diagram shows the not-found note in the diagram column, and the sidebar keeps working: with the
+  // list hidden and no diagram selected, the Show list button stands alone under the note.
   // The element the URL names gets a bar under the heading: its reference (click to copy) and, when
   // the Repo Explorer's map is of this repository and the element resolves to exactly one mapped type
   // (DiagramTypeLink.ForElement), an Open in Repo Explorer link to that type's pane. The source pane's
@@ -194,6 +195,12 @@
   private Task ToggleSourceAsync() => DiagramsState.ToggleSource();
 
   private Task ToggleListAsync() => DiagramsState.ToggleList();
+
+  private RenderFragment ToggleListButton =>
+    @<button type="button" class="toggle-list" data-qa="diagrams-toggle-list" aria-controls="diagrams-list"
+             aria-expanded="@(DiagramsState.ListHidden ? "false" : "true")" @onclick="ToggleListAsync">
+      @(DiagramsState.ListHidden ? "Show list" : "Hide list")
+    </button>;
 
   private Task FilterAsync(ChangeEventArgs changeEventArgs) => DiagramsState.SetFilter(changeEventArgs.Value as string ?? "");
 
@@ -389,14 +396,15 @@
         {
           <p class="message route-message" role="status" data-qa="diagrams-not-found">@routeMessage</p>
         }
+        @if (selectedDiagramEntry is null && DiagramsState.ListHidden)
+        {
+          <div class="diagram-heading">@ToggleListButton</div>
+        }
         @if (selectedDiagramEntry is DiagramEntry diagramEntryShown)
         {
           RepositoryMap? linkRepositoryMap = DiagramTypeLink.IsSameRepository(DiagramsState.RepositoryMap, diagramCatalog) ? DiagramsState.RepositoryMap : null;
           <div class="diagram-heading">
-            <button type="button" class="toggle-list" data-qa="diagrams-toggle-list" aria-controls="diagrams-list"
-                    aria-expanded="@(DiagramsState.ListHidden ? "false" : "true")" @onclick="ToggleListAsync">
-              @(DiagramsState.ListHidden ? "Show list" : "Hide list")
-            </button>
+            @ToggleListButton
             <h2 class="diagram-name" data-qa="diagrams-selected-name">@diagramEntryShown.Name</h2>
             <button type="button" class="reference mono" data-qa="diagrams-reference" data-copy="@diagramEntryShown.Reference" title="Copy a reference to this model: @diagramEntryShown.Reference">@diagramEntryShown.Reference</button>
             <button type="button" class="toggle-source" data-qa="diagrams-toggle-source" aria-pressed="@(DiagramsState.ShowSource ? "true" : "false")" @onclick="ToggleSourceAsync">

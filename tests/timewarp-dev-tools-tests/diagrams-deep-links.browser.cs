@@ -12,7 +12,7 @@
 // Explorer; a sidebar click puts the diagram in the address bar and Back and Forward restore the
 // selection; a click on a drawn element replaces the URL with the element's; following its link
 // opens the type's Repo Explorer pane and Back returns to the element; an unknown link shows the
-// not-found note and the sidebar still works. Both themes.
+// not-found note and the sidebar still works, also after Back to it with the list hidden. Both themes.
 #endregion
 
 #region Design
@@ -266,6 +266,40 @@ namespace DiagramsDeepLinksBrowser_
         {
           await page.Context.CloseAsync();
         }
+      }
+    }
+
+    public static async Task BackToUnknownLinkWithTheListHidden_Should_KeepShowList()
+    {
+      IPage page = await OpenAsync(ColorScheme.Light, "class-model/no-such-model", waitForDrawing: false);
+      try
+      {
+        ILocator noteLocator = page.Locator("[data-qa=diagrams-not-found]");
+        await noteLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+
+        await page.Locator("[data-qa=diagrams-item][data-name=door-parts]").ClickAsync();
+        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel).ToString());
+        await WaitForSelectedAsync(page, "door-parts");
+        await page.Locator("[data-qa=diagrams-toggle-list]").ClickAsync();
+        await page.Locator("[data-qa=diagrams-sidebar]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+
+        await page.GoBackAsync();
+        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/class-model/no-such-model").ToString());
+        await noteLocator.WaitForAsync();
+        (await page.Locator("[data-qa=diagrams-selected-name]").CountAsync()).ShouldBe(0);
+
+        ILocator toggleLocator = page.Locator("[data-qa=diagrams-toggle-list]");
+        (await toggleLocator.TextContentAsync() ?? "").Trim().ShouldBe("Show list");
+        await SaveEvidenceAsync(page, "diagrams-class-model-no-such-model-list-hidden.png");
+        await toggleLocator.ClickAsync();
+        await page.Locator("[data-qa=diagrams-sidebar]").WaitForAsync();
+        await page.Locator("[data-qa=diagrams-item][data-name=door]").ClickAsync();
+        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + Machine).ToString());
+        await WaitForSelectedAsync(page, "door");
+      }
+      finally
+      {
+        await page.Context.CloseAsync();
       }
     }
 

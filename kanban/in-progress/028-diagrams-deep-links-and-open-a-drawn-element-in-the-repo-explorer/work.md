@@ -26,7 +26,7 @@ Goal: give a diagram and a drawn element a URL, and turn an element into a link 
 
 ## Review
 
-- Round 1: Blocked — open M1, M2
+- Round 1: Blocked — open M1, M2; fix pass 1 fixed M1 and M2 (see Results).
 
 ## Notes
 
@@ -74,13 +74,15 @@ package readme documents the links.
 ### How to validate
 
 Smoke: `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs` (starts the
-Diagrams test host on the sample fixture with both plugins). Expect 4 passed: a cold
+Diagrams test host on the sample fixture with both plugins). Expect 5 passed: a cold
 `/diagrams/class-model/source-door-model-door-class-model-door-parts/elements/lock` outlines Lock
 inside the stage and shows Open in Repo Explorer → `/repo-explorer/types/door-parts-lock`. A sidebar
 click changes the URL and Back/Forward restore the selection. Clicking the Lock box puts
 `/elements/lock` in the URL, and following the link opens the Lock type pane, with Back returning to
 the element. `/diagrams/class-model/no-such-model` shows the not-found note, and a sidebar click still
-selects a diagram.
+selects a diagram. Back to the unknown link after hiding the list shows Show list, which brings the
+sidebar back (the browser file). Open on the current repository from door-parts returns to `/diagrams` with
+door selected, as a cold load of `/diagrams` shows (`diagrams-deep-links.render.cs`, 12 passed).
 
 Expect, in a host with both plugins (`tests/timewarp-dev-tools-diagrams-test-host` with
 `Diagrams__RepositoryRoot` and `RepoExplorer__RepositoryRoot` set to a restored copy of the fixture):
@@ -109,6 +111,31 @@ Evidence (from `diagrams-deep-links.browser.cs` with `DIAGRAMS_EVIDENCE_DIRECTOR
 - [evidence/diagrams-class-model-source-door-model-door-class-model-door-parts-elements-lock-dark.png](evidence/diagrams-class-model-source-door-model-door-class-model-door-parts-elements-lock-dark.png): element link, dark
 - [evidence/diagrams-class-model-no-such-model.png](evidence/diagrams-class-model-no-such-model.png): not-found note, light
 - [evidence/diagrams-class-model-no-such-model-dark.png](evidence/diagrams-class-model-no-such-model-dark.png): not-found note, dark
+
+### Fix pass 1 (review round 1)
+
+- M1 fixed: with the list hidden and no diagram selected (a link that names none, reached by Back),
+  the page draws the Show list button on its own under the not-found note
+  (`DiagramsPage.razor`, the button is one `ToggleListButton` fragment shared with the diagram heading).
+  Regression: `BackToUnknownLinkWithTheListHidden_Should_KeepShowList` in both
+  `diagrams-deep-links.render.cs` and `diagrams-deep-links.browser.cs`.
+- M2 fixed: `OpenRepository` clears `SelectedId` with `RouteSubPath`, so `Adopt` picks the default
+  diagram and the bare `/diagrams` the page navigates to matches a cold load of it. Regression:
+  `OpenFromANonDefaultSelection_Should_ShowTheBareUrlAndTheDefaultDiagram` in `diagrams-deep-links.render.cs`.
+- Both bUnit regressions were run against the tree with each fix backed out: both failed (Show list
+  not found; door-parts still selected after Open), then passed with the fixes.
+- M3 stays wontfix (constructed trigger).
+
+Gates (fix pass 1, run on this tree):
+
+- `./bin/dev build`: green, 0 warnings, 0 errors (first run failed TWA0053 on two test comments outside a region; removed, rerun green).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs`: 12 passed (2 new).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs`: 5 passed (1 new), with `DIAGRAMS_EVIDENCE_DIRECTORY` set; evidence refreshed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs`: 5 passed (covers the changed page).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs`: exit 0, no failures (covers the changed page).
+- `ganda repo audit --fix`: 47 passed, 0 failed, 0 warnings; nothing changed by `--fix`.
+
+Evidence added: [evidence/diagrams-class-model-no-such-model-list-hidden.png](evidence/diagrams-class-model-no-such-model-list-hidden.png): Back to the unknown link with the list hidden, Show list stands alone (M1).
 
 ### Review round 1
 

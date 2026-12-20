@@ -16,7 +16,8 @@
 // The Diagrams page under a deep link (task 028): a cold link selects its diagram and its element, a
 // sidebar click puts the diagram in the URL and Back restores the one before, an element click
 // replaces the URL with the element's, an unknown link shows the not-found note while the sidebar
-// still works, and the element bar and the source pane's heading link to the Repo Explorer's type
+// still works (also after Back with the list hidden), Open returns to /diagrams and its default
+// diagram, and the element bar and the source pane's heading link to the Repo Explorer's type
 // pane only when the element or file resolves to one mapped type and the host registers the Repo
 // Explorer. The rule on its own is diagram-route.match.cs.
 #endregion
@@ -136,6 +137,45 @@ namespace DiagramsDeepLinks_
       routedPage.WaitForSelected("door");
       routedPage.FindAll("[data-qa=diagrams-not-found]").ShouldBeEmpty();
       routedPage.Url.ShouldBe("/diagrams/" + Machine);
+    }
+
+    public static async Task BackToUnknownLinkWithTheListHidden_Should_KeepShowList()
+    {
+      await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: false);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, "class-model/no-such-model");
+      routedPage.WaitForAssertion(() => routedPage.Find("[data-qa=diagrams-not-found]").ShouldNotBeNull());
+
+      await routedPage.ClickItemAsync("door-parts");
+      await routedPage.FollowAsync();
+      routedPage.WaitForSelected("door-parts");
+      await routedPage.ClickAsync("[data-qa=diagrams-toggle-list]");
+      routedPage.WaitForAssertion(() => routedPage.FindAll("[data-qa=diagrams-sidebar]").ShouldBeEmpty());
+
+      await routedPage.BackAsync();
+
+      routedPage.WaitForAssertion(() => routedPage.Find("[data-qa=diagrams-not-found]").ShouldNotBeNull());
+      routedPage.FindAll("[data-qa=diagrams-selected-name]").ShouldBeEmpty();
+      routedPage.Find("[data-qa=diagrams-toggle-list]").TextContent.Trim().ShouldBe("Show list");
+
+      await routedPage.ClickAsync("[data-qa=diagrams-toggle-list]");
+
+      routedPage.WaitForAssertion(() => routedPage.FindAll("[data-qa=diagrams-item]").Count.ShouldBe(3));
+      routedPage.FindAll("[data-qa=diagrams-toggle-list]").ShouldBeEmpty();
+    }
+
+    public static async Task OpenFromANonDefaultSelection_Should_ShowTheBareUrlAndTheDefaultDiagram()
+    {
+      await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: false);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, ClassModel);
+      routedPage.WaitForSelected("door-parts");
+
+      await routedPage.ClickAsync("[data-qa=diagrams-open]");
+      await routedPage.FollowAsync();
+
+      routedPage.WaitForSelected("door");
+      routedPage.Url.ShouldBe("/diagrams");
+      routedPage.Find("[data-qa=diagrams-item][aria-current=true]").GetAttribute("data-name").ShouldBe("door");
+      routedPage.FindAll("[data-qa=diagrams-not-found]").ShouldBeEmpty();
     }
 
     public static async Task ElementLink_Should_ShowTheElementWithItsRepoExplorerLink()
