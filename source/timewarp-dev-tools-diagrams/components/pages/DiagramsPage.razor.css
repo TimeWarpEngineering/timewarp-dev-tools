@@ -11,6 +11,13 @@
   min-height: 0;
   overflow: hidden;
   color: var(--devtools-ink, inherit);
+  --diagrams-link: #2f5fc4;
+}
+
+/* The shell has no link token; the Repo Explorer's link pair reads in both themes. FluentUI drops
+   body[data-theme] in light mode, so light is the default. The source pane inherits the variable. */
+body[data-theme="dark"] .diagrams {
+  --diagrams-link: #8aa4f0;
 }
 
 .diagrams > * {
@@ -421,4 +428,51 @@
 
 .workspace-diagnostics ul {
   margin: 0;
+}
+
+/* Deep links (task 028): the not-found note for a URL that names no diagram, and the bar of the
+   element the URL names, with its reference and, when it resolves to one mapped type, its link. */
+.route-message {
+  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-chrome, transparent);
+}
+
+.element-bar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--devtools-space-m, 0.75rem);
+  min-width: 0;
+  padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-m, 0.75rem);
+  border: 1px solid var(--devtools-border, #ccc);
+  border-radius: var(--devtools-radius, 4px);
+  background: var(--devtools-selected, #dde7f7);
+}
+
+.element-name {
+  font-weight: 600;
+}
+
+.element-bar > .reference {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: none;
+  background: none;
+  color: var(--devtools-ink-muted, gray);
+  cursor: pointer;
+}
+
+.open-type,
+.clear-element {
+  color: var(--diagrams-link);
+  white-space: nowrap;
+}
+
+.clear-element {
+  margin-left: auto;
 }

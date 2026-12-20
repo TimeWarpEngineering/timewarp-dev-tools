@@ -17,6 +17,20 @@
   // Show source stacks the source under the diagram at full width. The sidebar lists
   // DiagramListView of the catalog: the filter, the test-model toggle and the collapsed kind groups are
   // state actions; each group is a details element whose summary click dispatches the toggle.
+  // Deep links (task 028): the plugin sub-path names a diagram, and may name one of its drawn elements
+  // (DiagramRoute). A sidebar click dispatches SelectDiagram, then Navigate with the diagram's link,
+  // which adds a history entry with no reload. A click on a drawn element (DiagramViewport's
+  // OnElementSelected) replaces the entry with the element's link. The shell hands every new sub-path
+  // (those clicks, Back, Forward, a cold load) to this page as a new cascaded DevToolsPluginContext,
+  // and the page dispatches FollowRoute once per sub-path while a catalog is on screen; on a cold load
+  // that is after LoadRepository. Opening another repository goes back to /diagrams. A URL that names
+  // no diagram shows the not-found note in the diagram column, and the sidebar keeps working.
+  // The element the URL names gets a bar under the heading: its reference (click to copy) and, when
+  // the Repo Explorer's map is of this repository and the element resolves to exactly one mapped type
+  // (DiagramTypeLink.ForElement), an Open in Repo Explorer link to that type's pane. The source pane's
+  // file heading links the same way (DiagramTypeLink.ForFile). Once interactive the page dispatches
+  // LoadTypeMap, which brings the map in only when the host registers the Repo Explorer, so a host
+  // without it draws no link.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft, written from a finished load only when the box
@@ -28,6 +42,10 @@
   private DiagramsState DiagramsState => GetState<DiagramsState>();
 
   private bool IsLoading => DiagramsState.DiagramCatalogResult is null || DiagramsState.Loading;
+
+  private string SubPath => (CascadedDevToolsPluginContext?.SubPath ?? "").Trim('/');
+
+  private string BasePath => CascadedDevToolsPluginContext?.BasePath ?? "/" + DiagramsPlugin.PluginId;
 
   protected override async Task OnInitializedAsync()
   {
@@ -55,6 +73,27 @@
     }
     catch (JSDisconnectedException)
     {
+    }
+
+    await DiagramsState.LoadTypeMap();
+  }
+
+  protected override async Task OnParametersSetAsync()
+  {
+    await base.OnParametersSetAsync();
+    await FollowRouteAsync();
+  }
+
+  // Two follows can overlap: the cold load's (after LoadRepository) and the next sub-path's (a
+  // navigation that lands meanwhile). Each caller reads the sub-path again after its dispatch and
+  // follows until RouteSubPath matches it, as the Repo Explorer's page does.
+  private async Task FollowRouteAsync()
+  {
+    string subPath = SubPath;
+    while (!IsLoading && DiagramsState.DiagramCatalogResult?.DiagramCatalog is not null && DiagramsState.RouteSubPath != subPath)
+    {
+      await DiagramsState.FollowRoute(subPath);
+      subPath = SubPath;
     }
   }
 
@@ -84,6 +123,10 @@
     await DiagramsState.StartLoading();
     await DiagramsState.OpenRepository(repositoryRoot);
     SetPathDraftFromResult(startingPathDraft, repositoryRoot);
+    if (SubPath.Length > 0)
+    {
+      await DiagramsState.Navigate(BasePath, false);
+    }
   }
 
   private void SetPathDraftFromResult(string startingPathDraft, string fallback)
@@ -113,6 +156,7 @@
 
     await DiagramsState.StartLoading();
     await DiagramsState.ReloadRepository();
+    await FollowRouteAsync();
   }
 
   private Task BrowseAsync() =>
@@ -122,7 +166,30 @@
 
   private Task CloseBrowserAsync() => DiagramsState.CloseFolderBrowser();
 
-  private Task SelectAsync(string diagramId) => DiagramsState.SelectDiagram(diagramId);
+  // The URL follows a sidebar click; a click on the diagram already in the URL adds no history entry.
+  private async Task SelectAsync(DiagramEntry diagramEntry)
+  {
+    await DiagramsState.SelectDiagram(diagramEntry.Id);
+    string subPath = DiagramRoute.SubPath(diagramEntry);
+    if (subPath != SubPath)
+    {
+      await DiagramsState.Navigate(BasePath + "/" + subPath, false);
+    }
+  }
+
+  private async Task SelectElementAsync(string elementName)
+  {
+    if (DiagramsState.SelectedDiagramEntry is not DiagramEntry diagramEntry || !diagramEntry.Elements.ContainsKey(elementName))
+    {
+      return;
+    }
+
+    string subPath = DiagramRoute.ElementSubPath(diagramEntry, elementName);
+    if (subPath != SubPath)
+    {
+      await DiagramsState.Navigate(BasePath + "/" + subPath, true);
+    }
+  }
 
   private Task ToggleSourceAsync() => DiagramsState.ToggleSource();
 
@@ -290,7 +357,7 @@
                     <button type="button" class="diagram-item @(selected ? "selected" : "")" data-qa="diagrams-item"
                             data-diagram-id="@diagramEntry.Id" data-kind="@diagramEntry.DiagramKind.Slug" data-name="@diagramEntry.Name"
                             title="@(diagramEntry.RelativePath ?? diagramEntry.Name)"
-                            aria-current="@(selected ? "true" : "false")" @onclick="() => SelectAsync(diagramEntry.Id)">
+                            aria-current="@(selected ? "true" : "false")" @onclick="() => SelectAsync(diagramEntry)">
                       <span class="item-name">@diagramEntry.Name</span>
                       @if (diagramEntry.HasErrors)
                       {
@@ -318,8 +385,13 @@
       }
 
       <div class="diagram-main" data-qa="diagrams-main">
+        @if (DiagramsState.RouteMessage is string routeMessage)
+        {
+          <p class="message route-message" role="status" data-qa="diagrams-not-found">@routeMessage</p>
+        }
         @if (selectedDiagramEntry is DiagramEntry diagramEntryShown)
         {
+          RepositoryMap? linkRepositoryMap = DiagramTypeLink.IsSameRepository(DiagramsState.RepositoryMap, diagramCatalog) ? DiagramsState.RepositoryMap : null;
           <div class="diagram-heading">
             <button type="button" class="toggle-list" data-qa="diagrams-toggle-list" aria-controls="diagrams-list"
                     aria-expanded="@(DiagramsState.ListHidden ? "false" : "true")" @onclick="ToggleListAsync">
@@ -331,6 +403,20 @@
               @(DiagramsState.ShowSource ? "Hide source" : "Show source")
             </button>
           </div>
+
+          @if (DiagramsState.SelectedElement is string selectedElement && diagramEntryShown.Elements.TryGetValue(selectedElement, out string? elementReference))
+          {
+            TypeMap? elementTypeMap = linkRepositoryMap is null ? null : DiagramTypeLink.ForElement(linkRepositoryMap, diagramEntryShown.RelativePath, selectedElement);
+            <div class="element-bar" data-qa="diagrams-element" data-element="@selectedElement">
+              <span class="element-name" data-qa="diagrams-element-name">@selectedElement</span>
+              <button type="button" class="reference mono" data-qa="diagrams-element-reference" data-copy="@elementReference" title="Copy a reference to this element: @elementReference">@elementReference</button>
+              @if (elementTypeMap is not null)
+              {
+                <a class="open-type" data-qa="diagrams-open-in-repo-explorer" href="@DiagramTypeLink.Href(elementTypeMap)" title="Open @elementTypeMap.FullName in the Repo Explorer">Open in Repo Explorer</a>
+              }
+              <a class="clear-element" data-qa="diagrams-clear-element" href="@(BasePath + "/" + DiagramRoute.SubPath(diagramEntryShown))" title="Show the diagram with no element selected">Clear</a>
+            </div>
+          }
 
           @if (diagramEntryShown.HasErrors)
           {
@@ -353,7 +439,8 @@
             @if (diagramEntryShown.Svg is string svg)
             {
               <DiagramViewport DiagramId="@diagramEntryShown.Id" Svg="@svg" IsStale="@diagramEntryShown.IsStale"
-                               Elements="@diagramEntryShown.Elements" Mermaid="@diagramEntryShown.Mermaid" DownloadName="@DownloadName(diagramEntryShown)" />
+                               Elements="@diagramEntryShown.Elements" Mermaid="@diagramEntryShown.Mermaid" DownloadName="@DownloadName(diagramEntryShown)"
+                               SelectedElement="@DiagramsState.SelectedElement" OnElementSelected="SelectElementAsync" />
             }
             else
             {
@@ -362,7 +449,8 @@
 
             @if (DiagramsState.ShowSource)
             {
-              <DiagramSourcePane DiagramEntry="@diagramEntryShown" />
+              TypeMap? fileTypeMap = linkRepositoryMap is null || diagramEntryShown.IsSolutionDiagram ? null : DiagramTypeLink.ForFile(linkRepositoryMap, diagramEntryShown.RelativePath);
+              <DiagramSourcePane DiagramEntry="@diagramEntryShown" FileHref="@(fileTypeMap is null ? null : DiagramTypeLink.Href(fileTypeMap))" FileTypeName="@fileTypeMap?.FullName" />
             }
           </div>
         }

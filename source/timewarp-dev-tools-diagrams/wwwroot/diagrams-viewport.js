@@ -11,20 +11,29 @@
 // A ResizeObserver on the stage refits the drawing when the stage changes size (Show source, Hide
 // list, an error banner, a window resize) while the view is still the automatic fit. A zoom, pan or
 // Reset makes the view manual, and a resize leaves a manual view alone; Fit makes it automatic again.
+// Elements (task 028): the root's data-selected-element names a drawn element. After every SVG, id or
+// name change the element found for it (the same candidates a click tries) carries data-selected,
+// and the root's data-highlighted is its name ('' when none is found). The first time a diagram's
+// element is highlighted it is brought into view: when its box is not wholly inside the stage, the
+// view pans to put it in the middle and becomes manual, and the stage is scrolled into the page's
+// view. A click on a drawn element copies its reference and then tells the component
+// (SelectElement), which puts the element in the URL.
+// The exports and the clipboard live in diagrams-export.js, which this module imports.
 // #endregion
+
+import { copy, download, downloadPng, fileName, naturalSize, themedSvg } from './diagrams-export.js';
 
 const states = new WeakMap();
 const MinScale = 0.05;
 const MaxScale = 8;
 const ClickSlop = 4;
-const PeleVariables = ['--pele-bg', '--pele-fg', '--pele-muted', '--pele-line', '--pele-surface', '--pele-surface-alt', '--pele-border', '--pele-accent', '--pele-critical', '--pele-font'];
 
-export function attach(root) {
+export function attach(root, component) {
   if (!root || states.has(root)) {
     return;
   }
 
-  const state = { scale: 1, x: 0, y: 0, autoFit: true, diagramId: root.dataset.diagramId, views: new Map(), drag: null, rawSvg: '', observer: null, resizeObserver: null, stageSize: null, listeners: [] };
+  const state = { scale: 1, x: 0, y: 0, autoFit: true, diagramId: root.dataset.diagramId, views: new Map(), drag: null, rawSvg: '', observer: null, resizeObserver: null, stageSize: null, listeners: [], component: component ?? null, shownElement: '' };
   states.set(root, state);
 
   const on = (target, type, handler, options) => {
@@ -40,7 +49,7 @@ export function attach(root) {
   on(root, 'click', event => onAction(root, state, event));
 
   state.observer = new MutationObserver(mutations => onMutations(root, state, mutations));
-  state.observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-diagram-id'] });
+  state.observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-diagram-id', 'data-selected-element'] });
 
   const stageElement = stage(root);
   if (stageElement && typeof ResizeObserver === 'function') {
@@ -51,6 +60,7 @@ export function attach(root) {
 
   normalize(root, state);
   fit(root, state);
+  highlight(root, state);
 }
 
 export function detach(root) {
@@ -61,6 +71,7 @@ export function detach(root) {
 
   state.observer?.disconnect();
   state.resizeObserver?.disconnect();
+  state.component = null;
   state.listeners.forEach(remove => remove());
   states.delete(root);
 }
@@ -100,7 +111,7 @@ function svgOf(root) {
 }
 
 function onMutations(root, state, mutations) {
-  const idChanged = mutations.some(mutation => mutation.type === 'attributes' && mutation.target === root);
+  const idChanged = mutations.some(mutation => mutation.type === 'attributes' && mutation.attributeName === 'data-diagram-id' && mutation.target === root);
   const svgChanged = mutations.some(mutation => mutation.type === 'childList' && canvas(root)?.contains(mutation.target));
   if (svgChanged || idChanged) {
     normalize(root, state);
@@ -119,6 +130,63 @@ function onMutations(root, state, mutations) {
   } else if (svgChanged) {
     apply(root, state);
   }
+
+  highlight(root, state);
+}
+
+// Marks the element data-selected-element names and, the first time it is shown, brings it into view.
+function highlight(root, state) {
+  const name = root.dataset.selectedElement || '';
+  const canvasElement = canvas(root);
+  if (!canvasElement) {
+    return;
+  }
+
+  canvasElement.querySelectorAll('[data-selected]').forEach(element => element.removeAttribute('data-selected'));
+  const element = name ? findElement(root, name) : null;
+  root.dataset.highlighted = element ? name : '';
+  if (!element) {
+    state.shownElement = '';
+    return;
+  }
+
+  element.setAttribute('data-selected', 'true');
+  const shown = `${root.dataset.diagramId}|${name}`;
+  if (state.shownElement !== shown) {
+    state.shownElement = shown;
+    bringIntoView(root, state, element);
+  }
+}
+
+function bringIntoView(root, state, element) {
+  const stageElement = stage(root);
+  if (!stageElement) {
+    return;
+  }
+
+  stageElement.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  const stageRect = stageElement.getBoundingClientRect();
+  const rect = element.getBoundingClientRect();
+  const inside = rect.left >= stageRect.left && rect.right <= stageRect.right && rect.top >= stageRect.top && rect.bottom <= stageRect.bottom;
+  if (inside || (rect.width === 0 && rect.height === 0)) {
+    return;
+  }
+
+  state.autoFit = false;
+  state.x += stageRect.left + stageElement.clientWidth / 2 - (rect.left + rect.width / 2);
+  state.y += stageRect.top + stageElement.clientHeight / 2 - (rect.top + rect.height / 2);
+  apply(root, state);
+}
+
+// The names a drawn element answers to: Pele's data-id, its tokens, its first text and that text's words.
+function candidatesOf(element) {
+  const id = element.getAttribute('data-id') || '';
+  const text = (element.querySelector('text')?.textContent || '').trim();
+  return [id, ...id.split(/[^A-Za-z0-9_.-]+/), text, ...text.split(/\s+/)].filter(candidate => candidate);
+}
+
+function findElement(root, name) {
+  return [...(canvas(root)?.querySelectorAll('[data-id]') ?? [])].find(element => candidatesOf(element).includes(name)) ?? null;
 }
 
 // The stage is sized by flex, so it changes with Show source, Hide list, a banner or the window.
@@ -153,16 +221,6 @@ function normalize(root, state) {
   svg.setAttribute('height', String(size.height));
   svg.style.maxWidth = 'none';
   svg.dataset.viewportNormalized = 'true';
-}
-
-function naturalSize(svg) {
-  const viewBox = svg.viewBox?.baseVal;
-  if (viewBox && viewBox.width > 0 && viewBox.height > 0) {
-    return { width: viewBox.width, height: viewBox.height };
-  }
-
-  const box = svg.getBBox ? svg.getBBox() : { width: 800, height: 600 };
-  return { width: Math.max(1, box.width), height: Math.max(1, box.height) };
 }
 
 function apply(root, state) {
@@ -288,7 +346,7 @@ function onPointerUp(root, state, event) {
 
   endDrag(root, state);
   if (!drag.moved) {
-    copyElement(root, drag.target);
+    copyElement(root, state, drag.target);
   }
 }
 
@@ -302,10 +360,10 @@ function endDrag(root, state) {
   }
 }
 
-// A click on a drawn element copies its `path:line — Name` reference. Pele's data-id is the
-// element's id; class and package ids can carry a prefix or suffix, so the tokens of the id and the
-// element's first text are tried too.
-function copyElement(root, target) {
+// A click on a drawn element copies its `path:line — Name` reference, then tells the component which
+// element it was. Pele's data-id is the element's id; class and package ids can carry a prefix or
+// suffix, so the tokens of the id and the element's first text are tried too.
+function copyElement(root, state, target) {
   const element = target?.closest?.('[data-id]');
   if (!element || !canvas(root)?.contains(element)) {
     return;
@@ -318,12 +376,10 @@ function copyElement(root, target) {
     references = {};
   }
 
-  const id = element.getAttribute('data-id') || '';
-  const text = (element.querySelector('text')?.textContent || '').trim();
-  const candidates = [id, ...id.split(/[^A-Za-z0-9_.-]+/), text, ...text.split(/\s+/)].filter(candidate => candidate);
-  const key = candidates.find(candidate => Object.prototype.hasOwnProperty.call(references, candidate));
+  const key = candidatesOf(element).find(candidate => Object.prototype.hasOwnProperty.call(references, candidate));
   if (key !== undefined) {
     copy(references[key], root.querySelector('[data-viewport-status]'));
+    state.component?.invokeMethodAsync('SelectElement', key).catch(() => {});
   }
 }
 
@@ -354,103 +410,10 @@ function onAction(root, state, event) {
       copy(root.dataset.mermaid || '', status, 'Mermaid');
       break;
     case 'download-svg':
-      download(new Blob([themedSvg(root, state)], { type: 'image/svg+xml' }), `${fileName(root)}.svg`, status);
+      download(new Blob([themedSvg(root, svgOf(root), state.rawSvg)], { type: 'image/svg+xml' }), `${fileName(root)}.svg`, status);
       break;
     case 'download-png':
-      downloadPng(root, state, status);
+      downloadPng(root, svgOf(root), state.rawSvg, status);
       break;
   }
-}
-
-function fileName(root) {
-  return (root.dataset.downloadName || 'diagram').replace(/[^A-Za-z0-9._-]+/g, '-');
-}
-
-// The exported SVG carries the resolved theme colours, since a file has no DevTools page around it.
-function themedSvg(root, state) {
-  const svg = svgOf(root);
-  if (!svg) {
-    return '';
-  }
-
-  const holder = document.createElement('div');
-  holder.innerHTML = state.rawSvg || svg.outerHTML;
-  const clone = holder.querySelector('svg');
-  const style = getComputedStyle(root);
-  const size = naturalSize(svg);
-  const declarations = PeleVariables.map(name => `${name}:${style.getPropertyValue(name).trim()}`).join(';');
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('width', String(size.width));
-  clone.setAttribute('height', String(size.height));
-  clone.setAttribute('style', `${declarations};${clone.getAttribute('style') || ''};background:${style.getPropertyValue('--pele-bg').trim()}`);
-  return clone.outerHTML;
-}
-
-function downloadPng(root, state, status) {
-  const svg = svgOf(root);
-  if (!svg) {
-    return;
-  }
-
-  const size = naturalSize(svg);
-  const ratio = Math.max(2, window.devicePixelRatio || 1);
-  const image = new Image();
-  image.onload = () => {
-    const canvasElement = document.createElement('canvas');
-    canvasElement.width = Math.ceil(size.width * ratio);
-    canvasElement.height = Math.ceil(size.height * ratio);
-    const context = canvasElement.getContext('2d');
-    context.fillStyle = getComputedStyle(root).getPropertyValue('--pele-bg').trim() || '#ffffff';
-    context.fillRect(0, 0, canvasElement.width, canvasElement.height);
-    context.scale(ratio, ratio);
-    context.drawImage(image, 0, 0, size.width, size.height);
-    canvasElement.toBlob(blob => {
-      if (blob) {
-        download(blob, `${fileName(root)}.png`, status);
-      }
-    }, 'image/png');
-  };
-  image.onerror = () => setStatus(status, 'The PNG could not be drawn.', '');
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(themedSvg(root, state))}`;
-}
-
-function download(blob, name, status) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setStatus(status, `Downloaded ${name}`, '');
-}
-
-async function copy(text, status, label) {
-  setStatus(status, `Copied${label ? ' ' + label : ''}: ${text.length > 80 ? text.slice(0, 79) + '…' : text}`, text);
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    try {
-      document.execCommand('copy');
-    } catch {
-    }
-
-    area.remove();
-  }
-}
-
-function setStatus(status, message, copied) {
-  if (!status) {
-    return;
-  }
-
-  status.textContent = message;
-  status.dataset.copied = copied;
 }

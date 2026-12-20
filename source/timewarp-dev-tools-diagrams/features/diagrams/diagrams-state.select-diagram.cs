@@ -3,7 +3,9 @@
 #endregion
 
 #region Design
-// An id the catalog does not hold is ignored.
+// An id the catalog does not hold is ignored. A sidebar click dispatches this and then puts the
+// diagram's link in the address bar (Navigate), so the diagram shows at once and the URL follows; a
+// selected diagram names no element and has no not-found note (task 028).
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Features.Diagrams;
@@ -31,6 +33,8 @@ partial class DiagramsState
         if (DiagramsState.DiagramCatalogResult?.DiagramCatalog?.Find(action.DiagramId) is not null)
         {
           DiagramsState.SelectedId = action.DiagramId;
+          DiagramsState.SelectedElement = null;
+          DiagramsState.RouteMessage = null;
         }
 
         return default;

@@ -87,6 +87,16 @@ body[data-theme="dark"] .diagram-viewport {
   cursor: pointer;
 }
 
+/* The element the URL names (task 028): an accent outline on its shapes and a soft glow. */
+.viewport-canvas ::deep [data-selected="true"] :is(rect, ellipse, circle, polygon, path) {
+  stroke: var(--pele-accent);
+  stroke-width: 3px;
+}
+
+.viewport-canvas ::deep [data-selected="true"] {
+  filter: drop-shadow(0 0 4px var(--pele-accent));
+}
+
 .stale .viewport-stage {
   opacity: 0.4;
   filter: grayscale(0.6);

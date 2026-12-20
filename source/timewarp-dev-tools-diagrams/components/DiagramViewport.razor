@@ -12,10 +12,16 @@
   // attributes the script reads at click time, so a copy needs no round trip to the server.
   // Theme: the scoped CSS maps Pele's --pele-* variables to the DevTools tokens, which follow
   // body[data-theme]; the exports inline the resolved values so a downloaded file keeps the colours.
+  // Elements (task 028): SelectedElement rides on data-selected-element; the script marks that drawn
+  // element (data-selected) and pans it to the middle of the stage when the name changes, a cold load
+  // included. A click on a drawn element still copies its reference in the script, then calls
+  // SelectElement through a DotNetObjectReference so the page can put the element in the URL; the
+  // copy never waits for that round trip.
   public const string ModulePath = "./_content/TimeWarp.DevTools.Diagrams/diagrams-viewport.js";
 
   private ElementReference RootElementReference;
   private IJSObjectReference? ModuleJSObjectReference;
+  private DotNetObjectReference<DiagramViewport>? DotNetObjectReference;
 
   [Parameter, EditorRequired] public string DiagramId { get; set; } = "";
 
@@ -29,6 +35,13 @@
 
   [Parameter] public string DownloadName { get; set; } = "diagram";
 
+  [Parameter] public string? SelectedElement { get; set; }
+
+  [Parameter] public EventCallback<string> OnElementSelected { get; set; }
+
+  [JSInvokable]
+  public Task SelectElement(string elementName) => OnElementSelected.InvokeAsync(elementName);
+
   private string ElementsJson => JsonSerializer.Serialize(Elements ?? new Dictionary<string, string>());
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -41,7 +54,8 @@
         ModuleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
         if (ModuleJSObjectReference is not null)
         {
-          await ModuleJSObjectReference.InvokeVoidAsync("attach", RootElementReference);
+          DotNetObjectReference = Microsoft.JSInterop.DotNetObjectReference.Create(this);
+          await ModuleJSObjectReference.InvokeVoidAsync("attach", RootElementReference, DotNetObjectReference);
         }
       }
       catch (JSDisconnectedException)
@@ -52,6 +66,8 @@
 
   public async ValueTask DisposeAsync()
   {
+    DotNetObjectReference?.Dispose();
+    DotNetObjectReference = null;
     if (ModuleJSObjectReference is null)
     {
       return;
@@ -70,7 +86,7 @@
 
 <div class="diagram-viewport @(IsStale ? "stale" : "")" data-qa="diagram-viewport" @ref="RootElementReference"
      data-diagram-id="@DiagramId" data-stale="@(IsStale ? "true" : "false")" data-element-refs="@ElementsJson"
-     data-mermaid="@Mermaid" data-download-name="@DownloadName">
+     data-mermaid="@Mermaid" data-download-name="@DownloadName" data-selected-element="@SelectedElement">
   <div class="viewport-toolbar" role="toolbar" aria-label="Diagram view">
     <button type="button" data-viewport-action="zoom-out" data-qa="viewport-zoom-out" title="Zoom out">−</button>
     <span class="viewport-zoom" data-qa="viewport-zoom">100%</span>
