@@ -12,6 +12,15 @@
 // when at least one of the project's types sits at or under SliceRoot (a slice that is not Outside).
 // A project with no types, or no compilation, is not matched. The page flags the rest with a hint to
 // set TimeWarpSliceRoot; their types stay in the Outside slices group.
+// Declarations (task 030): a type records every place it is declared, handwritten ones first (by
+// path, then line), then the ones in source-generated documents (by hint name, then line). A
+// handwritten declaration's Path is relative to the repository root; a generated one's is the
+// generator's hint name, its Header the file's first comment line after its auto-generated marker
+// comment (or null), and its SourceKey the key of its text in RepositoryMap.GeneratedSources, kept here because
+// the workspace is gone once the map exists and a generated document has no file in the repository.
+// Location is the first declaration's path:line, so a type with a handwritten part keeps the
+// location it had before task 030. GeneratedOnly is a type with no handwritten declaration; the
+// counts below say how many there are, so the page can print them and Hide generated can drop them.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Map;
@@ -25,9 +34,13 @@ public sealed record RepositoryMap
   ImmutableArray<string> Diagnostics
 )
 {
+  public ImmutableDictionary<string, string> GeneratedSources { get; init; } = ImmutableDictionary<string, string>.Empty;
+
   public IEnumerable<RouteMap> Routes => Projects.SelectMany(projectMap => projectMap.Routes);
 
   public int TypeCount => Projects.Sum(projectMap => projectMap.TypeCount);
+
+  public int GeneratedOnlyTypeCount => Projects.Sum(projectMap => projectMap.GeneratedOnlyTypeCount);
 
   public int UnmatchedSliceRootProjectCount => Projects.Count(projectMap => !projectMap.SliceRootMatched);
 }
@@ -43,10 +56,14 @@ public sealed record ProjectMap
 )
 {
   public int TypeCount => Slices.Sum(sliceMap => sliceMap.Types.Length);
+
+  public int GeneratedOnlyTypeCount => Slices.Sum(sliceMap => sliceMap.GeneratedOnlyTypeCount);
 }
 
 public sealed record SliceMap(string Id, SliceTier SliceTier, ImmutableArray<TypeMap> Types)
 {
+  public int GeneratedOnlyTypeCount => Types.Count(typeMap => typeMap.GeneratedOnly);
+
   public string Label => SliceTier switch
   {
     SliceTier.Outside => "Outside slices",
@@ -55,6 +72,16 @@ public sealed record SliceMap(string Id, SliceTier SliceTier, ImmutableArray<Typ
   };
 }
 
-public sealed record TypeMap(string FullName, string Name, string Kind, string Location, string Anchor);
+public sealed record TypeMap(string FullName, string Name, string Kind, ImmutableArray<TypeDeclaration> Declarations, string Anchor)
+{
+  public string Location => Declarations.IsDefaultOrEmpty ? "" : Declarations[0].Location;
+
+  public bool GeneratedOnly => !Declarations.IsDefaultOrEmpty && Declarations.All(typeDeclaration => typeDeclaration.Generated);
+}
+
+public sealed record TypeDeclaration(string Path, int Line, bool Generated, string? Header = null, string? SourceKey = null)
+{
+  public string Location => Path + ":" + Line.ToString(CultureInfo.InvariantCulture);
+}
 
 public sealed record RouteMap(string Verb, string Template, TypeMap RequestTypeMap, TypeMap? HandlerTypeMap);

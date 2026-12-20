@@ -19,7 +19,9 @@
 // link still finds its node. Matching walks the map in RepositoryMap order and takes the first
 // node whose slug matches, so two names that differ only in characters the rule folds (Foo.Bar and
 // Foo+Bar) share a URL and it opens the first one; the round-trip test covers every node of a map
-// that has no such pair.
+// that has no such pair. A type link looks at the types with a handwritten declaration first and at
+// the generated-only types after (task 030), so mapping generated code never moves a link a
+// handwritten type answered before.
 // The repository is never in the URL (D2): a link carries the node only and resolves against the
 // map the host holds now. A sub-path that matches no route shape, or names a node the map does not
 // have, is a NodeRouteMatch with a Message the pane shows; nothing throws. NodeRouteMatch.Key is the
@@ -173,13 +175,16 @@ public static class NodeRoute
 
   private static NodeRouteMatch MatchType(RepositoryMap repositoryMap, string subPath, string typeSlug)
   {
-    foreach (ProjectMap projectMap in repositoryMap.Projects)
+    foreach (bool generatedOnly in (bool[])[false, true])
     {
-      foreach (SliceMap sliceMap in projectMap.Slices)
+      foreach (ProjectMap projectMap in repositoryMap.Projects)
       {
-        if (sliceMap.Types.FirstOrDefault(typeMap => Slug(typeMap.FullName) == typeSlug) is TypeMap typeMap)
+        foreach (SliceMap sliceMap in projectMap.Slices)
         {
-          return new NodeRouteMatch(subPath, new NodePath(projectMap, sliceMap, typeMap), null);
+          if (sliceMap.Types.FirstOrDefault(typeMap => typeMap.GeneratedOnly == generatedOnly && Slug(typeMap.FullName) == typeSlug) is TypeMap typeMap)
+          {
+            return new NodeRouteMatch(subPath, new NodePath(projectMap, sliceMap, typeMap), null);
+          }
         }
       }
     }

@@ -312,8 +312,12 @@ namespace RepoExplorerJump_
       return new RepositoryMap("/repo", "repo.slnx", TimeSpan.Zero, [appDomainProjectMap, appWebProjectMap], []);
     }
 
-    private static TypeMap Type(string fullName, string name, string location) =>
-      new(fullName, name, "class", location, "type-" + NodeRoute.Slug(fullName));
+    private static TypeMap Type(string fullName, string name, string location)
+    {
+      int colon = location.LastIndexOf(':');
+      TypeDeclaration typeDeclaration = new(location[..colon], int.Parse(location[(colon + 1)..], System.Globalization.CultureInfo.InvariantCulture), Generated: false);
+      return new(fullName, name, "class", [typeDeclaration], "type-" + NodeRoute.Slug(fullName));
+    }
   }
 
   file static class JumpHost

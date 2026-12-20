@@ -48,6 +48,8 @@
   // (RepoExplorerMatrix) and keeps the selection, so the tree keeps its row. Detail links back to that
   // selection's URL (the overview with none), and Back returns to the URL the person came from, as
   // any link does. Both are plain links, so the shell's router hands the new sub-path here.
+  // Generated code (task 030): the detail pane's View source button calls back here, and the page
+  // dispatches ToggleGeneratedSource, so the pane stays presentational.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft. A finished load writes its root here only when
@@ -200,6 +202,8 @@
     string subPath = RepoExplorerState.MatrixShown ? SelectedSubPath(repositoryMap) ?? "" : SubPath;
     return subPath.Length == 0 ? BasePath : BasePath.TrimEnd('/') + "/" + subPath;
   }
+
+  private Task ToggleGeneratedSourceAsync(string declarationKey) => RepoExplorerState.ToggleGeneratedSource(declarationKey);
 
   private string MatrixLink => BasePath.TrimEnd('/') + "/" + NodeRoute.MatrixSegment;
 
@@ -364,7 +368,8 @@
         {
           <RepoExplorerDetail RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks"
                               SelectedNodeKey="@RepoExplorerState.SelectedNodeKey" RouteMessage="@RepoExplorerState.RouteMessage"
-                              SelectedLabel="@RepoExplorerState.SelectedLabel" BasePath="@BasePath" />
+                              SelectedLabel="@RepoExplorerState.SelectedLabel" BasePath="@BasePath"
+                              OpenSourceDeclaration="@RepoExplorerState.OpenSourceDeclaration" OnToggleSource="ToggleGeneratedSourceAsync" />
         }
       </div>
     </div>

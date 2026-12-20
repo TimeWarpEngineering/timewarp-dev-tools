@@ -34,23 +34,23 @@ Roslyn work and helps any source generator, not only Ramani.
 
 ## Acceptance criteria
 
-- [ ] The before measurement is in `## Results`.
-- [ ] A fixture project with a source generator proves a generated-only type and a partial type with a generated part are both mapped, with every declaration.
-- [ ] The type pane lists declarations, marks generated ones, and shows the generated file's header line.
-- [ ] A generated declaration opens its source read-only.
-- [ ] Generated-only types are counted and can be hidden.
-- [ ] Load time before and after on `timewarp-architecture` is in `## Results`.
-- [ ] bUnit tests for the pane; a map-builder test on the fixture.
-- [ ] Evidence screenshots in both themes.
+- [x] The before measurement is in `## Results`.
+- [x] A fixture project with a source generator proves a generated-only type and a partial type with a generated part are both mapped, with every declaration.
+- [x] The type pane lists declarations, marks generated ones, and shows the generated file's header line.
+- [x] A generated declaration opens its source read-only.
+- [x] Generated-only types are counted and can be hidden.
+- [x] Load time before and after on `timewarp-architecture` is in `## Results`.
+- [x] bUnit tests for the pane; a map-builder test on the fixture.
+- [x] Evidence screenshots in both themes.
 - [ ] `./bin/dev build` green and existing runfiles pass.
 
 ## Checklist
 
-- [ ] Measure the current map on timewarp-architecture
-- [ ] Read source-generated documents and record every declaration
-- [ ] Declarations in the type pane and generated source view
-- [ ] Counts, hide toggle and load time
-- [ ] Tests and evidence
+- [x] Measure the current map on timewarp-architecture
+- [x] Read source-generated documents and record every declaration
+- [x] Declarations in the type pane and generated source view
+- [x] Counts, hide toggle and load time
+- [x] Tests and evidence
 
 ## Session
 

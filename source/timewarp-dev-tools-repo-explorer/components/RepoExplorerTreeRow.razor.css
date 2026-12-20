@@ -4,7 +4,8 @@
   font-family: var(--devtools-font-mono, monospace);
 }
 
-.test-mark {
+.test-mark,
+.generated-mark {
   padding: 0 var(--devtools-space-s, 0.5rem);
   border-radius: var(--devtools-radius, 4px);
   background: var(--devtools-selected, #dde7f7);
@@ -188,4 +189,9 @@
   color: var(--devtools-ink, inherit);
   white-space: nowrap;
   line-height: 1.4;
+}
+
+.generated-mark {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }

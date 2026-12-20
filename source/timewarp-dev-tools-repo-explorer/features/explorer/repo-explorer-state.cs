@@ -39,6 +39,12 @@
 // switch can link back to it. SelectedLabel is the label the URL names (labels/{label}), shown in
 // the detail pane with no tree selection. MatrixFilter narrows the matrix's rows only; Hide tests is
 // the sidebar's, shared. A load that maps another repository clears all three.
+// Generated code (task 030): HideGenerated drops the generated-only types from the sidebar tree, in
+// the manner of HideTests: on by default, so the tree of a repository whose generators emit
+// thousands of helper types reads as it did before, per circuit, kept across reloads and
+// repositories. OpenSourceDeclaration is the generated declaration whose read-only source the type
+// pane shows (TypeDeclarationKey: the type's tree key and the declaration's index), or null; it
+// names the type, so another type's pane never shows it, and any load that brings a map clears it.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -60,6 +66,10 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
   public string Filter { get; private set; } = "";
 
   public bool HideTests { get; private set; } = true;
+
+  public bool HideGenerated { get; private set; } = true;
+
+  public string? OpenSourceDeclaration { get; private set; }
 
   public ImmutableHashSet<string> ExpandedNodes { get; private set; } = [];
 
@@ -89,6 +99,8 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     RecentRepositories = [];
     Filter = "";
     HideTests = true;
+    HideGenerated = true;
+    OpenSourceDeclaration = null;
     ExpandedNodes = [];
     FilterToggledNodes = [];
     SelectedNodeKey = null;
@@ -98,6 +110,9 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     SelectedLabel = null;
     MatrixFilter = "";
   }
+
+  public static string TypeDeclarationKey(TypeMap typeMap, int index) =>
+    RepositoryTreeView.TypeKey(typeMap) + "#" + index.ToString(CultureInfo.InvariantCulture);
 
   public bool IsOpen(string key, bool autoOpen) =>
     Filtered ? autoOpen ^ FilterToggledNodes.Contains(key) : ExpandedNodes.Contains(key);
@@ -129,6 +144,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     ChooserOpen = false;
     FolderListing = null;
     RouteSubPath = null;
+    OpenSourceDeclaration = null;
     if (!string.Equals(previousRoot, repositoryMap.RepositoryRoot, StringComparison.Ordinal))
     {
       Filter = "";

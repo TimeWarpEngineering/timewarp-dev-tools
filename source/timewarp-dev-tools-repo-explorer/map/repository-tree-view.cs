@@ -16,6 +16,11 @@
 // starts collapsed at the project level.
 // A test project (TestProjectRule) is dropped while hideTests is on, and HiddenTestCount says how
 // many the filter would otherwise have shown, so nothing disappears silently.
+// Hide generated (task 030) works the same way one level down: a generated-only type
+// (TypeMap.GeneratedOnly) is dropped while hideGenerated is on, HiddenGeneratedCount says how many
+// the filter would otherwise have shown (outside the test projects Hide tests drops), and a slice
+// whose every type it hides goes with them. A project stays, as a project with no types does,
+// unless the filter matched nothing in it but generated-only types.
 // Keys: a project by its relative path (unique per map), a slice by its project key, tier and id,
 // a type by its anchor (unique per map). NodeSummary.Find turns a key back into the one-line
 // summary the detail pane shows, from the whole map, so a selection hidden by the filter still reads.
@@ -31,6 +36,8 @@ public sealed record RepositoryTreeView
   bool Filtered
 )
 {
+  public int HiddenGeneratedCount { get; init; }
+
   public int ShownProjectCount => Projects.Length;
 
   public int ShownTypeCount => Projects.Sum(projectNode => projectNode.TypeCount);
@@ -40,7 +47,8 @@ public sealed record RepositoryTreeView
     RepositoryMap repositoryMap,
     ImmutableDictionary<string, ImmutableArray<string>> testFrameworks,
     string? filter,
-    bool hideTests
+    bool hideTests,
+    bool hideGenerated = false
   )
   {
     ArgumentNullException.ThrowIfNull(repositoryMap);
@@ -49,23 +57,28 @@ public sealed record RepositoryTreeView
     bool filtered = trimmedFilter.Length > 0;
     ImmutableArray<ProjectNode>.Builder projectsBuilder = ImmutableArray.CreateBuilder<ProjectNode>();
     int hiddenTestCount = 0;
+    int hiddenGeneratedCount = 0;
     foreach (ProjectMap projectMap in repositoryMap.Projects)
     {
-      if (ProjectNodeOf(projectMap, trimmedFilter, TestProjectRule.Classify(projectMap, testFrameworks)) is not ProjectNode projectNode)
+      TestProjectVerdict testProjectVerdict = TestProjectRule.Classify(projectMap, testFrameworks);
+      (ProjectNode? projectNode, int projectHiddenGeneratedCount) = ProjectNodeOf(projectMap, trimmedFilter, testProjectVerdict, hideGenerated);
+      if (hideTests && testProjectVerdict.IsTestProject)
       {
+        hiddenTestCount += projectNode is null ? 0 : 1;
         continue;
       }
 
-      if (hideTests && projectNode.TestProjectVerdict.IsTestProject)
+      hiddenGeneratedCount += projectHiddenGeneratedCount;
+      if (projectNode is not null)
       {
-        hiddenTestCount++;
-        continue;
+        projectsBuilder.Add(projectNode);
       }
-
-      projectsBuilder.Add(projectNode);
     }
 
-    return new RepositoryTreeView(projectsBuilder.ToImmutable(), repositoryMap.Projects.Length, hiddenTestCount, filtered);
+    return new RepositoryTreeView(projectsBuilder.ToImmutable(), repositoryMap.Projects.Length, hiddenTestCount, filtered)
+    {
+      HiddenGeneratedCount = hiddenGeneratedCount,
+    };
   }
 
   public static string ProjectKey(ProjectMap projectMap)
@@ -86,37 +99,41 @@ public sealed record RepositoryTreeView
     return "type:" + typeMap.Anchor;
   }
 
-  private static ProjectNode? ProjectNodeOf(ProjectMap projectMap, string filter, TestProjectVerdict testProjectVerdict)
+  private static (ProjectNode? ProjectNode, int HiddenGeneratedCount) ProjectNodeOf(ProjectMap projectMap, string filter, TestProjectVerdict testProjectVerdict, bool hideGenerated)
   {
     bool projectMatches = filter.Length == 0 || Contains(projectMap.Name, filter);
     ImmutableArray<SliceNode>.Builder slicesBuilder = ImmutableArray.CreateBuilder<SliceNode>();
     bool autoOpen = false;
+    int hiddenGeneratedCount = 0;
     foreach (SliceMap sliceMap in projectMap.Slices)
     {
       bool sliceMatches = filter.Length > 0 && Contains(sliceMap.Label, filter);
       bool keepAll = projectMatches || sliceMatches;
+      TypeMap[] matchingTypeMaps = [.. sliceMap.Types.Where(typeMap => keepAll || Contains(typeMap.Name, filter))];
+      int sliceHiddenGeneratedCount = hideGenerated ? matchingTypeMaps.Count(typeMap => typeMap.GeneratedOnly) : 0;
       ImmutableArray<TypeNode> typeNodes =
       [
-        .. sliceMap.Types
-          .Where(typeMap => keepAll || Contains(typeMap.Name, filter))
+        .. matchingTypeMaps
+          .Where(typeMap => !hideGenerated || !typeMap.GeneratedOnly)
           .Select(typeMap => new TypeNode(TypeKey(typeMap), typeMap)),
       ];
-      if (typeNodes.IsEmpty && !sliceMatches && !projectMatches)
+      hiddenGeneratedCount += sliceHiddenGeneratedCount;
+      if (typeNodes.IsEmpty && (!(sliceMatches || projectMatches) || sliceHiddenGeneratedCount > 0))
       {
         continue;
       }
 
-      bool sliceAutoOpen = filter.Length > 0 && sliceMap.Types.Any(typeMap => Contains(typeMap.Name, filter));
+      bool sliceAutoOpen = filter.Length > 0 && typeNodes.Any(typeNode => Contains(typeNode.TypeMap.Name, filter));
       autoOpen |= sliceMatches || sliceAutoOpen;
       slicesBuilder.Add(new SliceNode(SliceKey(projectMap, sliceMap), sliceMap, typeNodes, sliceAutoOpen));
     }
 
     if (slicesBuilder.Count == 0 && !projectMatches)
     {
-      return null;
+      return (null, hiddenGeneratedCount);
     }
 
-    return new ProjectNode(ProjectKey(projectMap), projectMap, testProjectVerdict, slicesBuilder.ToImmutable(), filter.Length > 0 && autoOpen);
+    return (new ProjectNode(ProjectKey(projectMap), projectMap, testProjectVerdict, slicesBuilder.ToImmutable(), filter.Length > 0 && autoOpen), hiddenGeneratedCount);
   }
 
   private static bool Contains(string text, string filter) => text.Contains(filter, StringComparison.OrdinalIgnoreCase);
