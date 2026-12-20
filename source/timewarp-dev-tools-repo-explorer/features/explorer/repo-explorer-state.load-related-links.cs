@@ -9,8 +9,11 @@
 // (a pane that asks nothing) clears the answers. Every contributor is asked at once and each answer
 // is awaited for at most RepoExplorerOptions.RelatedLinksTimeoutMilliseconds: a contributor that
 // throws, or does not answer in that time, gives its group a one-line note and no links, and the
-// others still show. The pane renders while this runs (the handler awaits off the renderer), so a
-// slow contributor never holds the rest of the pane. A link whose Href is not site-relative (a
+// others still show. Each contributor is invoked on the thread pool (Task.Run) and the time-out
+// covers the whole invocation, so a contributor that works synchronously before it returns its task
+// neither holds the renderer nor delays the other contributors, and still times out. The pane
+// renders while this runs (the handler awaits off the renderer), so a slow contributor never holds
+// the rest of the pane. A link whose Href is not site-relative (a
 // single leading /) is dropped, so a contributor cannot put a javascript: or off-site link in the
 // pane. Answers group by the contributor's Group, in registration order.
 // RelatedLinksGeneration grows on each dispatch and the answers are kept only when no later
@@ -96,7 +99,8 @@ partial class RepoExplorerState
         cancellationTokenSource.CancelAfter(timeout);
         try
         {
-          IReadOnlyList<RelatedLink> relatedLinks = await relatedLinkContributor.GetLinksAsync(relatedLinkRequest, cancellationTokenSource.Token)
+          CancellationToken contributorCancellationToken = cancellationTokenSource.Token;
+          IReadOnlyList<RelatedLink> relatedLinks = await Task.Run(() => relatedLinkContributor.GetLinksAsync(relatedLinkRequest, contributorCancellationToken), cancellationToken)
             .WaitAsync(timeout, cancellationToken)
             .ConfigureAwait(false);
           return new ContributorAnswer(group, [.. relatedLinks.Where(IsSiteRelative)], null);

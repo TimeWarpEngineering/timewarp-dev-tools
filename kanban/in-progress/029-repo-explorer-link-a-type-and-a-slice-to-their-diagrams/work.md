@@ -69,13 +69,13 @@ domain-neutral contract, `IRelatedLinkContributor` (`Group`, `LinksChanged`, `Ge
 (label, kind, href); it still references no `TimeWarp.*` assembly. The Repo Explorer asks every
 registered contributor about the node on screen only, through a new `LoadRelatedLinks` /
 `ClearRelatedLinks` action pair, waits at most `RepoExplorer:RelatedLinksTimeoutMilliseconds` (5 s)
-per contributor, shows a one-line note for a contributor that throws or times out while the rest of
+per contributor (the time-out covers the whole call, run off the renderer), shows a one-line note for a contributor that throws or times out while the rest of
 the pane renders, drops links that are not site-relative, and asks again on a contributor's
 `LinksChanged`. Diagrams registers `DiagramsRelatedLinkContributor`: for a type it links each diagram
 whose element resolves to that type by 028's rule (same full name and declaring file) to the element's
 deep link, which opens the diagram with the element highlighted; for a slice it links each diagram
 whose model file sits in one of the slice's folders. Diagrams live reload and Repo Explorer Reload
-update the links in place. The Repo Explorer references no Diagrams code. No version bump, no release.
+update the links in place, and a failed Diagrams catalog load for the repository on screen shows the failure note rather than hiding the group. The Repo Explorer references no Diagrams code. No version bump, no release.
 
 ### How to validate
 
@@ -99,6 +99,20 @@ Gates (this tree):
 - `RELATED_LINKS_EVIDENCE_DIRECTORY=<kitchen>/evidence dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-related-links.browser.cs` — 3/3 passed (new; Playwright type → diagram → back, slice list, live reload; both themes).
 - `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-contract.references.cs` — 2/2 passed (contract references no TimeWarp assembly).
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` — 12/12 passed (028's links, after the Diagrams plugin's new registration).
+- `ganda repo audit --fix` — exit 0, 47 passed, 0 failed, 0 warnings; it changed no file.
+
+Fix pass 1 (review round 1, M1 and M2):
+
+- M1: `DiagramsRelatedLinkContributor` now throws with the load's message when the catalog load for
+  the repository on screen brought only a message (a loader failure, an exception), so the pane shows
+  `Diagrams could not list its links: …` instead of silently dropping the group. No repository
+  configured, or a failed load of another repository, still answers with no links.
+- M2: `LoadRelatedLinks` invokes each contributor through `Task.Run`, so the time-out covers the
+  whole invocation, including synchronous work before the contributor returns its task; that work no
+  longer holds the renderer or delays the other contributors.
+- `./bin/dev build` — exit 0, 0 warnings, 0 errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-related-links.render.cs` — 10/10 passed (new: a contributor that blocks before returning its task times out with the note while the pane and the other group render).
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` — 7/7 passed (new: a failing catalog loader shows the Diagrams failure note beside the intact type and slice panes).
 - `ganda repo audit --fix` — exit 0, 47 passed, 0 failed, 0 warnings; it changed no file.
 
 Evidence (both themes, see `evidence/readme.md`):

@@ -10,8 +10,11 @@
 // follows a later Open (LatestAsync). A type's links need the Repo Explorer's map as well, for task
 // 028's rule (RepositoryExplorer, the same singleton the Repo Explorer page reads). The rules are
 // DiagramRelatedLinks. A request for another repository than the catalog's, or a map of another
-// repository (DiagramTypeLink.IsSameRepository), or a load that brought only a message, answers
-// with no links. Roots compare as DiagramTypeLink compares them.
+// repository (DiagramTypeLink.IsSameRepository), answers with no links, and so does a load that
+// brought only a message for no repository (none configured) or for another one. A load of the
+// repository on screen that brought only a message (it threw, its loader failed, it has no .slnx)
+// throws with that message, so the Repo Explorer shows the group's failure note instead of
+// silently dropping the group. Roots compare as DiagramTypeLink compares them.
 // LinksChanged fires when the workspace's live reload replaces the catalog (CatalogChanged), and
 // when a load this contributor awaited finishes after it was asked: the Repo Explorer gives up on a
 // slow answer after its time-out and shows a note, so the finished load makes it ask again. Both run
@@ -51,7 +54,14 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
     }
 
     DiagramCatalogResult diagramCatalogResult = await latest.WaitAsync(cancellationToken).ConfigureAwait(false);
-    if (diagramCatalogResult.DiagramCatalog is not DiagramCatalog diagramCatalog || !SameRoot(relatedLinkRequest.RepositoryRoot, diagramCatalog.RepositoryRoot))
+    if (diagramCatalogResult.DiagramCatalog is not DiagramCatalog diagramCatalog)
+    {
+      return diagramCatalogResult.RepositoryRoot is string failedRoot && SameRoot(relatedLinkRequest.RepositoryRoot, failedRoot)
+        ? throw new InvalidOperationException(diagramCatalogResult.Message ?? $"Diagrams could not load {failedRoot}.")
+        : [];
+    }
+
+    if (!SameRoot(relatedLinkRequest.RepositoryRoot, diagramCatalog.RepositoryRoot))
     {
       return [];
     }

@@ -14,7 +14,7 @@
 // a group per contributor Group with its links, ask only about the node on screen (a type by full
 // name and declaring file, a slice by its folders), show no group when nothing is registered or
 // nothing comes back, show a one-line note for a contributor that throws or does not answer in time
-// while the rest of the pane renders, drop a link that is not site-relative, and ask again when a
+// (also one that blocks before it returns its task) while the rest of the pane renders, drop a link that is not site-relative, and ask again when a
 // contributor raises LinksChanged.
 #endregion
 
@@ -190,6 +190,38 @@ namespace RepoExplorerRelatedLinks_
       routedPage.Find("[data-qa=repo-explorer-type-kind]").TextContent.ShouldBe("class");
       routedPage.WaitForAssertion(() => routedPage.Failures("Diagrams").ShouldBe(["Diagrams did not answer within 0.2 s."]));
       routedPage.Links("Diagrams").ShouldBeEmpty();
+    }
+
+    public static async Task ContributorBlockingBeforeItReturnsItsTask_Should_TimeOutAndLeaveThePaneResponsive()
+    {
+      using ManualResetEventSlim blockerManualResetEventSlim = new(initialState: false);
+      FakeRelatedLinkContributor blockingFakeRelatedLinkContributor = new
+      (
+        "Runs",
+        (_, _) =>
+        {
+          blockerManualResetEventSlim.Wait(TimeSpan.FromSeconds(60));
+          return Task.FromResult<IReadOnlyList<RelatedLink>>([new RelatedLink("late", "Runs", "/runs/late")]);
+        }
+      );
+      FakeRelatedLinkContributor diagramsFakeRelatedLinkContributor = new("Diagrams", FakeRelatedLinkContributor.OrdersAnswer);
+      await using BunitContext bunitContext = RelatedLinksHost.NewContext(RepositoryRoot, timeoutMilliseconds: 200, blockingFakeRelatedLinkContributor, diagramsFakeRelatedLinkContributor);
+      try
+      {
+        RoutedPage routedPage = RoutedPage.Render(bunitContext, OrderType);
+
+        routedPage.WaitForPane("type");
+        routedPage.Find("[data-qa=repo-explorer-type-kind]").TextContent.ShouldBe("class");
+        routedPage.WaitForAssertion(() => routedPage.Failures("Runs").ShouldBe(["Runs did not answer within 0.2 s."]));
+        routedPage.Links("Runs").ShouldBeEmpty();
+        routedPage.Links("Diagrams").ShouldHaveSingleItem();
+        routedPage.Failures("Diagrams").ShouldBeEmpty();
+        blockerManualResetEventSlim.IsSet.ShouldBeFalse();
+      }
+      finally
+      {
+        blockerManualResetEventSlim.Set();
+      }
     }
 
     public static async Task Contributor_Should_BeAskedOnlyForTheNodeShown()

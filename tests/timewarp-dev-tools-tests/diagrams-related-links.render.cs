@@ -15,6 +15,8 @@
 // Diagrams' related links in the Repo Explorer (task 029): a type a diagram draws links to that
 // diagram's element, a slice whose folder declares models lists those diagrams, a type or slice no
 // diagram draws or declares shows no Diagrams group, and so does a host without the Diagrams plugin.
+// A catalog load that fails for the repository on screen shows the Diagrams failure note beside the
+// intact pane, never a silently missing group.
 // A live reload of a model and a Reload of the Repo Explorer update the links without a refresh.
 // The rules on their own: DiagramRelatedLinks against the same catalog and map.
 #endregion
@@ -44,10 +46,12 @@ namespace DiagramsRelatedLinks_
   using Microsoft.CodeAnalysis;
   using Microsoft.CodeAnalysis.Text;
   using Microsoft.Extensions.DependencyInjection;
+  using Microsoft.Extensions.DependencyInjection.Extensions;
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools;
   using TimeWarp.DevTools.Diagrams;
   using TimeWarp.DevTools.Diagrams.Catalog;
+  using TimeWarp.DevTools.Diagrams.Reading;
   using TimeWarp.DevTools.Diagrams.TestProviders;
   using TimeWarp.DevTools.RepoExplorer;
   using TimeWarp.DevTools.RepoExplorer.Components.Pages;
@@ -146,6 +150,25 @@ namespace DiagramsRelatedLinks_
       routedPage.WaitForAssertion(() => routedPage.Groups().ShouldBeEmpty());
     }
 
+    public static async Task CatalogLoadThatFails_Should_ShowTheFailureNoteAndTheRestOfThePane()
+    {
+      await using BunitContext bunitContext = RelatedLinksHost.NewContext(RepositoryRoot, withDiagrams: true, failingCatalogLoader: true);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, LockType);
+      routedPage.WaitForPane("type");
+
+      routedPage.WaitForAssertion(() => routedPage.Groups().ShouldBe(["Diagrams"]));
+      routedPage.Failures("Diagrams").ShouldHaveSingleItem().ShouldBe($"Diagrams could not list its links: Loading the repository at {RepositoryRoot} failed: {FailingRepositoryLoader.FailureMessage}");
+      routedPage.Links("Diagrams").ShouldBeEmpty();
+      routedPage.Find("[data-qa=repo-explorer-pane-title]").TextContent.ShouldBe("Door.Parts.Lock");
+      routedPage.FindAll("[data-qa=repo-explorer-type-declaration]").ShouldNotBeEmpty();
+
+      await routedPage.NavigateAsync(DoorModelSlice);
+
+      routedPage.WaitForPane("slice");
+      routedPage.WaitForAssertion(() => routedPage.Failures("Diagrams").ShouldHaveSingleItem());
+      routedPage.Find("[data-qa=repo-explorer-slice-project]").TextContent.ShouldBe("door-model");
+    }
+
     public static async Task HostWithoutTheDiagramsPlugin_Should_ShowNoGroup()
     {
       await using BunitContext bunitContext = RelatedLinksHost.NewContext(RepositoryRoot, withDiagrams: false);
@@ -236,6 +259,9 @@ namespace DiagramsRelatedLinks_
     public void WaitForPane(string pane) =>
       WaitForAssertion(() => Find("[data-qa=repo-explorer-pane]").GetAttribute("data-pane").ShouldBe(pane, Find("[data-qa=repo-explorer-detail]").TextContent));
 
+    public string[] Failures(string group) =>
+      [.. FindAll($"[data-qa=repo-explorer-related][data-group=\"{group}\"] [data-qa=repo-explorer-related-failure]").Select(element => element.TextContent.Trim())];
+
     public string[] Groups() => [.. FindAll("[data-qa=repo-explorer-related]").Select(element => element.GetAttribute("data-group") ?? "")];
 
     public string[] Links(string group) =>
@@ -279,7 +305,7 @@ namespace DiagramsRelatedLinks_
 
   file static class RelatedLinksHost
   {
-    public static BunitContext NewContext(string repositoryRoot, bool withDiagrams)
+    public static BunitContext NewContext(string repositoryRoot, bool withDiagrams, bool failingCatalogLoader = false)
     {
       HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
       hostApplicationBuilder.Services.AddSingleton<IRepositoryLoader, FileRepositoryLoader>();
@@ -298,6 +324,22 @@ namespace DiagramsRelatedLinks_
       if (withDiagrams)
       {
         hostApplicationBuilder.Services.AddFakeDiagramProviders();
+      }
+
+      if (failingCatalogLoader)
+      {
+        hostApplicationBuilder.Services.Replace
+        (
+          ServiceDescriptor.Singleton
+          (
+            serviceProvider => new DiagramCatalogBuilder
+            (
+              new FailingRepositoryLoader(),
+              serviceProvider.GetServices<IDiagramModelReader>(),
+              serviceProvider.GetServices<ISolutionDiagramReader>()
+            )
+          )
+        );
       }
 
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
@@ -330,6 +372,14 @@ namespace DiagramsRelatedLinks_
     }
 
     private static string ThisFile([CallerFilePath] string callerPath = "") => callerPath;
+  }
+
+  file sealed class FailingRepositoryLoader : IRepositoryLoader
+  {
+    public const string FailureMessage = "the catalog loader is down";
+
+    public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken) =>
+      throw new InvalidOperationException(FailureMessage);
   }
 
   file sealed class FileRepositoryLoader : IRepositoryLoader
