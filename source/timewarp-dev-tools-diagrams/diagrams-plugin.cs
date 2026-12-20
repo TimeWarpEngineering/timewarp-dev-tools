@@ -17,6 +17,8 @@
 // DiagramWorkspace is a singleton: the chosen repository, its catalog and its file watcher hold for
 // the running host, and the container disposes the watcher at shutdown. The plugin maps no endpoint
 // and makes no network call.
+// Task 029: the plugin also registers DiagramsRelatedLinkContributor (TryAddEnumerable), so the Repo
+// Explorer's type and slice panes show a "Diagrams" group of links into this page.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams;
@@ -76,5 +78,6 @@ public sealed class DiagramsPlugin : DevToolsPlugin
     serviceCollection.TryAddSingleton<TimeWarp.DevTools.RepoExplorer.RepositoryExplorer>();
     serviceCollection.TryAddSingleton<DiagramCatalogBuilder>();
     serviceCollection.TryAddSingleton<DiagramWorkspace>();
+    serviceCollection.TryAddEnumerable(ServiceDescriptor.Singleton<IRelatedLinkContributor, DiagramsRelatedLinkContributor>());
   }
 }

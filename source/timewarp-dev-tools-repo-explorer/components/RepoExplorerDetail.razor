@@ -35,6 +35,11 @@
   // declaration when the file is long (SourceExcerpt). A handwritten
   // declaration has no button, as before. Generated-only types carry the generated mark in the type
   // tables, and the overview, project and slice panes count them.
+  // Related links (task 029): the type and slice panes show one section per RelatedLinkGroup the
+  // page passes (the registered contributors' answers for this node), under the group's name
+  // ("Diagrams"), after the facts: each link a plain link with its kind beside it, and each failed
+  // contributor's one-line note. A group with neither, or no group at all, shows no section. The
+  // pane asks nothing itself.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
   [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
@@ -50,6 +55,9 @@
 
   /// <summary>Raised with a declaration key when its View source button is pressed.</summary>
   [Parameter] public EventCallback<string> OnToggleSource { get; set; }
+
+  /// <summary>The related-link contributors' answers for the node on screen (RepoExplorerState.RelatedLinkGroupsFor).</summary>
+  [Parameter] public ImmutableArray<RelatedLinkGroup> RelatedLinkGroups { get; set; } = [];
 
   /// <summary>The plugin's base path (/repo-explorer); node links go under it.</summary>
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
@@ -134,6 +142,35 @@
         </li>
       }
     </ul>;
+
+  private RenderFragment RelatedLinkSections() =>
+    @<text>
+      @foreach (RelatedLinkGroup relatedLinkGroup in RelatedLinkGroups.IsDefault ? [] : RelatedLinkGroups.Where(group => group.Shown))
+      {
+        <section class="related" data-qa="repo-explorer-related" data-group="@relatedLinkGroup.Group" aria-label="@relatedLinkGroup.Group">
+          <h3 class="section-title">@relatedLinkGroup.Group</h3>
+          @if (!relatedLinkGroup.Links.IsDefaultOrEmpty)
+          {
+            <ul class="related-list" data-qa="repo-explorer-related-links">
+              @foreach (RelatedLink relatedLink in relatedLinkGroup.Links)
+              {
+                <li data-qa="repo-explorer-related-link" data-kind="@relatedLink.Kind">
+                  <a class="mono" href="@relatedLink.Href" data-qa="repo-explorer-related-link-anchor">@relatedLink.Label</a>
+                  <span class="related-kind muted">@relatedLink.Kind</span>
+                </li>
+              }
+            </ul>
+          }
+          @if (!relatedLinkGroup.Failures.IsDefaultOrEmpty)
+          {
+            @foreach (string failure in relatedLinkGroup.Failures)
+            {
+              <p class="related-failure" role="status" data-qa="repo-explorer-related-failure">@failure</p>
+            }
+          }
+        </section>
+      }
+    </text>;
 
   // One type of the chain: its name (a link to its pane), project › slice, and path:line.
   private RenderFragment ChainType(string title, string dataQa, TypeMap typeMap) =>
@@ -340,6 +377,7 @@
           @DisplayText.Number(typeMap.Declarations.Length)@(generatedDeclarationCount > 0 ? " (" + DisplayText.Number(generatedDeclarationCount) + " generated)" : "")
         </dd>
       </dl>
+      @RelatedLinkSections()
 
       <h3 class="section-title">Declarations</h3>
       <ol class="declaration-list" data-qa="repo-explorer-type-declarations">
@@ -434,6 +472,7 @@
           <dd data-qa="repo-explorer-slice-generated-count">@DisplayText.Number(sliceMap.GeneratedOnlyTypeCount)</dd>
         }
       </dl>
+      @RelatedLinkSections()
       <h3 class="section-title">Types</h3>
       @TypesTable(sliceMap.Types)
     </section>

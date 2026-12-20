@@ -102,6 +102,16 @@ tree changes the URL without reloading the page; opening a URL waits for the map
 and opens the tree down to it. The URL never names the repository: a link opens the node in the
 repository the host maps now. A URL that names no node shows a message, and the tree keeps working.
 
+## Related links
+
+Another plugin can add links to the type and slice panes by registering an `IRelatedLinkContributor`
+(from `TimeWarp.DevTools.Abstractions`); this plugin references none of them. The pane asks each one
+about the node on screen only (a type by full name and declaring file, a slice by its folders) and
+shows its links under the contributor's group name, for example Diagrams. No contributor, or no link,
+shows no group. A contributor that throws, or does not answer within
+`RepoExplorer:RelatedLinksTimeoutMilliseconds` (5000 by default), gets a one-line note and the rest of
+the pane renders. A contributor's `LinksChanged` makes the pane ask again, so links follow a live reload.
+
 ## Choose the repository
 
 **Change repository…** opens the path box and a **Browse...** control, so the page can map another

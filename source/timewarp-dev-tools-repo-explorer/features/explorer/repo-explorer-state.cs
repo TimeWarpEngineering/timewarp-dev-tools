@@ -45,6 +45,10 @@
 // repositories. OpenSourceDeclaration is the generated declaration whose read-only source the type
 // pane shows (TypeDeclarationKey: the type's tree key and the declaration's index), or null; it
 // names the type, so another type's pane never shows it, and any load that brings a map clears it.
+// Related links (task 029): RelatedLinkGroups is what the registered IRelatedLinkContributors
+// answered for the node RelatedLinksKey names (RelatedLinkRequest.Key); the pane shows them only
+// while that is the node on screen. RelatedLinksGeneration counts LoadRelatedLinks dispatches, so an
+// answer that arrives after a later dispatch is dropped.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
@@ -87,6 +91,12 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   public string MatrixFilter { get; private set; } = "";
 
+  public string? RelatedLinksKey { get; private set; }
+
+  public ImmutableArray<RelatedLinkGroup> RelatedLinkGroups { get; private set; } = [];
+
+  public long RelatedLinksGeneration { get; private set; }
+
   public bool Filtered => Filter.Trim().Length > 0;
 
   public override void Initialize()
@@ -109,7 +119,13 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     MatrixShown = false;
     SelectedLabel = null;
     MatrixFilter = "";
+    RelatedLinksKey = null;
+    RelatedLinkGroups = [];
+    RelatedLinksGeneration = 0;
   }
+
+  public ImmutableArray<RelatedLinkGroup> RelatedLinkGroupsFor(RelatedLinkRequest? relatedLinkRequest) =>
+    relatedLinkRequest is not null && string.Equals(relatedLinkRequest.Key, RelatedLinksKey, StringComparison.Ordinal) && !RelatedLinkGroups.IsDefault ? RelatedLinkGroups : [];
 
   public static string TypeDeclarationKey(TypeMap typeMap, int index) =>
     RepositoryTreeView.TypeKey(typeMap) + "#" + index.ToString(CultureInfo.InvariantCulture);

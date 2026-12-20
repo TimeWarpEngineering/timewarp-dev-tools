@@ -110,6 +110,27 @@ a {
   padding-left: var(--devtools-space-l, 1.25rem);
 }
 
+.related-list {
+  margin: 0;
+  padding-left: var(--devtools-space-l, 1.25rem);
+}
+
+.related-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--devtools-space-s, 0.5rem);
+}
+
+.related-kind {
+  font-size: 0.85em;
+}
+
+.related-failure {
+  margin: var(--devtools-space-xs, 0.25rem) 0 0;
+  color: var(--devtools-danger-border, firebrick);
+}
+
 .route-list li {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,82 @@
+#region Purpose
+// Diagrams' answer to the Repo Explorer's type and slice panes: the "Diagrams" group of links to the
+// diagrams that draw a type or that a slice's folders declare.
+#endregion
+
+#region Design
+// Task 029. Registered by DiagramsPlugin (TryAddEnumerable, a singleton), so the Repo Explorer asks it
+// through IRelatedLinkContributor and never references this assembly. The catalog is DiagramWorkspace's,
+// the one the Diagrams page draws: GetLinksAsync starts its load when nothing has (GetAsync) and
+// follows a later Open (LatestAsync). A type's links need the Repo Explorer's map as well, for task
+// 028's rule (RepositoryExplorer, the same singleton the Repo Explorer page reads). The rules are
+// DiagramRelatedLinks. A request for another repository than the catalog's, or a map of another
+// repository (DiagramTypeLink.IsSameRepository), or a load that brought only a message, answers
+// with no links. Roots compare as DiagramTypeLink compares them.
+// LinksChanged fires when the workspace's live reload replaces the catalog (CatalogChanged), and
+// when a load this contributor awaited finishes after it was asked: the Repo Explorer gives up on a
+// slow answer after its time-out and shows a note, so the finished load makes it ask again. Both run
+// on worker threads; the Repo Explorer page marshals them onto its circuit. Dispose unsubscribes;
+// the container disposes this singleton at shutdown.
+#endregion
+
+namespace TimeWarp.DevTools.Diagrams;
+
+public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, IDisposable
+{
+  public const string GroupName = "Diagrams";
+
+  private static readonly StringComparer RootStringComparer = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+
+  private readonly DiagramWorkspace DiagramWorkspace;
+  private readonly TimeWarp.DevTools.RepoExplorer.RepositoryExplorer RepositoryExplorer;
+
+  public DiagramsRelatedLinkContributor(DiagramWorkspace diagramWorkspace, TimeWarp.DevTools.RepoExplorer.RepositoryExplorer repositoryExplorer)
+  {
+    DiagramWorkspace = diagramWorkspace ?? throw new ArgumentNullException(nameof(diagramWorkspace));
+    RepositoryExplorer = repositoryExplorer ?? throw new ArgumentNullException(nameof(repositoryExplorer));
+    DiagramWorkspace.CatalogChanged += OnCatalogChanged;
+  }
+
+  public event Action? LinksChanged;
+
+  public string Group => GroupName;
+
+  public async Task<IReadOnlyList<RelatedLink>> GetLinksAsync(RelatedLinkRequest relatedLinkRequest, CancellationToken cancellationToken)
+  {
+    ArgumentNullException.ThrowIfNull(relatedLinkRequest);
+    Task<DiagramCatalogResult> latest = DiagramWorkspace.LatestAsync(DiagramWorkspace.GetAsync());
+    if (!latest.IsCompleted)
+    {
+      _ = latest.ContinueWith(_ => LinksChanged?.Invoke(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+    }
+
+    DiagramCatalogResult diagramCatalogResult = await latest.WaitAsync(cancellationToken).ConfigureAwait(false);
+    if (diagramCatalogResult.DiagramCatalog is not DiagramCatalog diagramCatalog || !SameRoot(relatedLinkRequest.RepositoryRoot, diagramCatalog.RepositoryRoot))
+    {
+      return [];
+    }
+
+    if (relatedLinkRequest.RelatedNodeKind == RelatedNodeKind.Folder)
+    {
+      return DiagramRelatedLinks.ForFolders(diagramCatalog, relatedLinkRequest.Folders);
+    }
+
+    if (relatedLinkRequest.TypeFullName is not string typeFullName)
+    {
+      return [];
+    }
+
+    RepositoryExplorerResult repositoryExplorerResult = await RepositoryExplorer.LatestAsync(RepositoryExplorer.GetAsync()).WaitAsync(cancellationToken).ConfigureAwait(false);
+    RepositoryMap? repositoryMap = repositoryExplorerResult.RepositoryMap;
+    return repositoryMap is not null && DiagramTypeLink.IsSameRepository(repositoryMap, diagramCatalog)
+      ? DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, typeFullName, relatedLinkRequest.DeclaringFile)
+      : [];
+  }
+
+  public void Dispose() => DiagramWorkspace.CatalogChanged -= OnCatalogChanged;
+
+  private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult) => LinksChanged?.Invoke();
+
+  private static bool SameRoot(string left, string right) =>
+    RootStringComparer.Equals(Path.TrimEndingDirectorySeparator(left), Path.TrimEndingDirectorySeparator(right));
+}
