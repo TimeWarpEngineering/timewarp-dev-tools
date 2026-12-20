@@ -34,3 +34,7 @@ Gates:
 - Expect: the install succeeds and the capabilities JSON lists the dev endpoints (14 patterns). The only warnings are the existing TWA0023 and TWA0053 ones.
 - Smoke: `./bin/dev build`.
 - Expect: the build succeeds with 0 warnings and 0 errors.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 96ceb812-5bda-4528-81f5-42ffb08496c5, max-turns 500, Done — 2026-12-20T16:24:55Z
