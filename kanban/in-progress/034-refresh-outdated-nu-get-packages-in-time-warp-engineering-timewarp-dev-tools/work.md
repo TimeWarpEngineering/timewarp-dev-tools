@@ -82,3 +82,7 @@ Gates:
 - Expect: every test passes.
 - Smoke: `grep -n '<Version>' source/Directory.Build.props`.
 - Expect: `1.0.0-beta.8`.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 24ba48b6-c095-478b-b1ed-9321a2d1e700, max-turns 500, Done — 2026-12-21T19:54:45Z
