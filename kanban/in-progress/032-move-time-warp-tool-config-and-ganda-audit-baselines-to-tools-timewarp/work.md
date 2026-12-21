@@ -71,3 +71,7 @@ Checks:
 ```
 
 Note: the empty `.timewarp/` directory is left on disk (untracked, git does not track empty directories).
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c51af93f-027f-472d-8fbf-7c675199ee63, max-turns 500, Done — 2026-12-21T08:27:52Z
