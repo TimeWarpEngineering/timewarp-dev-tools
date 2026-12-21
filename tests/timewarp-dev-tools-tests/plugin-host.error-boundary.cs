@@ -48,22 +48,22 @@ namespace PluginHost_
     {
       await using BunitContext bunitContext = NewContext();
 
-      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "boom"));
+      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "boom"));
 
       AngleSharp.Dom.IElement errorElement = renderedComponent.Find("[data-qa=plugin-error]");
       errorElement.TextContent.ShouldContain("Boom stopped working");
       renderedComponent.Find("[data-qa=plugin-error-message]").TextContent.ShouldBe("InvalidOperationException: boom failed");
       renderedComponent.Find(".plugin-host[data-plugin-id=boom] [data-qa=plugin-error]").ShouldNotBeNull();
-      renderedComponent.FindAll("[data-qa=plugin-nav] a").Select(link => link.GetAttribute("href")).ShouldBe(["calm", "boom", "about"]);
+      renderedComponent.FindAll("[data-qa=plugin-nav] a").Select(linkElement => linkElement.GetAttribute("href")).ShouldBe(["calm", "boom", "about"]);
     }
 
     public static async Task OtherPlugin_Should_RenderAfterTheThrowingOne()
     {
       await using BunitContext bunitContext = NewContext();
-      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "boom"));
+      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "boom"));
       renderedComponent.FindAll("[data-qa=plugin-error]").Count.ShouldBe(1);
 
-      renderedComponent.Render(parameters => parameters.Add(p => p.PluginId, "calm"));
+      renderedComponent.Render(componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "calm"));
 
       renderedComponent.Find("[data-qa=calm-page]").TextContent.ShouldBe("calm and fine");
       renderedComponent.FindAll("[data-qa=plugin-error]").ShouldBeEmpty();
@@ -74,7 +74,7 @@ namespace PluginHost_
     {
       await using BunitContext bunitContext = NewContext();
 
-      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "calm"));
+      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "calm"));
 
       renderedComponent.Find("[data-qa=calm-page]").ShouldNotBeNull();
       renderedComponent.FindAll("[data-qa=plugin-error]").ShouldBeEmpty();
@@ -83,7 +83,7 @@ namespace PluginHost_
     private static BunitContext NewContext()
     {
       HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
-      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<CalmPlugin>().AddPlugin<BoomPlugin>());
+      hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin<CalmPlugin>().AddPlugin<BoomPlugin>());
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       ServiceCollection serviceCollection = new();

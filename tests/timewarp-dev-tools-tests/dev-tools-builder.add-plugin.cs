@@ -36,12 +36,12 @@ namespace DevToolsBuilder_
     public static async Task ValidPlugin_Should_RegisterServicesAndComeBeforeAbout()
     {
       HostApplicationBuilder hostApplicationBuilder = NewBuilder();
-      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<ProbePlugin>());
+      hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin<ProbePlugin>());
 
       using ServiceProvider serviceProvider = hostApplicationBuilder.Services.BuildServiceProvider();
       IDevToolsPluginRegistry devToolsPluginRegistry = serviceProvider.GetRequiredService<IDevToolsPluginRegistry>();
 
-      devToolsPluginRegistry.Plugins.Select(plugin => plugin.Id).ShouldBe(["probe", AboutPlugin.PluginId]);
+      devToolsPluginRegistry.Plugins.Select(devToolsPlugin => devToolsPlugin.Id).ShouldBe(["probe", AboutPlugin.PluginId]);
       devToolsPluginRegistry.DefaultDevToolsPlugin.Id.ShouldBe("probe");
       devToolsPluginRegistry.Find("probe").ShouldBeOfType<ProbePlugin>();
       devToolsPluginRegistry.Find("missing").ShouldBeNull();
@@ -71,7 +71,7 @@ namespace DevToolsBuilder_
     {
       HostApplicationBuilder hostApplicationBuilder = NewBuilder();
 
-      Should.Throw<ArgumentException>(() => hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new ConfigurablePlugin(id))));
+      Should.Throw<ArgumentException>(() => hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin(new ConfigurablePlugin(id))));
       await Task.CompletedTask;
     }
 
@@ -81,7 +81,7 @@ namespace DevToolsBuilder_
 
       Should.Throw<InvalidOperationException>
       (
-        () => hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<ProbePlugin>().AddPlugin<ProbePlugin>())
+        () => hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin<ProbePlugin>().AddPlugin<ProbePlugin>())
       );
       await Task.CompletedTask;
     }
@@ -92,7 +92,7 @@ namespace DevToolsBuilder_
 
       Should.Throw<InvalidOperationException>
       (
-        () => hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new ConfigurablePlugin(AboutPlugin.PluginId)))
+        () => hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin(new ConfigurablePlugin(AboutPlugin.PluginId)))
       );
       await Task.CompletedTask;
     }
@@ -103,7 +103,7 @@ namespace DevToolsBuilder_
 
       Should.Throw<ArgumentException>
       (
-        () => hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new ConfigurablePlugin("probe", typeof(string))))
+        () => hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin(new ConfigurablePlugin("probe", typeof(string))))
       );
       await Task.CompletedTask;
     }

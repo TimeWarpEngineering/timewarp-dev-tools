@@ -101,7 +101,7 @@ namespace StatePlugin_
   {
     WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddState());
+    webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddState());
     webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
     WebApplication webApplication = webApplicationBuilder.Build();

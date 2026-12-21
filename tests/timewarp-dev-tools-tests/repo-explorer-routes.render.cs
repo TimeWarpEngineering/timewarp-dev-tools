@@ -283,7 +283,7 @@ namespace RepoExplorerRoutes_
       NavigationManager.NavigateTo(Link(subPath));
       RenderedComponent = bunitContext.Render<CascadingValue<DevToolsPluginContext>>
       (
-        parameters => parameters
+        componentParameterCollectionBuilder => componentParameterCollectionBuilder
           .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
           .AddChildContent<RepoExplorerPage>()
       );
@@ -325,7 +325,7 @@ namespace RepoExplorerRoutes_
           string subPath = path.Length > RepoExplorerPlugin.Id.Length ? path[(RepoExplorerPlugin.Id.Length + 1)..] : "";
           RenderedComponent.Render
           (
-            parameters => parameters
+            componentParameterCollectionBuilder => componentParameterCollectionBuilder
               .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
               .AddChildContent<RepoExplorerPage>()
           );
@@ -347,7 +347,7 @@ namespace RepoExplorerRoutes_
     {
       HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
       hostApplicationBuilder.Services.AddSingleton<IRepositoryLoader, InMemoryRepositoryLoader>();
-      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer(repositoryRoot));
+      hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       ServiceCollection serviceCollection = new();

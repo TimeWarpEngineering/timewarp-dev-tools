@@ -44,7 +44,7 @@ public static class RelatedNode
       return null;
     }
 
-    TypeDeclaration typeDeclaration = typeMap.Declarations.FirstOrDefault(declaration => !declaration.Generated) ?? typeMap.Declarations[0];
+    TypeDeclaration typeDeclaration = typeMap.Declarations.FirstOrDefault(candidateTypeDeclaration => !candidateTypeDeclaration.Generated) ?? typeMap.Declarations[0];
     return Normalize(typeDeclaration.Path);
   }
 

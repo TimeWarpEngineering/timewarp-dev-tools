@@ -55,7 +55,7 @@ namespace DevToolsShell_
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
       webApplicationBuilder.WebHost.UseTestServer();
-      webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin<ProbePlugin>());
+      webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin<ProbePlugin>());
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       HostWebApplication = webApplicationBuilder.Build();

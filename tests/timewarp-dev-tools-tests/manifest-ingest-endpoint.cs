@@ -107,7 +107,7 @@ namespace ManifestIngestEndpoint_
 
       httpResponseMessage.EnsureSuccessStatusCode();
       (await httpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
-      webApplication.Services.GetRequiredService<InspectorManifest>().Snapshot().Select(manifest => manifest.AssemblyName).ShouldBe(["Good"]);
+      webApplication.Services.GetRequiredService<InspectorManifest>().Snapshot().Select(stateManifest => stateManifest.AssemblyName).ShouldBe(["Good"]);
     }
 
     public static async Task TooManyManifests_Should_StopAtTheCap()
@@ -240,7 +240,7 @@ namespace ManifestIngestEndpoint_
       ).ShouldBe(3);
 
       changes.ShouldBe(1);
-      inspectorManifest.Snapshot().Select(manifest => manifest.AssemblyName).ShouldBe(["A", "B"]);
+      inspectorManifest.Snapshot().Select(stateManifest => stateManifest.AssemblyName).ShouldBe(["A", "B"]);
       inspectorManifest.SetAll([]).ShouldBe(0);
       changes.ShouldBe(1);
       await Task.CompletedTask;
@@ -267,7 +267,7 @@ namespace ManifestIngestEndpoint_
   {
     WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
     webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddState());
+    webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddState());
     webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
     WebApplication webApplication = webApplicationBuilder.Build();

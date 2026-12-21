@@ -89,7 +89,7 @@ public sealed class JumpIndex
   {
     RepositoryMap = repositoryMap;
     Entries = entries;
-    Totals = Kinds.ToImmutableDictionary(jumpKind => jumpKind, jumpKind => entries.Count(entry => entry.JumpKind == jumpKind));
+    Totals = Kinds.ToImmutableDictionary(jumpKind => jumpKind, jumpKind => entries.Count(jumpEntry => jumpEntry.JumpKind == jumpKind));
   }
 
   public RepositoryMap RepositoryMap { get; }

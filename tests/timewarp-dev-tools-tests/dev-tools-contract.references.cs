@@ -33,7 +33,7 @@ namespace DevToolsContract_
 
     public static async Task CompiledAssembly_Should_ReferenceNoTimeWarpAssembly()
     {
-      string[] names = [.. typeof(DevToolsPlugin).Assembly.GetReferencedAssemblies().Select(reference => reference.Name ?? "")];
+      string[] names = [.. typeof(DevToolsPlugin).Assembly.GetReferencedAssemblies().Select(assemblyName => assemblyName.Name ?? "")];
 
       names.ShouldNotBeEmpty();
       names.ShouldAllBe(name => !name.StartsWith("TimeWarp.", StringComparison.Ordinal));
@@ -46,7 +46,7 @@ namespace DevToolsContract_
       File.Exists(assets).ShouldBeTrue($"Restore output not found: {assets}");
 
       using JsonDocument jsonDocument = JsonDocument.Parse(await File.ReadAllTextAsync(assets));
-      string[] libraries = [.. jsonDocument.RootElement.GetProperty("libraries").EnumerateObject().Select(library => library.Name)];
+      string[] libraries = [.. jsonDocument.RootElement.GetProperty("libraries").EnumerateObject().Select(jsonProperty => jsonProperty.Name)];
 
       libraries.ShouldAllBe(library => !library.StartsWith("TimeWarp.State", StringComparison.OrdinalIgnoreCase));
       libraries.ShouldAllBe(library => !library.StartsWith("TimeWarp.DevTools", StringComparison.OrdinalIgnoreCase));

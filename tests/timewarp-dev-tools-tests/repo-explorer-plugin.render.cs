@@ -242,7 +242,7 @@ namespace RepoExplorerPlugin_
       string program = await File.ReadAllTextAsync(RepoExplorerHost.RepoFile("source", "timewarp-dev-tools-host", "program.cs"));
       string project = await File.ReadAllTextAsync(RepoExplorerHost.RepoFile("source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"));
 
-      program.ShouldContain("devtools.AddRepoExplorer()");
+      program.ShouldContain("devToolsBuilder.AddRepoExplorer()");
       project.ShouldContain("timewarp-dev-tools-repo-explorer.csproj");
       project.ShouldContain("<IsPackable>false</IsPackable>");
     }
@@ -254,7 +254,7 @@ namespace RepoExplorerPlugin_
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
       webApplicationBuilder.WebHost.UseTestServer();
-      webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer(repositoryRoot));
+      webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       WebApplication webApplication = webApplicationBuilder.Build();

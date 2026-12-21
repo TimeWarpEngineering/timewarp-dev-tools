@@ -47,7 +47,7 @@ namespace DiagramCatalogBuild_
       DiagramCatalog diagramCatalog = await BuildAsync(Fixture("sample-repository"));
 
       diagramCatalog.HasModelDiagrams.ShouldBeTrue();
-      diagramCatalog.Groups().Select(group => group.Key).ShouldBe([FakeObservedPackageReader.ObservedPackageDiagramKind, FakeStateMachineReader.StateMachineDiagramKind, FakeClassModelReader.ClassModelDiagramKind]);
+      diagramCatalog.Groups().Select(grouping => grouping.Key).ShouldBe([FakeObservedPackageReader.ObservedPackageDiagramKind, FakeStateMachineReader.StateMachineDiagramKind, FakeClassModelReader.ClassModelDiagramKind]);
       diagramCatalog.Entries.Select(diagramEntry => diagramEntry.Id).ShouldBe
       (
         ["observed-package:sample-repository.slnx:Observed packages", "class-model:source/door-model/door-class-model.cs:door-parts", "state-machine:source/door-model/door-machine.cs:door"],
@@ -68,11 +68,11 @@ namespace DiagramCatalogBuild_
     {
       DiagramCatalog diagramCatalog = await BuildAsync(Fixture("sample-repository"));
 
-      DiagramEntry diagramEntry = diagramCatalog.Entries.Single(entry => entry.IsSolutionDiagram);
+      DiagramEntry diagramEntry = diagramCatalog.Entries.Single(solutionDiagramEntry => solutionDiagramEntry.IsSolutionDiagram);
       diagramEntry.DiagramKind.ShouldBe(FakeObservedPackageReader.ObservedPackageDiagramKind);
       diagramEntry.RelativePath.ShouldBe("sample-repository.slnx");
       diagramEntry.Elements["door-model"].ShouldBe("source/door-model/door-model.csproj:1 — door-model");
-      diagramCatalog.Entries.Count(entry => entry.IsSolutionDiagram).ShouldBe(1);
+      diagramCatalog.Entries.Count(solutionDiagramEntry => solutionDiagramEntry.IsSolutionDiagram).ShouldBe(1);
     }
 
     public static async Task NoProviders_Should_ListNothing()

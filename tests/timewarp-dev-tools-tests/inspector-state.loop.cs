@@ -107,7 +107,7 @@ namespace InspectorState_
       inspectorSpanHttpResponseMessage.EnsureSuccessStatusCode();
       (await inspectorSpanHttpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(0);
       Names(inspectorLog).ShouldBe(["IncrementCount", "IncrementCount"]);
-      inspectorLog.Snapshot().ShouldAllBe(entry => entry.StateTypeName != InspectorCapture.InspectorStateTypeName);
+      inspectorLog.Snapshot().ShouldAllBe(actionLogEntry => actionLogEntry.StateTypeName != InspectorCapture.InspectorStateTypeName);
 
       await sender.Send(new InspectorState.SelectStoreActionSet.Action("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
       store.GetState<InspectorState>().SelectedStoreId.ShouldBe("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -137,7 +137,7 @@ namespace InspectorState_
 
       Assembly assembly = typeof(InspectorState).Assembly;
       assembly.GetReferencedAssemblies()
-        .Select(name => name.Name)
+        .Select(assemblyName => assemblyName.Name)
         .ShouldNotContain("TimeWarp.State.Telemetry");
 
       IReadOnlyList<string> methods = MethodNames(assembly.Location);
@@ -165,7 +165,7 @@ namespace InspectorState_
     }
 
     private static List<string> Names(InspectorLog inspectorLog) =>
-      inspectorLog.Snapshot().Select(entry => entry.ActionName).ToList();
+      inspectorLog.Snapshot().Select(actionLogEntry => actionLogEntry.ActionName).ToList();
 
     private static SpanIngestDocument AppSpan(string actionName, string snapshotJson) =>
       new()
@@ -262,7 +262,7 @@ namespace InspectorState_
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
       webApplicationBuilder.WebHost.UseTestServer();
-      webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddState());
+      webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddState());
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       WebApplication webApplication = webApplicationBuilder.Build();

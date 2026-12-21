@@ -27,7 +27,7 @@ public static class DiagramRelatedLinks
     ArgumentNullException.ThrowIfNull(typeFullName);
     string simpleName = DiagramTypeLink.SimpleName(typeFullName);
     ImmutableArray<RelatedLink>.Builder relatedLinkBuilder = ImmutableArray.CreateBuilder<RelatedLink>();
-    foreach (DiagramEntry diagramEntry in diagramCatalog.Groups().SelectMany(group => group))
+    foreach (DiagramEntry diagramEntry in diagramCatalog.Groups().SelectMany(grouping => grouping))
     {
       string? elementName = diagramEntry.Elements.Keys
         .Where(name => string.Equals(name, simpleName, StringComparison.Ordinal))
@@ -52,7 +52,7 @@ public static class DiagramRelatedLinks
     return
     [
       .. diagramCatalog.Groups()
-        .SelectMany(group => group)
+        .SelectMany(grouping => grouping)
         .Where(diagramEntry => !diagramEntry.IsSolutionDiagram && diagramEntry.RelativePath is not null && folderSet.Contains(RelatedNode.FolderOf(diagramEntry.RelativePath)))
         .Select(diagramEntry => new RelatedLink(diagramEntry.Name, diagramEntry.DiagramKind.Title, Href(DiagramRoute.SubPath(diagramEntry)))),
     ];

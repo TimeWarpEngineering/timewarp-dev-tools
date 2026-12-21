@@ -62,7 +62,7 @@ public static class RepositoryMapBuilder
       .. solution.Projects
         .Where(project => project.Language == LanguageNames.CSharp)
         .GroupBy(project => project.FilePath ?? project.Name, StringComparer.Ordinal)
-        .Select(group => group.First())
+        .Select(grouping => grouping.First())
         .OrderBy(project => RelativePath(repositoryRoot, project.FilePath ?? project.Name), StringComparer.Ordinal),
     ];
 
@@ -160,15 +160,15 @@ public static class RepositoryMapBuilder
       .. projectScan.TypeEntries
         .Select(typeEntry => (TypeMap: typeEntry.TypeMap!, Slice: SliceRule.Assign(typeEntry.Namespace, projectScan.SliceRoot)))
         .GroupBy(entry => entry.Slice)
-        .OrderBy(group => group.Key.Tier)
-        .ThenBy(group => group.Key.Id, StringComparer.Ordinal)
+        .OrderBy(grouping => grouping.Key.Tier)
+        .ThenBy(grouping => grouping.Key.Id, StringComparer.Ordinal)
         .Select
         (
-          group => new SliceMap
+          grouping => new SliceMap
           (
-            group.Key.Id,
-            group.Key.Tier,
-            [.. group.Select(entry => entry.TypeMap).OrderBy(typeMap => typeMap.FullName, StringComparer.Ordinal)]
+            grouping.Key.Id,
+            grouping.Key.Tier,
+            [.. grouping.Select(entry => entry.TypeMap).OrderBy(typeMap => typeMap.FullName, StringComparer.Ordinal)]
           )
         ),
     ];
@@ -223,7 +223,7 @@ public static class RepositoryMapBuilder
     }
 
     IEnumerable<SourceGeneratedDocument> sourceGeneratedDocuments = await project.GetSourceGeneratedDocumentsAsync(cancellationToken).ConfigureAwait(false);
-    foreach (SourceGeneratedDocument sourceGeneratedDocument in sourceGeneratedDocuments.OrderBy(document => document.HintName, StringComparer.Ordinal).ThenBy(document => document.FilePath, StringComparer.Ordinal))
+    foreach (SourceGeneratedDocument sourceGeneratedDocument in sourceGeneratedDocuments.OrderBy(sourceGeneratedDocument => sourceGeneratedDocument.HintName, StringComparer.Ordinal).ThenBy(sourceGeneratedDocument => sourceGeneratedDocument.FilePath, StringComparer.Ordinal))
     {
       SyntaxTree? syntaxTree = await sourceGeneratedDocument.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false);
       if (syntaxTree is null)
@@ -257,8 +257,8 @@ public static class RepositoryMapBuilder
     SyntaxNode rootSyntaxNode = await syntaxTree.GetRootAsync(cancellationToken).ConfigureAwait(false);
     ImmutableArray<(INamedTypeSymbol NamedTypeSymbol, int Line)>.Builder declarationsBuilder = ImmutableArray.CreateBuilder<(INamedTypeSymbol NamedTypeSymbol, int Line)>();
     IEnumerable<SyntaxNode> declarationSyntaxNodes = rootSyntaxNode
-      .DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax)
-      .Where(node => node is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax);
+      .DescendantNodes(syntaxNode => syntaxNode is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax)
+      .Where(syntaxNode => syntaxNode is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax);
     foreach (SyntaxNode declarationSyntaxNode in declarationSyntaxNodes)
     {
       if (semanticModel.GetDeclaredSymbol(declarationSyntaxNode, cancellationToken) is INamedTypeSymbol namedTypeSymbol)

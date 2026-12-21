@@ -280,7 +280,7 @@ namespace DiagramsDeepLinks_
       NavigationManager.NavigateTo(Link(subPath));
       RenderedComponent = bunitContext.Render<CascadingValue<DevToolsPluginContext>>
       (
-        parameters => parameters
+        componentParameterCollectionBuilder => componentParameterCollectionBuilder
           .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(DiagramsPlugin, subPath))
           .AddChildContent<DiagramsPage>()
       );
@@ -323,7 +323,7 @@ namespace DiagramsDeepLinks_
           string subPath = path.Length > DiagramsPlugin.Id.Length ? path[(DiagramsPlugin.Id.Length + 1)..] : "";
           RenderedComponent.Render
           (
-            parameters => parameters
+            componentParameterCollectionBuilder => componentParameterCollectionBuilder
               .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(DiagramsPlugin, subPath))
               .AddChildContent<DiagramsPage>()
           );
@@ -356,14 +356,14 @@ namespace DiagramsDeepLinks_
       hostApplicationBuilder.Services.Configure<DiagramsOptions>(diagramsOptions => diagramsOptions.DebounceMilliseconds = 50);
       hostApplicationBuilder.AddTimeWarpDevTools
       (
-        devtools =>
+        devToolsBuilder =>
         {
           if (withRepoExplorer)
           {
-            devtools.AddRepoExplorer(repositoryRoot);
+            devToolsBuilder.AddRepoExplorer(repositoryRoot);
           }
 
-          devtools.AddDiagrams(repositoryRoot);
+          devToolsBuilder.AddDiagrams(repositoryRoot);
         }
       );
       hostApplicationBuilder.Services.AddFakeDiagramProviders();

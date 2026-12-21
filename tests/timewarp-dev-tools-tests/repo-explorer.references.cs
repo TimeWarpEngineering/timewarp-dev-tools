@@ -56,7 +56,7 @@ namespace RepoExplorerReferences_
 
     public static async Task CompiledAssembly_Should_ReferenceNoHttpClientOrShell()
     {
-      string[] names = [.. typeof(RepoExplorerPlugin).Assembly.GetReferencedAssemblies().Select(reference => reference.Name ?? "")];
+      string[] names = [.. typeof(RepoExplorerPlugin).Assembly.GetReferencedAssemblies().Select(assemblyName => assemblyName.Name ?? "")];
 
       names.ShouldNotBeEmpty();
       names.ShouldContain("Microsoft.CodeAnalysis.Workspaces.MSBuild");
@@ -75,7 +75,7 @@ namespace RepoExplorerReferences_
       File.Exists(assets).ShouldBeTrue($"Restore output not found: {assets}");
 
       using JsonDocument jsonDocument = JsonDocument.Parse(await File.ReadAllTextAsync(assets));
-      string[] libraries = [.. jsonDocument.RootElement.GetProperty("libraries").EnumerateObject().Select(library => library.Name)];
+      string[] libraries = [.. jsonDocument.RootElement.GetProperty("libraries").EnumerateObject().Select(jsonProperty => jsonProperty.Name)];
 
       libraries.ShouldContain(library => library.StartsWith("Microsoft.CodeAnalysis.Workspaces.MSBuild/", StringComparison.Ordinal));
       libraries.ShouldAllBe(library => !ForbiddenPackagePrefixes.Any(prefix => library.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));

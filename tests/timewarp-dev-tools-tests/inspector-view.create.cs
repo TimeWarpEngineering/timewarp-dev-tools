@@ -70,7 +70,7 @@ namespace InspectorView_
       await sender.Send(new InspectorState.SetFilterActionSet.Action("  incr  "));
       await sender.Send(new InspectorState.SelectEntryActionSet.Action(second));
       inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
-      inspectorView.Entries.Select(entry => entry.ActionName).ShouldBe(["Increment", "Increment"]);
+      inspectorView.Entries.Select(actionLogEntry => actionLogEntry.ActionName).ShouldBe(["Increment", "Increment"]);
       inspectorView.SelectedActionLogEntry.ShouldNotBeNull().Sequence.ShouldBe(second);
       InspectorView.ActionDiff actionDiff = inspectorView.SelectedDiff.ShouldNotBeNull();
       actionDiff.ActionLogEntry.ShouldBeSameAs(inspectorView.SelectedActionLogEntry);
@@ -125,7 +125,7 @@ namespace InspectorView_
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
       webApplicationBuilder.WebHost.UseTestServer();
-      webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddState());
+      webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddState());
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       WebApplication webApplication = webApplicationBuilder.Build();

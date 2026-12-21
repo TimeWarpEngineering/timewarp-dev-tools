@@ -136,7 +136,7 @@ namespace RepoExplorerRelatedLinks_
 
       routedPage.WaitForPane("type");
       routedPage.WaitForAssertion(() => routedPage.Groups().ShouldBeEmpty());
-      routedPage.WaitForAssertion(() => fakeRelatedLinkContributor.RequestConcurrentQueue.Select(request => request.TypeFullName).ShouldBe([OrderFullName, "App.Features.Billing.Invoice"]));
+      routedPage.WaitForAssertion(() => fakeRelatedLinkContributor.RequestConcurrentQueue.Select(relatedLinkRequest => relatedLinkRequest.TypeFullName).ShouldBe([OrderFullName, "App.Features.Billing.Invoice"]));
 
       await routedPage.NavigateAsync(OrdersSlice);
       routedPage.WaitForAssertion(() => routedPage.Groups().ShouldBe(["Diagrams"]));
@@ -243,7 +243,7 @@ namespace RepoExplorerRelatedLinks_
       routedPage.WaitForPane("project");
       routedPage.Groups().ShouldBeEmpty();
 
-      fakeRelatedLinkContributor.RequestConcurrentQueue.Select(request => request.Key).ShouldBe([RelatedLinkRequest.ForType(RepositoryRoot, OrderFullName, "source/app-domain/orders/order.cs").Key]);
+      fakeRelatedLinkContributor.RequestConcurrentQueue.Select(relatedLinkRequest => relatedLinkRequest.Key).ShouldBe([RelatedLinkRequest.ForType(RepositoryRoot, OrderFullName, "source/app-domain/orders/order.cs").Key]);
     }
 
     public static async Task UnsafeLink_Should_BeDropped()
@@ -335,7 +335,7 @@ namespace RepoExplorerRelatedLinks_
       NavigationManager.NavigateTo(Link(subPath));
       RenderedComponent = bunitContext.Render<CascadingValue<DevToolsPluginContext>>
       (
-        parameters => parameters
+        componentParameterCollectionBuilder => componentParameterCollectionBuilder
           .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
           .AddChildContent<RepoExplorerPage>()
       );
@@ -379,7 +379,7 @@ namespace RepoExplorerRelatedLinks_
           string subPath = path.Length > RepoExplorerPlugin.Id.Length ? path[(RepoExplorerPlugin.Id.Length + 1)..] : "";
           RenderedComponent.Render
           (
-            parameters => parameters
+            componentParameterCollectionBuilder => componentParameterCollectionBuilder
               .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
               .AddChildContent<RepoExplorerPage>()
           );
@@ -410,7 +410,7 @@ namespace RepoExplorerRelatedLinks_
         hostApplicationBuilder.Services.AddSingleton(relatedLinkContributor);
       }
 
-      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer(repositoryRoot));
+      hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       ServiceCollection serviceCollection = new();
