@@ -181,7 +181,7 @@ namespace DiagramsPlugin_
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
       webApplicationBuilder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [DiagramsOptions.RepoExplorerRepositoryRootKey] = "/from/repo-explorer" });
-      webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams());
+      webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddDiagrams());
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
       await using WebApplication webApplication = webApplicationBuilder.Build();
 
@@ -302,7 +302,7 @@ namespace DiagramsPlugin_
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
       webApplicationBuilder.WebHost.UseTestServer();
-      webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams(repositoryRoot));
+      webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddDiagrams(repositoryRoot));
       if (withProviders)
       {
         webApplicationBuilder.Services.AddFakeDiagramProviders();
@@ -330,7 +330,7 @@ namespace DiagramsPlugin_
       HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
       hostApplicationBuilder.Services.AddSingleton<IRepositoryLoader, FolderRepositoryLoader>();
       hostApplicationBuilder.Services.Configure<DiagramsOptions>(diagramsOptions => diagramsOptions.DebounceMilliseconds = 50);
-      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams(repositoryRoot));
+      hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddDiagrams(repositoryRoot));
       hostApplicationBuilder.Services.AddFakeDiagramProviders();
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 

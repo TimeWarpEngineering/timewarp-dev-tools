@@ -201,7 +201,7 @@ namespace RepoExplorerProgress_
       HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
       hostApplicationBuilder.Services.AddSingleton<ScriptedRepositoryLoader>();
       hostApplicationBuilder.Services.AddSingleton<IRepositoryLoader>(serviceProvider => serviceProvider.GetRequiredService<ScriptedRepositoryLoader>());
-      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer(repositoryRoot));
+      hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       ServiceCollection serviceCollection = new();

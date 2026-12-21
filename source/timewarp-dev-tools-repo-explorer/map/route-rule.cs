@@ -54,8 +54,8 @@ public static class RouteRule
     }
 
     return namedTypeSymbol.AllInterfaces
-      .Where(interfaceSymbol => interfaceSymbol.Name == HandlerInterfaceName && interfaceSymbol.TypeArguments.Length >= 1)
-      .Select(interfaceSymbol => interfaceSymbol.TypeArguments[0])
+      .Where(interfaceNamedTypeSymbol => interfaceNamedTypeSymbol.Name == HandlerInterfaceName && interfaceNamedTypeSymbol.TypeArguments.Length >= 1)
+      .Select(interfaceNamedTypeSymbol => interfaceNamedTypeSymbol.TypeArguments[0])
       .OfType<INamedTypeSymbol>()
       .Where(requestNamedTypeSymbol => requestNamedTypeSymbol.TypeKind != TypeKind.Error);
   }

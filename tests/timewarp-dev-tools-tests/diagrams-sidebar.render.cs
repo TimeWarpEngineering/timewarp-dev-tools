@@ -188,7 +188,7 @@ namespace DiagramsSidebar_
       HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
       hostApplicationBuilder.Services.AddSingleton<IRepositoryLoader, FolderRepositoryLoader>();
       hostApplicationBuilder.Services.Configure<DiagramsOptions>(diagramsOptions => diagramsOptions.DebounceMilliseconds = 50);
-      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddDiagrams(repositoryRoot));
+      hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddDiagrams(repositoryRoot));
       hostApplicationBuilder.Services.AddFakeDiagramProviders();
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 

@@ -79,7 +79,7 @@ public sealed class FakeStateMachineReader : IDiagramModelReader
       diagnostics.Add(DiagramDiagnostic.Error($"Machine {name} has no Initial state.", sourceFile.RelativePath, line));
     }
 
-    if (diagnostics.Any(diagnostic => diagnostic.IsError))
+    if (diagnostics.Any(diagramDiagnostic => diagramDiagnostic.IsError))
     {
       return new ModelReading(StateMachineDiagramKind, name, line, null, null, [.. diagnostics], ImmutableDictionary<string, string>.Empty);
     }

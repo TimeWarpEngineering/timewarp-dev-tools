@@ -63,7 +63,7 @@ public static class TimeWarpDevToolsHostingExtensions
     }
 
     return distributedApplicationBuilder
-      .AddDotnetProject(name, fullPath, options => options.ExcludeLaunchProfile = true)
+      .AddDotnetProject(name, fullPath, projectResourceOptions => projectResourceOptions.ExcludeLaunchProfile = true)
       .WithHttpEndpoint(name: TimeWarpDevToolsHosting.UiEndpointName)
       .WithEnvironment
       (
@@ -73,7 +73,7 @@ public static class TimeWarpDevToolsHostingExtensions
       .WithUrlForEndpoint
       (
         TimeWarpDevToolsHosting.UiEndpointName,
-        url => url.DisplayText = TimeWarpDevToolsHosting.DashboardLinkText
+        resourceUrlAnnotation => resourceUrlAnnotation.DisplayText = TimeWarpDevToolsHosting.DashboardLinkText
       )
       .ExcludeFromManifest();
   }

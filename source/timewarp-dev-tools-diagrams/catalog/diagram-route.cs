@@ -65,7 +65,7 @@ public static class DiagramRoute
   private static DiagramRouteMatch MatchDiagram(DiagramCatalog diagramCatalog, string subPath, string kindSlug, string diagramSlug, string? elementSlug)
   {
     DiagramEntry? diagramEntry = diagramCatalog.Groups()
-      .SelectMany(group => group)
+      .SelectMany(grouping => grouping)
       .FirstOrDefault(diagramEntry => NodeRoute.Slug(diagramEntry.DiagramKind.Slug) == kindSlug && DiagramSlug(diagramEntry) == diagramSlug);
     if (diagramEntry is null)
     {

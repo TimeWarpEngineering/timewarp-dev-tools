@@ -212,7 +212,7 @@ namespace DevToolsIngestCors_
         });
       }
 
-      webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddState().AddRepoExplorer().AddDiagrams());
+      webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddState().AddRepoExplorer().AddDiagrams());
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       WebApplication webApplication = webApplicationBuilder.Build();

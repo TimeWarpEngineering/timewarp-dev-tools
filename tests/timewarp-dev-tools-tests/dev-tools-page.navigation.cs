@@ -49,8 +49,8 @@ namespace DevToolsPage_
 
       IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>();
 
-      renderedComponent.FindAll("[data-qa=plugin-nav] a").Select(link => link.GetAttribute("href")).ShouldBe(["first", "second", "about"]);
-      renderedComponent.FindAll("[data-qa=plugin-nav] a span").Select(span => span.TextContent).ShouldBe(["First", "Second", "About"]);
+      renderedComponent.FindAll("[data-qa=plugin-nav] a").Select(linkElement => linkElement.GetAttribute("href")).ShouldBe(["first", "second", "about"]);
+      renderedComponent.FindAll("[data-qa=plugin-nav] a span").Select(spanElement => spanElement.TextContent).ShouldBe(["First", "Second", "About"]);
       renderedComponent.Find("[data-qa=product-name]").TextContent.ShouldBe(DevToolsShellInfo.ProductName);
     }
 
@@ -61,7 +61,7 @@ namespace DevToolsPage_
       IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>();
 
       renderedComponent.Find("[data-qa=plugin-page]").TextContent.ShouldBe("first /first []");
-      renderedComponent.FindAll("[data-qa=plugin-nav] a[aria-current=page]").Select(link => link.GetAttribute("href")).ShouldBe(["first"]);
+      renderedComponent.FindAll("[data-qa=plugin-nav] a[aria-current=page]").Select(linkElement => linkElement.GetAttribute("href")).ShouldBe(["first"]);
     }
 
     public static async Task PluginRoute_Should_MarkOnlyThatPlugin()
@@ -70,11 +70,11 @@ namespace DevToolsPage_
 
       IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>
       (
-        parameters => parameters.Add(p => p.PluginId, "second").Add(p => p.SubPath, "items/7")
+        componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "second").Add(devToolsPage => devToolsPage.SubPath, "items/7")
       );
 
       renderedComponent.Find("[data-qa=plugin-page]").TextContent.ShouldBe("second /second [items/7]");
-      renderedComponent.FindAll("[data-qa=plugin-nav] a[aria-current=page]").Select(link => link.GetAttribute("href")).ShouldBe(["second"]);
+      renderedComponent.FindAll("[data-qa=plugin-nav] a[aria-current=page]").Select(linkElement => linkElement.GetAttribute("href")).ShouldBe(["second"]);
       renderedComponent.Find("[data-plugin-id=first]").GetAttribute("data-active").ShouldBe("false");
     }
 
@@ -82,7 +82,7 @@ namespace DevToolsPage_
     {
       await using BunitContext bunitContext = NewContext();
 
-      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(parameters => parameters.Add(p => p.PluginId, "missing"));
+      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "missing"));
 
       renderedComponent.Find("[data-qa=plugin-not-found]").TextContent.ShouldContain("missing");
       renderedComponent.FindAll("[data-qa=plugin-nav] a").Count.ShouldBe(3);
@@ -105,7 +105,7 @@ namespace DevToolsPage_
     private static BunitContext NewContext()
     {
       HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
-      hostApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddPlugin(new NamedPlugin("first", "First")).AddPlugin(new NamedPlugin("second", "Second")));
+      hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin(new NamedPlugin("first", "First")).AddPlugin(new NamedPlugin("second", "Second")));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       ServiceCollection serviceCollection = new();

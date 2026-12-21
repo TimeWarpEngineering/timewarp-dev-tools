@@ -115,9 +115,9 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   private static string? DefaultId(DiagramCatalog diagramCatalog)
   {
-    DiagramEntry[] modelDiagramEntries = [.. diagramCatalog.Groups().SelectMany(group => group).Where(diagramEntry => !diagramEntry.IsSolutionDiagram)];
+    DiagramEntry[] modelDiagramEntries = [.. diagramCatalog.Groups().SelectMany(grouping => grouping).Where(diagramEntry => !diagramEntry.IsSolutionDiagram)];
     return (modelDiagramEntries.FirstOrDefault(diagramEntry => !diagramEntry.IsTestModel)
       ?? modelDiagramEntries.FirstOrDefault()
-      ?? diagramCatalog.Groups().SelectMany(group => group).FirstOrDefault())?.Id;
+      ?? diagramCatalog.Groups().SelectMany(grouping => grouping).FirstOrDefault())?.Id;
   }
 }

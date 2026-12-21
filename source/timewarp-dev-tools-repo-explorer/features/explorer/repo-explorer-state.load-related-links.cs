@@ -60,7 +60,7 @@ partial class RepoExplorerState
         }
 
         TimeSpan timeout = TimeSpan.FromMilliseconds(Math.Max(1, repoExplorerOptions.Value.RelatedLinksTimeoutMilliseconds));
-        ContributorAnswer[] contributorAnswers = await Task.WhenAll(contributors.Select(contributor => AskAsync(contributor, relatedLinkRequest, timeout, logger, cancellationToken)));
+        ContributorAnswer[] contributorAnswers = await Task.WhenAll(contributors.Select(relatedLinkContributor => AskAsync(relatedLinkContributor, relatedLinkRequest, timeout, logger, cancellationToken)));
 
         RepoExplorerState repoExplorerState = RepoExplorerState;
         if (repoExplorerState.RelatedLinksGeneration != generation)

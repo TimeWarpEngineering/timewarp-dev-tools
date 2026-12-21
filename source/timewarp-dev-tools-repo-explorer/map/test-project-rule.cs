@@ -39,7 +39,7 @@ public static class TestProjectRule
     IEnumerable<Project> projects = solution.Projects
       .Where(project => project.Language == LanguageNames.CSharp)
       .GroupBy(project => project.FilePath ?? project.Name, StringComparer.Ordinal)
-      .Select(group => group.First());
+      .Select(grouping => grouping.First());
     foreach (Project project in projects)
     {
       ImmutableArray<string> frameworks = FrameworksOf

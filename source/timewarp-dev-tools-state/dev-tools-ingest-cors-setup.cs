@@ -25,9 +25,9 @@ internal sealed class DevToolsIngestCorsSetup(IHostEnvironment hostEnvironment, 
     }
 
     string[] origins = DevToolsIngestCors.ReadOrigins(configuration);
-    options.AddPolicy(DevToolsIngestCors.PolicyName, policy =>
+    options.AddPolicy(DevToolsIngestCors.PolicyName, corsPolicyBuilder =>
     {
-      policy.WithOrigins(origins)
+      corsPolicyBuilder.WithOrigins(origins)
         .WithMethods(HttpMethods.Post)
         .WithHeaders(HeaderNames.ContentType)
         .SetPreflightMaxAge(TimeSpan.FromMinutes(10));

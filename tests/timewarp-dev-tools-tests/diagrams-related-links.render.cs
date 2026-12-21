@@ -217,12 +217,12 @@ namespace DiagramsRelatedLinks_
       DiagramCatalog diagramCatalog = (await diagramWorkspace.LatestAsync(diagramWorkspace.GetAsync())).DiagramCatalog.ShouldNotBeNull();
       RepositoryMap repositoryMap = (await repositoryExplorer.LatestAsync(repositoryExplorer.GetAsync())).RepositoryMap.ShouldNotBeNull();
 
-      DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, "Door.Parts.Lock", "source/door-model/door-parts.cs").Select(link => link.Href)
+      DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, "Door.Parts.Lock", "source/door-model/door-parts.cs").Select(relatedLink => relatedLink.Href)
         .ShouldBe(["/diagrams/" + ClassModel + "/elements/lock"]);
       DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, "Door.Parts.Lock", "source/elsewhere/lock.cs").ShouldBeEmpty();
       DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, "Door.Contracts.Wood.Finish", "source/door-contracts/door-finishes.cs").ShouldBeEmpty();
       DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, "Door.DoorLog", "source/door-model/door-machine.cs").ShouldBeEmpty();
-      DiagramRelatedLinks.ForFolders(diagramCatalog, ["source/door-model"]).Select(link => link.Label).ShouldBe(["door", "door-parts"]);
+      DiagramRelatedLinks.ForFolders(diagramCatalog, ["source/door-model"]).Select(relatedLink => relatedLink.Label).ShouldBe(["door", "door-parts"]);
       DiagramRelatedLinks.ForFolders(diagramCatalog, ["source"]).ShouldBeEmpty();
       DiagramRelatedLinks.ForFolders(diagramCatalog, ["source/door-contracts"]).ShouldBeEmpty();
     }
@@ -241,7 +241,7 @@ namespace DiagramsRelatedLinks_
       NavigationManager.NavigateTo(Link(subPath));
       RenderedComponent = bunitContext.Render<CascadingValue<DevToolsPluginContext>>
       (
-        parameters => parameters
+        componentParameterCollectionBuilder => componentParameterCollectionBuilder
           .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
           .AddChildContent<RepoExplorerPage>()
       );
@@ -287,7 +287,7 @@ namespace DiagramsRelatedLinks_
           string subPath = path.Length > RepoExplorerPlugin.Id.Length ? path[(RepoExplorerPlugin.Id.Length + 1)..] : "";
           RenderedComponent.Render
           (
-            parameters => parameters
+            componentParameterCollectionBuilder => componentParameterCollectionBuilder
               .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
               .AddChildContent<RepoExplorerPage>()
           );
@@ -312,12 +312,12 @@ namespace DiagramsRelatedLinks_
       hostApplicationBuilder.Services.Configure<DiagramsOptions>(diagramsOptions => diagramsOptions.DebounceMilliseconds = 50);
       hostApplicationBuilder.AddTimeWarpDevTools
       (
-        devtools =>
+        devToolsBuilder =>
         {
-          devtools.AddRepoExplorer(repositoryRoot);
+          devToolsBuilder.AddRepoExplorer(repositoryRoot);
           if (withDiagrams)
           {
-            devtools.AddDiagrams(repositoryRoot);
+            devToolsBuilder.AddDiagrams(repositoryRoot);
           }
         }
       );

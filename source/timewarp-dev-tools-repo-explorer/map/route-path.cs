@@ -92,13 +92,13 @@ public sealed record RoutePath(RouteMap RouteMap)
   {
     ArgumentNullException.ThrowIfNull(routeMap);
     string key = RouteKey(routeMap);
-    return [.. Ordered(repositoryMap).Where(other => other.Template == routeMap.Template && RouteKey(other) != key)];
+    return [.. Ordered(repositoryMap).Where(otherRouteMap => otherRouteMap.Template == routeMap.Template && RouteKey(otherRouteMap) != key)];
   }
 
   public static ImmutableArray<RouteMap> RestOfAreaOf(RepositoryMap repositoryMap, RouteMap routeMap)
   {
     ArgumentNullException.ThrowIfNull(routeMap);
     string area = AreaOf(routeMap.Template);
-    return [.. Ordered(repositoryMap).Where(other => other.Template != routeMap.Template && AreaOf(other.Template) == area)];
+    return [.. Ordered(repositoryMap).Where(otherRouteMap => otherRouteMap.Template != routeMap.Template && AreaOf(otherRouteMap.Template) == area)];
   }
 }

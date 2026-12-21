@@ -61,30 +61,30 @@ public static class DevToolsIngestCors
   public static void Use(IApplicationBuilder applicationBuilder)
   {
     ArgumentNullException.ThrowIfNull(applicationBuilder);
-    applicationBuilder.Use(async (context, next) =>
+    applicationBuilder.Use(async (httpContext, nextRequestDelegate) =>
     {
       if
       (
-        context.Request.Path.StartsWithSegments(SpanIngestEndpoint.Route)
-        || context.Request.Path.StartsWithSegments(ManifestIngestEndpoint.Route)
+        httpContext.Request.Path.StartsWithSegments(SpanIngestEndpoint.Route)
+        || httpContext.Request.Path.StartsWithSegments(ManifestIngestEndpoint.Route)
       )
       {
-        context.Response.OnStarting(() =>
+        httpContext.Response.OnStarting(() =>
         {
           if
           (
-            context.Request.Headers.ContainsKey("Access-Control-Request-Private-Network")
-            && context.Response.Headers.ContainsKey(HeaderNames.AccessControlAllowOrigin)
+            httpContext.Request.Headers.ContainsKey("Access-Control-Request-Private-Network")
+            && httpContext.Response.Headers.ContainsKey(HeaderNames.AccessControlAllowOrigin)
           )
           {
-            context.Response.Headers["Access-Control-Allow-Private-Network"] = "true";
+            httpContext.Response.Headers["Access-Control-Allow-Private-Network"] = "true";
           }
 
           return Task.CompletedTask;
         });
       }
 
-      await next(context);
+      await nextRequestDelegate(httpContext);
     });
     applicationBuilder.UseCors();
   }

@@ -31,7 +31,7 @@ public static class Program
   {
     WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(args);
     webApplicationBuilder.WebHost.UseStaticWebAssets();
-    webApplicationBuilder.AddTimeWarpDevTools(devtools => devtools.AddRepoExplorer());
+    webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer());
     webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
     WebApplication webApplication = webApplicationBuilder.Build();

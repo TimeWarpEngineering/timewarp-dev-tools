@@ -42,7 +42,7 @@ namespace StateTree_
       StateTree.Branch branch = document.RootNode.ShouldBeOfType<StateTree.Branch>();
       branch.Path.ShouldBe("CounterState");
       branch.Array.ShouldBeFalse();
-      branch.Children.Select(child => child.Name).ShouldBe(["a", "b", "c", "items", "z"]);
+      branch.Children.Select(childNode => childNode.Name).ShouldBe(["a", "b", "c", "items", "z"]);
 
       StateTree.Scalar scalar = branch.Children[0].ShouldBeOfType<StateTree.Scalar>();
       scalar.Text.ShouldBe("hi");

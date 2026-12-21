@@ -43,13 +43,13 @@ namespace TimeWarpDevToolsHosting_
 
       IResourceBuilder<DotnetProjectResource> resourceBuilder = distributedApplicationBuilder.AddTimeWarpDevTools(HostProjectPath());
 
-      DotnetProjectResource dotnetProjectResource = distributedApplicationBuilder.Resources.OfType<DotnetProjectResource>().Single(r => r.Name == ResourceName);
+      DotnetProjectResource dotnetProjectResource = distributedApplicationBuilder.Resources.OfType<DotnetProjectResource>().Single(candidateDotnetProjectResource => candidateDotnetProjectResource.Name == ResourceName);
       dotnetProjectResource.ShouldBeSameAs(resourceBuilder.Resource);
-      dotnetProjectResource.Annotations.OfType<EndpointAnnotation>().Select(endpoint => endpoint.Name).ShouldBe(["http"]);
+      dotnetProjectResource.Annotations.OfType<EndpointAnnotation>().Select(endpointAnnotation => endpointAnnotation.Name).ShouldBe(["http"]);
       dotnetProjectResource.Annotations.OfType<EndpointAnnotation>().Single().UriScheme.ShouldBe("http");
       dotnetProjectResource.Annotations.OfType<ResourceUrlsCallbackAnnotation>().ShouldNotBeEmpty();
       dotnetProjectResource.Annotations.OfType<ManifestPublishingCallbackAnnotation>()
-        .ShouldContain(annotation => annotation == ManifestPublishingCallbackAnnotation.Ignore);
+        .ShouldContain(manifestPublishingCallbackAnnotation => manifestPublishingCallbackAnnotation == ManifestPublishingCallbackAnnotation.Ignore);
 
       Dictionary<string, object> environment = await RunModeEnvironmentAsync(dotnetProjectResource);
       environment["ASPNETCORE_ENVIRONMENT"].ShouldBe("Development");
@@ -61,8 +61,8 @@ namespace TimeWarpDevToolsHosting_
 
       distributedApplicationBuilder.AddTimeWarpDevTools<StandaloneHostProject>("devtools");
 
-      DotnetProjectResource dotnetProjectResource = distributedApplicationBuilder.Resources.OfType<DotnetProjectResource>().Single(r => r.Name == "devtools");
-      dotnetProjectResource.Annotations.OfType<EndpointAnnotation>().Select(endpoint => endpoint.Name).ShouldBe(["http"]);
+      DotnetProjectResource dotnetProjectResource = distributedApplicationBuilder.Resources.OfType<DotnetProjectResource>().Single(candidateDotnetProjectResource => candidateDotnetProjectResource.Name == "devtools");
+      dotnetProjectResource.Annotations.OfType<EndpointAnnotation>().Select(endpointAnnotation => endpointAnnotation.Name).ShouldBe(["http"]);
       await Task.CompletedTask;
     }
 
@@ -91,7 +91,7 @@ namespace TimeWarpDevToolsHosting_
         await environmentCallbackAnnotation.Callback(environmentCallbackContext);
       }
 
-      return environmentCallbackContext.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value);
+      return environmentCallbackContext.EnvironmentVariables.ToDictionary(keyValuePair => keyValuePair.Key, keyValuePair => keyValuePair.Value);
     }
 
     internal static string HostProjectPath([CallerFilePath] string callerPath = "")
