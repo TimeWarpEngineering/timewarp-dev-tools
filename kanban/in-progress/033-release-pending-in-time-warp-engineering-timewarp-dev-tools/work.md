@@ -33,3 +33,7 @@ Smoke:
 Expect:
 
 - Prints `<Version>1.0.0-beta.7</Version>`, no `+beta` suffix, and `git diff origin/master --stat` shows only files under `kanban/`.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 4876b550-205c-44c6-aa87-c86b16eab4ec, max-turns 500, Done — 2026-12-21T17:26:23Z
