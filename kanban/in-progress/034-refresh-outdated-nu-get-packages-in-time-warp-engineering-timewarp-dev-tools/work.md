@@ -21,6 +21,10 @@
 - Original: `TimeWarp.State 12.0.0-beta.23 -> 12.0.0-beta.24` and `TimeWarp.State.Blazor 12.0.0-beta.23 -> 12.0.0-beta.24`.
   Change: bump both to `12.0.0-beta.25`. `TimeWarp.State.DevTools.Export 12.0.0-beta.25` depends on `TimeWarp.State (>= 12.0.0-beta.25)`, so a beta.24 pin fails restore with NU1605 (package downgrade, warnings as errors). TimeWarp.State and TimeWarp.State.Blazor 12.0.0-beta.25 are published on nuget.org. The goal (refresh the outdated TimeWarp pins) is unchanged.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Before the bump `./bin/dev build` gave 0 warnings and 0 errors.
@@ -83,6 +87,12 @@ Gates:
 - Smoke: `grep -n '<Version>' source/Directory.Build.props`.
 - Expect: `1.0.0-beta.8`.
 
+### Review disposition
+
+Round 1, effort 2, roster general, reviewed `3c4a6f9f6e31cc2e7b14f61277bca7d23b798750`. Findings: none. Counts: bug 0, suggestion 0, nit 0. Disposition: clean. Paths: `review/review-framework.md`; the host writes `review/round-1/` from the review answer. The goal restatement matches the task. State and State.Blazor at 12.0.0-beta.25 are the recorded spec correction: Export 12.0.0-beta.25 depends on State >= 12.0.0-beta.25 (nuspec), and State.Blazor 12.0.0-beta.25 is the matching pin. The Nuru and Terminal pins past the wave list are the committed `ganda repo audit --fix` result.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 24ba48b6-c095-478b-b1ed-9321a2d1e700, max-turns 500, Done — 2026-12-21T19:54:45Z
+- Review oracle: round 1, general, effort 2, grok 4.7, 2026-12-22. Disposition clean. No product edits.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a29a2c-2b8a-7640-b6fc-b5271817723f, max-turns 120, artifacts verdict.json — 2026-12-21T20:00:10Z
