@@ -72,6 +72,20 @@ Checks:
 
 Note: the empty `.timewarp/` directory is left on disk (untracked, git does not track empty directories).
 
+### Review disposition
+
+Round 1 (general, effort 1) accepted-exceptions. No bugs or suggestions, one wontfix nit (M1), zero open findings. Both moves preserve the original blobs and modes. The recorded checks cover discovery, baseline enforcement and workflow classification. Q10 belongs to the host and Q11 follows merge.
+
+### Disposition notes
+
+M1 splits Q6 into two lines of the same kind. Both results are explicit and independently readable, so the formatting difference needs no fix pass. See `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c51af93f-027f-472d-8fbf-7c675199ee63, max-turns 500, Done — 2026-12-21T08:27:52Z
+- Round 1 review by Codex (general, effort 1, turn cap 80) with read-only reference search by search (gpt-6-luna).
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json, disposition.md — 2026-12-21T08:29:26Z
+
+## Review
+
+- Round 1: Done
