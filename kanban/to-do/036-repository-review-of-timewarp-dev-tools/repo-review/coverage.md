@@ -17,3 +17,9 @@ are not reviewed; `scope.md` lists them all.
 | `source/timewarp-dev-tools-repo-explorer/components/` | `explorer-ui` | examined | read all 15 files |
 | `source/timewarp-dev-tools-repo-explorer/features/` | `explorer-ui` | examined | read all 23 files |
 | `source/timewarp-dev-tools-repo-explorer/wwwroot/` | `explorer-ui` | examined | read both files |
+| `tools/` | `delivery` | examined | read all 12 files |
+| `.github/`, `msbuild/`, `.tools/`, `.vscode/`, `source/Directory.Build.props` | `delivery` | examined | read all 6 files |
+| `documentation/`, `skills/` | `delivery` | examined | read the plugin guide; the two `.gitkeep` files are empty |
+| `assets/` | `delivery` | skipped | one PNG and two generated SVG images; only type and size were checked |
+| Root files, except the row below | `delivery` | examined | read all 11 files |
+| `oracle-ci-fix-*.prompt.md` (5 files) | `delivery` | sampled | read the headers and searched the log excerpts |
