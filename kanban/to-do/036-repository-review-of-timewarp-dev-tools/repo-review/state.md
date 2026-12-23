@@ -29,3 +29,4 @@
 - 2026-12-23 challenge round 1 done, grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df -> challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md
 
 ## Failures
+- 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1
