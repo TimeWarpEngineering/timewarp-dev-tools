@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `explorer-core` (not started; paths, neighbours, and unit order in scope.md, Boundaries)
+- Next action: review boundary `diagrams` (not started; paths, neighbours, and unit order in scope.md, Boundaries)
 - Snapshot: 6fb4871b2 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / b212efd0-ff46-4670-b39f-0f18d1a91d01
+- Updated: 2026-12-23 by claude-opus-5-6 / d5d5778d-8d59-42a0-8f78-c00cdd77ba39
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 7 | 2 |
+| Boundary reviews | 7 | 3 |
 | Files per boundary reviewer | 65 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -20,5 +20,6 @@
 - 2026-12-23 inventory done, claude-opus-5-6 / df8d6c86-0638-4ba3-bc3f-80493a058881 -> scope.md, inventory.md, architecture.md
 - 2026-12-23 boundary shell done, claude-opus-5-6 / 6e65dc71-b79b-421c-b1df-e520506d6032 -> boundaries/shell/opus-6e65dc71-b79b-421c-b1df-e520506d6032.md
 - 2026-12-23 boundary state done, claude-opus-5-6 / b212efd0-ff46-4670-b39f-0f18d1a91d01 -> boundaries/state/opus-b212efd0-ff46-4670-b39f-0f18d1a91d01.md
+- 2026-12-23 boundary explorer-core done, claude-opus-5-6 / d5d5778d-8d59-42a0-8f78-c00cdd77ba39 -> boundaries/explorer-core/opus-d5d5778d-8d59-42a0-8f78-c00cdd77ba39.md
 
 ## Failures
