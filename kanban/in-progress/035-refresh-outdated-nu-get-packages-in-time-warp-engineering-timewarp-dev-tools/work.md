@@ -50,6 +50,15 @@ Updated all 14 requested library, CLI and test dependency pins and set the produ
 - Pull request CI runs the full collection through `TimeWarp.Jaribu.TestingPlatform`. The standalone runs use Jaribu directly and leave that integration to CI.
 - `ganda repo audit --fix` passed all 46 checks with 0 warnings and 0 failures.
 
+### Review disposition
+
+- Outcome: clean after 2 rounds, effort 1, roster `general` (reviewer-claude).
+- Final counts: 0 open, 1 fixed (M1, suggestion), 0 wontfix.
+- M1 asked for run-time coverage of the State, Roslyn workspace and Playwright bumps. The fix pass ran seven more test files (43 tests) and recorded them above. It changed no product files.
+- `TimeWarp.Jaribu.TestingPlatform` 1.0.0-beta.25 is first exercised by pull request CI.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
