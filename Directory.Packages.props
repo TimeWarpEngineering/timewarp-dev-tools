@@ -24,6 +24,10 @@
   </ItemGroup>
 
 
+  <!-- Aspire 17.0.2 brings in YamlDotNet 18.1.0 (GHSA-r5w3-c3gf-w53h). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'timewarp-dev-tools-hosting'">
+    <PackageReference Include="YamlDotNet" VersionOverride="18.1.2" />
+  </ItemGroup>
   <ItemGroup Label="Aspire">
     <PackageVersion Include="Aspire.Hosting" Version="17.0.2" />
     <!-- Aspire 17 moved AddProject(name, path) to AddDotnetProject in this package. -->

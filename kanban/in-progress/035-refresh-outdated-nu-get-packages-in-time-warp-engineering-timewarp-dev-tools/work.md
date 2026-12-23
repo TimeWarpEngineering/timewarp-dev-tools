@@ -25,3 +25,14 @@
 ## Session
 
 - Implemented the dependency refresh for task 035 on 2026-12-23.
+
+## Results
+
+Updated all 14 requested library, CLI and test dependency pins and set the product version to 1.0.0-beta.9. Both Aspire 17.0.2 packages request YamlDotNet 18.1.0, which failed restore with NU1903 (GHSA-r5w3-c3gf-w53h). The audit removed an unreferenced transitive pin, so Directory.Packages.props now declares YamlDotNet 18.1.2 directly for hosting only. The test project and standalone runfile inherit the fix.
+
+### How to validate
+
+- Smoke with `./bin/dev build`. Expect a successful restore and build. Passed with 0 warnings and 0 errors after fixing NU1903.
+- `ganda repo fix NU1903 --dry-run` reported no analyzer fix and no edits. Restore failed on the affected dependency, so the pin was applied manually.
+- `dotnet run --file tests/timewarp-dev-tools-tests/timewarp-dev-tools-hosting.add-timewarp-dev-tools.cs` passed 3/3 with the direct hosting dependency. Expect both run-mode overloads to add the resource and publish mode to omit it.
+- `ganda repo audit --fix` passed all 46 checks with 0 warnings and 0 failures.
