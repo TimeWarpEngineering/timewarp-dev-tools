@@ -13,3 +13,4 @@ are not reviewed; `scope.md` lists them all.
 | `source/timewarp-dev-tools-state/` | `state` | examined | read all 65 files |
 | `source/timewarp-dev-tools-repo-explorer/`, files at its root | `explorer-core` | examined | read all 9 files |
 | `source/timewarp-dev-tools-repo-explorer/browsing/`, `loading/`, `map/` | `explorer-core` | examined | read all 22 files |
+| `source/timewarp-dev-tools-diagrams/` | `diagrams` | examined | read all 50 files |
