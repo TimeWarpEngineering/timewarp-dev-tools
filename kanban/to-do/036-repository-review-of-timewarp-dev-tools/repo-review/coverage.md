@@ -1,7 +1,7 @@
 # Coverage
 
-One row per area. An area gets its row when its boundary is reviewed. Boundaries with no row yet
-are not reviewed; `scope.md` lists them all.
+One row per area. An area gets its row when its boundary is reviewed. `scope.md` lists the
+boundaries; all seven are reviewed.
 
 | Area | Boundary | Status | Reason |
 |------|----------|--------|--------|
@@ -23,3 +23,8 @@ are not reviewed; `scope.md` lists them all.
 | `assets/` | `delivery` | skipped | one PNG and two generated SVG images; only type and size were checked |
 | Root files, except the row below | `delivery` | examined | read all 11 files |
 | `oracle-ci-fix-*.prompt.md` (5 files) | `delivery` | sampled | read the headers and searched the log excerpts |
+| `tests/timewarp-dev-tools-tests/` | `tests` | examined | read all 57 files |
+| `tests/timewarp-dev-tools-diagrams-test-host/`, `tests/timewarp-dev-tools-diagrams-test-providers/` | `tests` | examined | read all 10 files |
+| `tests/Directory.Build.props`, `tests/.gitkeep` | `tests` | examined | read both files |
+| `tests/fixtures/`, except the row below | `tests` | examined | read all 41 files |
+| `tests/fixtures/diagrams/many-repository/`, the 44 `.cs` files | `tests` | sampled | read 2; a search confirmed that each declares one model |

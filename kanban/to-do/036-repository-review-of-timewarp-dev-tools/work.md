@@ -13,3 +13,4 @@
 - Repository review, boundary `diagrams`: claude-opus-5-6 / eae36313-94ad-4478-ad22-c37ee7ba8ff2, 2026-12-23
 - Repository review, boundary `explorer-ui`: claude-opus-5-6 / 761c1939-3016-43fc-a243-6842cbcd1142, 2026-12-23
 - Repository review, boundary `delivery`: claude-opus-5-6 / 67baace8-aefe-497c-8a0c-e43d84e783f3, 2026-12-23
+- Repository review, boundary `tests`: claude-opus-5-6 / f8069f35-b0d8-437f-94c7-86be4465ba6c, 2026-12-23
