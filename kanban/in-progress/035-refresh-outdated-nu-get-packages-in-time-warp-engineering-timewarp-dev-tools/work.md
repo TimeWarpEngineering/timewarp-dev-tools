@@ -28,6 +28,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-23T03:05:58Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 85fb0027-3001-4b11-a906-40cb7396c1f8, max-turns 80, artifacts verdict.json — 2026-12-23T03:07:26Z
 
+- Ran the seven additional runfiles sequentially for M1. All 43 tests passed without product changes.
+
 ## Results
 
 Updated all 14 requested library, CLI and test dependency pins and set the product version to 1.0.0-beta.9. Both Aspire 17.0.2 packages request YamlDotNet 18.1.0, which failed restore with NU1903 (GHSA-r5w3-c3gf-w53h). The audit removed an unreferenced transitive pin, so Directory.Packages.props now declares YamlDotNet 18.1.2 directly for hosting only. The test project and standalone runfile inherit the fix.
@@ -37,6 +39,14 @@ Updated all 14 requested library, CLI and test dependency pins and set the produ
 - Smoke with `./bin/dev build`. Expect a successful restore and build. Passed with 0 warnings and 0 errors after fixing NU1903.
 - `ganda repo fix NU1903 --dry-run` reported no analyzer fix and no edits. Restore failed on the affected dependency, so the pin was applied manually.
 - `dotnet run --file tests/timewarp-dev-tools-tests/timewarp-dev-tools-hosting.add-timewarp-dev-tools.cs` passed 3/3 with the direct hosting dependency. Expect both run-mode overloads to add the resource and publish mode to omit it.
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-state.actions.cs` passed 3/3 for inspector state updates.
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-state.loop.cs` passed 4/4 for state registration and shared pause behavior.
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` passed 4/4 for State plugin rendering and routing.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated.render.cs` passed 13/13 for source generation and navigation in an in-memory Roslyn workspace.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs` passed 9/9 for tree rendering in an in-memory workspace.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed 5/5 for catalog discovery and filtering with the folder loader.
+- `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs` passed 5/5 in Chromium. The Playwright browse test picked the restored `sample-repository.slnx` fixture through the standalone host. Its default `SolutionRepositoryLoader` calls `MSBuildWorkspace.OpenSolutionAsync`. Both expected projects appeared.
+- Pull request CI runs the full collection through `TimeWarp.Jaribu.TestingPlatform`. The standalone runs use Jaribu directly and leave that integration to CI.
 - `ganda repo audit --fix` passed all 46 checks with 0 warnings and 0 failures.
 
 ## Review
