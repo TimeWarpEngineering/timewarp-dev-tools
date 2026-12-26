@@ -68,8 +68,6 @@ public sealed class RepositoryExplorer
 
   public static TimeSpan HeartbeatInterval { get; } = TimeSpan.FromSeconds(1);
 
-  private static StringComparer RootStringComparer { get; } = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
-
   public event Action? LoadStatusChanged;
 
   public RepositoryLoadStatus? RepositoryLoadStatus
@@ -195,7 +193,7 @@ public sealed class RepositoryExplorer
   {
     lock (GateLock)
     {
-      if (RecentRoots.Any(recentRoot => recentRoot.Generation > loadRun.Generation && RootStringComparer.Equals(recentRoot.Root, mappedRoot)))
+      if (RecentRoots.Any(recentRoot => recentRoot.Generation > loadRun.Generation && RepositoryRoots.AreEqual(recentRoot.Root, mappedRoot)))
       {
         return;
       }
@@ -203,7 +201,7 @@ public sealed class RepositoryExplorer
       RecentRoots =
       [
         .. RecentRoots
-          .Where(recentRoot => !RootStringComparer.Equals(recentRoot.Root, mappedRoot))
+          .Where(recentRoot => !RepositoryRoots.AreEqual(recentRoot.Root, mappedRoot))
           .Append(new RecentRoot(mappedRoot, loadRun.Generation))
           .OrderByDescending(recentRoot => recentRoot.Generation)
           .Take(RecentRepositoryLimit)

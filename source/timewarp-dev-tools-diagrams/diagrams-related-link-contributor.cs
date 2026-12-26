@@ -28,8 +28,6 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
 {
   public const string GroupName = "Diagrams";
 
-  private static readonly StringComparer RootStringComparer = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
-
   private readonly DiagramWorkspace DiagramWorkspace;
   private readonly TimeWarp.DevTools.RepoExplorer.RepositoryExplorer RepositoryExplorer;
 
@@ -56,12 +54,12 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
     DiagramCatalogResult diagramCatalogResult = await latest.WaitAsync(cancellationToken).ConfigureAwait(false);
     if (diagramCatalogResult.DiagramCatalog is not DiagramCatalog diagramCatalog)
     {
-      return diagramCatalogResult.RepositoryRoot is string failedRoot && SameRoot(relatedLinkRequest.RepositoryRoot, failedRoot)
+      return diagramCatalogResult.RepositoryRoot is string failedRoot && RepositoryRoots.AreEqual(relatedLinkRequest.RepositoryRoot, failedRoot)
         ? throw new InvalidOperationException(diagramCatalogResult.Message ?? $"Diagrams could not load {failedRoot}.")
         : [];
     }
 
-    if (!SameRoot(relatedLinkRequest.RepositoryRoot, diagramCatalog.RepositoryRoot))
+    if (!RepositoryRoots.AreEqual(relatedLinkRequest.RepositoryRoot, diagramCatalog.RepositoryRoot))
     {
       return [];
     }
@@ -90,7 +88,4 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
   public void Dispose() => DiagramWorkspace.CatalogChanged -= OnCatalogChanged;
 
   private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult) => LinksChanged?.Invoke();
-
-  private static bool SameRoot(string left, string right) =>
-    RootStringComparer.Equals(Path.TrimEndingDirectorySeparator(left), Path.TrimEndingDirectorySeparator(right));
 }

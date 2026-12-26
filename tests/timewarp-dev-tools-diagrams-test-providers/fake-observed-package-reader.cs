@@ -15,8 +15,6 @@ public sealed class FakeObservedPackageReader : ISolutionDiagramReader
 {
   public static readonly DiagramKind ObservedPackageDiagramKind = new("observed-package", "Observed Package Diagram", 0);
 
-  public DiagramKind DiagramKind => ObservedPackageDiagramKind;
-
   public IEnumerable<ModelReading> Read(SolutionFile solutionFile)
   {
     ArgumentNullException.ThrowIfNull(solutionFile);

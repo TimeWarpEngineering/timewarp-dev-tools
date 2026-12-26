@@ -18,8 +18,6 @@ public sealed class FakeStateMachineReader : IDiagramModelReader
 {
   public static readonly DiagramKind StateMachineDiagramKind = new("state-machine", "State Machines", 10);
 
-  public DiagramKind DiagramKind => StateMachineDiagramKind;
-
   public string Marker => "Machine.Named";
 
   public IEnumerable<ModelReading> Read(SourceFile sourceFile)

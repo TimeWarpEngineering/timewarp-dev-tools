@@ -61,6 +61,7 @@ namespace DiagramsPlugin_
   using TimeWarp.DevTools.Diagrams;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
   using TimeWarp.DevTools.Diagrams.TestProviders;
+  using TimeWarp.DevTools.RepoExplorer;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.Shell;
   using TimeWarp.DevTools.State;
@@ -180,7 +181,7 @@ namespace DiagramsPlugin_
     public static async Task ConfigurationFallback_Should_UseTheRepoExplorerKey()
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
-      webApplicationBuilder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [DiagramsOptions.RepoExplorerRepositoryRootKey] = "/from/repo-explorer" });
+      webApplicationBuilder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [RepoExplorerOptions.RepositoryRootKey] = "/from/repo-explorer" });
       webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddDiagrams());
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
       await using WebApplication webApplication = webApplicationBuilder.Build();

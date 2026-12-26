@@ -107,10 +107,14 @@ public static class TestProjectRule
   {
     ArgumentNullException.ThrowIfNull(relativePath);
     ArgumentNullException.ThrowIfNull(projectName);
-    string path = relativePath.Replace('\\', '/');
+    return IsInTestsFolder(relativePath) || projectName.EndsWith("-tests", StringComparison.OrdinalIgnoreCase);
+  }
+
+  public static bool IsInTestsFolder(string? relativePath)
+  {
+    string path = (relativePath ?? "").Replace('\\', '/');
     return path.StartsWith("tests/", StringComparison.OrdinalIgnoreCase)
-      || path.Contains("/tests/", StringComparison.OrdinalIgnoreCase)
-      || projectName.EndsWith("-tests", StringComparison.OrdinalIgnoreCase);
+      || path.Contains("/tests/", StringComparison.OrdinalIgnoreCase);
   }
 
   public static TestProjectVerdict Classify(ProjectMap projectMap, ImmutableDictionary<string, ImmutableArray<string>> frameworksByPath)

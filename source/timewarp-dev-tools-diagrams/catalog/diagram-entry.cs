@@ -55,11 +55,7 @@ public sealed record DiagramEntry
 
   public bool IsTestModel => IsTestPath(RelativePath);
 
-  public static bool IsTestPath(string? relativePath)
-  {
-    string path = (relativePath ?? "").Replace('\\', '/');
-    return path.StartsWith("tests/", StringComparison.OrdinalIgnoreCase) || path.Contains("/tests/", StringComparison.OrdinalIgnoreCase);
-  }
+  public static bool IsTestPath(string? relativePath) => TestProjectRule.IsInTestsFolder(relativePath);
 
   public static string IdFor(DiagramKind diagramKind, string? relativePath, string name)
   {

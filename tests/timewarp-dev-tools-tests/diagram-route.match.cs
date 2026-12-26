@@ -29,6 +29,7 @@ namespace DiagramRouteMatch_
 {
   using System.Collections.Immutable;
   using TimeWarp.DevTools.Diagrams.Catalog;
+  using TimeWarp.DevTools.RepoExplorer;
   using TimeWarp.DevTools.RepoExplorer.Map;
 
   [TestTag("Diagrams")]
@@ -173,6 +174,25 @@ namespace DiagramRouteMatch_
       DiagramTypeLink.ForFile(SampleMap.Create(), ModelPath).ShouldNotBeNull().FullName.ShouldBe("App.Models.OrderClasses");
       DiagramTypeLink.ForFile(SampleMap.Create(), "source/app/models/none.cs").ShouldBeNull();
       DiagramTypeLink.ForFile(SampleMap.Create(), null).ShouldBeNull();
+      await Task.CompletedTask;
+    }
+
+    public static async Task RepositoryRoots_Should_TrimSeparatorsAndRespectPlatformCase()
+    {
+      RepositoryRoots.AreEqual("/repositories/app", "/repositories/app/").ShouldBeTrue();
+      RepositoryRoots.AreEqual("/repositories/App/", "/repositories/app").ShouldBe(!OperatingSystem.IsLinux());
+      RepositoryRoots.AreEqual(null, null).ShouldBeTrue();
+      RepositoryRoots.AreEqual(null, "").ShouldBeFalse();
+      RepositoryRoots.AreEqual("/repositories/app", null).ShouldBeFalse();
+      await Task.CompletedTask;
+    }
+
+    public static async Task TestModels_Should_RequireATestsFolder()
+    {
+      DiagramEntry.IsTestPath(null).ShouldBeFalse();
+      DiagramEntry.IsTestPath(@"source\Tests\model.cs").ShouldBeTrue();
+      DiagramEntry.IsTestPath("tests/model.cs").ShouldBeTrue();
+      DiagramEntry.IsTestPath("source/app-tests/model.cs").ShouldBeFalse();
       await Task.CompletedTask;
     }
 
