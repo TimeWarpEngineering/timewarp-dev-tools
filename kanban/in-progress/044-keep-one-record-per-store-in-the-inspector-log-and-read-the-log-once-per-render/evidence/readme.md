@@ -1,0 +1,1 @@
+- evidence/inspector.png route /state principal anonymous look at the paused toolbar, three visible actions and the selected Increment diff from 0 to 1 covers Inspector
