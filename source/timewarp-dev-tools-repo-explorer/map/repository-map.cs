@@ -22,7 +22,7 @@
 // location it had before task 030. GeneratedOnly is a type with no handwritten declaration; the
 // counts below say how many there are, so the page can print them and Hide generated can drop them.
 // RouteSlug (task 030, review M1) is null for every type whose link is the slug of its full name;
-// the builder sets it only on a generated-only type whose slug an earlier type already answers, so
+// the builder sets it on a type whose slug an earlier type already answers, so
 // that type gets a link of its own (NodeRoute.TypeSlug).
 #endregion
 
