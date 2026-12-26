@@ -92,7 +92,7 @@ namespace StatePlugin_
       }
 
       changes.ShouldBe(2);
-      (await httpClient.GetStringAsync(stateUri)).ShouldContain("2 batches refused (over 1 MiB)");
+      (await httpClient.GetStringAsync(stateUri)).ShouldContain("2 span batches refused (over 1 MiB). Actions are missing.");
 
       inspectorLog.Clear(raiseChanged: true);
 

@@ -28,11 +28,11 @@
     @(Paused ? "Resume" : "Pause")
   </button>
   <button type="button" class="toolbar-button" @onclick="ClearLog" data-qa="clear">Clear</button>
+  <p class="count" data-qa="count">@Count</p>
   @if (OversizedBatchCount > 0)
   {
-    <p class="count" role="status" data-qa="oversized-batches">
-      @OversizedBatchCount @(OversizedBatchCount == 1 ? "batch" : "batches") refused (over 1 MiB)
+    <p class="refusal" role="status" data-qa="oversized-batches">
+      @OversizedBatchCount span @(OversizedBatchCount == 1 ? "batch" : "batches") refused (over 1 MiB). Actions are missing.
     </p>
   }
-  <p class="count" data-qa="count">@Count</p>
 </div>

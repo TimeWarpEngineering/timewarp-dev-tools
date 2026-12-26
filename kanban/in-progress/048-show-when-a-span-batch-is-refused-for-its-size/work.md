@@ -10,6 +10,7 @@
 - Change only what this card names. Stop before a release.
 
 ## Session
+- Fix pass 2, 2026-12-27. Updated the Design regions for paused notifications and count-only clears (M1). Separated the warning from the count, updated the render assertion and refreshed the screenshot (M2).
 
 - Implementation: Codex, task 048, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:03:18Z
@@ -26,7 +27,7 @@
 
 ## Results
 
-The State inspector now shows how many span batches exceeded 1 MiB. Each HTTP 413 from span ingest updates open inspectors without adding an action. Clear resets the shared count, and the toolbar hides the notice at zero. See the [inspector screenshot](evidence/inspector.png).
+The State inspector warns that actions are missing and shows how many span batches exceeded 1 MiB on a separate toolbar row. Each HTTP 413 from span ingest updates open inspectors without adding an action. Clear resets the shared count, and the toolbar hides the notice at zero. See the [inspector screenshot](evidence/inspector.png).
 
 ### Review
 
@@ -35,8 +36,8 @@ The State inspector now shows how many span batches exceeded 1 MiB. Each HTTP 41
 ### How to validate
 
 - Smoke — Open /state in a host with AddState, send two application/json posts over 1 MiB to /ingest/spans, then click Clear. For Playwright CLI I enabled AddState in a temporary copy of the Diagrams test host because the standalone host omits State.
-- Expect — Both requests return 413. The open toolbar shows “2 batches refused (over 1 MiB)” with zero actions and Clear removes the notice. Verified live. The host logged a 404 for hot-reload-settings.json, which did not affect the circuit.
-- `./bin/dev build` passed with zero warnings and errors after correcting three TWA0023 test variable names.
-- `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` passed 13/13.
-- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` passed 4/4.
-- `ganda repo audit --fix` passed with 47 checks, 0 failures and 4 warnings (build code style, task 040 landing, OIDC scope and written paths).
+- Expect — Both requests return 413. The open toolbar shows “2 span batches refused (over 1 MiB). Actions are missing.” with zero actions and Clear removes the notice. Playwright verified the separate warning row in both light and dark themes and confirmed that Clear removed it.
+- `./bin/dev build` passed with zero warnings and errors on the fix pass.
+- `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` passed 13/13 on the initial implementation. The fix pass changed only comments in the ingest code.
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` passed 4/4 on the fix pass.
+- `ganda repo audit --fix` passed with 47 checks, 0 failures and 4 warnings (build code style, task 040 and 043 landing, OIDC scope and written paths).
