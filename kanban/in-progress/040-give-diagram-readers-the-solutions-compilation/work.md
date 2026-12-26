@@ -24,6 +24,8 @@
 - Round 2: Done
 ## Notes
 
+On resume, PR [#38](https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38) passed CI at 994a491. GitHub reports conflicts with master. The implement oracle prohibits merging. A read-only projection against 8452b17 confirms conflicts in diagram-catalog-builder.cs, diagram-workspace.cs, i-diagram-model-reader.cs, the diagrams readme and diagram-catalog.reread.cs. Preserve the workspace batch, declared dependencies, solution redraws and reader error handling from master. Refresh retained compilations before reading the union of affected models and keep both sets of regression tests.
+
 Verified in Ramani that RamaniSourceCompilation emits empty stand-ins and ReadMethodGroup needs an ordinary static IMethodSymbol. This task supplies the DevTools contract. Ramani must adopt it separately. No release.
 
 The catalog requests compilations only for projects with matching files and shares immutable snapshots across state copies. Linked files use the first owning project. Live edits update all trees in a batch before readers run. Referenced compilations are updated recursively and shared by their dependents. Empty trees retain deleted paths for restoration. Reload for project membership changes.
@@ -36,10 +38,10 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 
 - Smoke — run the catalog tests below against the temporary sample repository.
 - Expect — the reader resolves Guards.Open on load and Guards.Close after editing both files in model-first order. A helper-only edit repairs an unresolved model. Deleting a referenced helper dims the drawing and restoring it clears the error. Broken edits keep the last good drawing and the watcher reloads a changed file.
-- `./bin/dev build` passed with zero warnings and errors after correcting state cloning, naming and nullable diagnostics.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 7 tests in fix pass 2.
+- `./bin/dev build` passed with zero warnings and errors on the resumed branch before integration.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 7 tests on the resumed branch before integration.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 5 tests in the initial pass.
-- `ganda repo audit --fix` passed 48 checks with no failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
+- `ganda repo audit --fix` reported 47 passed, 0 failed and 4 warnings on resume (build-code-style, kanban-landed, pull-request-id-token, written-paths).
 
 ### Review
 
