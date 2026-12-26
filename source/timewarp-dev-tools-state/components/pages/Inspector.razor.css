@@ -26,11 +26,6 @@
   padding: 0.85rem 1rem 1rem;
 }
 
-button:focus-visible {
-  outline: 2px solid var(--twe-blue-bright);
-  outline-offset: 2px;
-}
-
 @media (max-width: 800px) {
   .workspace {
     grid-template-columns: 1fr;
