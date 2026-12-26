@@ -21,6 +21,8 @@
 
 Before editing, confirmed the inspector defaulted to dark, repeated the light palette in a media query, and used #d97706 for all three hint selectors. Tree verb colors were fixed across themes.
 
+Round 1 fixes. M1 extends the contrast check to ink, muted, status and JSON text on hover, selected and initialization backgrounds, plus “no handler” on the shell surface. M2 documents the two-theme contrast check in the test file’s Purpose region.
+
 ## Spec corrections
 
 - Original location `RepoExplorerDetail.razor.css:238-271` is now `RepoExplorerRoute.razor.css:1-34`. The route component owns the detail verb colors. Share the tokens on the enclosing Repo Explorer page.
@@ -35,6 +37,6 @@ The inspector now defaults to Light and follows the shell's dark attribute. Hint
 - Expect. The GET row, heading and chain use the same color in each theme. The inspector shows a dark amber hint on white when Fluent removes the theme attribute.
 - Playwright CLI confirmed both GET colors and the inspector's #8a4e08 hint on white. The standalone host omits State, so a temporary local shell host registered AddState and seeded a truncated CounterState entry for the screenshot.
 - [Inspector hint](evidence/tokens.png), [dark tree](evidence/repo-explorer-tree-row.png), [light route](evidence/repo-explorer-route.png) and [evidence index](evidence/readme.md).
-- `./bin/dev build` passed with zero warnings and errors after moving a test comment into the Design region per TWA0053.
-- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-layout.browser.cs` passed all four tests.
+- `./bin/dev build` passed with zero warnings and errors on the round 1 fixes.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-layout.browser.cs` passed all four tests, including the expanded contrast check in both themes.
 - `ganda repo audit --fix` passed 47 checks with zero failures and four notices covering build code style, task 040, release OIDC and an unmatched written path.

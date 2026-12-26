@@ -11,6 +11,7 @@
 // inside the window and each scrolls on its own) at 1886 x 1030 and 1280 x 800 in both themes, the
 // Change repository popover works at 1280, and a route in the tree reaches its handler's type
 // through the route pane (task 021; the overview's handler link and its #type-… anchor are gone).
+// Also checks text contrast for shell, Repo Explorer and State inspector tokens in both themes.
 #endregion
 
 #region Design
@@ -309,13 +310,15 @@ namespace RepoExplorerLayout_
                   check('repo-verb-' + verb, 'devtools-' + surface);
                 for (const ink of ['ink', 'ink-muted']) check('devtools-' + ink, 'devtools-' + surface);
               }
-              for (const ink of ['ink', 'ink-soft', 'muted', 'warning', 'status-ok', 'status-error',
-                                 'json-key', 'json-string', 'json-number', 'json-bool']) {
+              check('devtools-danger-border', 'devtools-surface');
+              const rowInks = ['ink', 'muted', 'status-ok', 'status-error',
+                               'json-key', 'json-string', 'json-number', 'json-bool'];
+              for (const ink of [...rowInks, 'ink-soft', 'warning']) {
                 for (const surface of ['paper', 'background', 'background-soft'])
                   check('twe-' + ink, 'twe-' + surface);
               }
               for (const surface of ['paper-2', 'selected', 'init'])
-                check('twe-ink', 'twe-paper', 'twe-' + surface);
+                for (const ink of rowInks) check('twe-' + ink, 'twe-paper', 'twe-' + surface);
               check('twe-header-ink', 'twe-header');
               for (const change of ['added', 'removed', 'changed'])
                 check('twe-diff-' + change, 'twe-paper', 'twe-diff-' + change + '-bg');
