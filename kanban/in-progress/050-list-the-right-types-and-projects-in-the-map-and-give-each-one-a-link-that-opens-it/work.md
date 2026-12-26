@@ -2,6 +2,7 @@
 
 - Implementer, task 050, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:30:31Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 94e7ee6f-5209-4198-b555-833a4e0bfdb3, max-turns 80, artifacts verdict.json — 2026-12-26T18:32:11Z
 
 ## Goal (implementer restatement)
 
@@ -11,6 +12,10 @@
 - RR-explorer-core-04 — Use the project file's name without its extension when the project has a file path. The framework leaves the name and URL.
 - Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
