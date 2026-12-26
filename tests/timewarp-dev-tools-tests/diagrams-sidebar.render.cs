@@ -38,12 +38,9 @@ namespace DiagramsSidebar_
 {
   using TimeWarp.DevTools.TestSupport;
   using static TimeWarp.DevTools.TestSupport.TestRepository;
-  using System.Collections.Immutable;
   using System.Reflection;
   using Bunit;
   using Microsoft.AspNetCore.Components;
-  using Microsoft.CodeAnalysis;
-  using Microsoft.CodeAnalysis.Text;
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools.Diagrams;

@@ -47,15 +47,12 @@ namespace DiagramsPlugin_
 {
   using TimeWarp.DevTools.TestSupport;
   using static TimeWarp.DevTools.TestSupport.TestRepository;
-  using System.Collections.Immutable;
   using System.Text.Json;
   using Bunit;
   using Microsoft.AspNetCore.Builder;
   using Microsoft.AspNetCore.Components;
   using Microsoft.AspNetCore.Hosting;
   using Microsoft.AspNetCore.TestHost;
-  using Microsoft.CodeAnalysis;
-  using Microsoft.CodeAnalysis.Text;
   using Microsoft.Extensions.Configuration;
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.Hosting;

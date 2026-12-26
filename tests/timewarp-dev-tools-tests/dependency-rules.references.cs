@@ -1,6 +1,7 @@
 #!/usr/bin/env -S dotnet --
 #:package TimeWarp.Jaribu
 #:package Shouldly
+#:package TimeWarp.Amuru
 #:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
@@ -22,6 +23,7 @@ return await RunAllTests();
 namespace DependencyRules_
 {
   using System.Text.Json;
+  using TimeWarp.Amuru;
   using TimeWarp.DevTools.TestSupport;
 
   [TestTag("Contract")]
@@ -32,6 +34,13 @@ namespace DependencyRules_
 
     public static async Task RestoreGraph_Should_RespectDependencyDirections()
     {
+      string repositoryRoot = TestRepository.RepoRoot();
+      CommandOutput restoreCommandOutput = await DotNet.Restore()
+        .WithProject(Path.Combine(repositoryRoot, "timewarp-dev-tools.slnx"))
+        .WithNoValidation()
+        .CaptureAsync();
+      restoreCommandOutput.Success.ShouldBeTrue(restoreCommandOutput.Combined);
+
       const string generator = "TimeWarp.Mediator.Generators";
       const string shell = "TimeWarp.DevTools.Shell";
       string[] domains = ["Ramani", "Muundo", "Taratibu", "Ganda"];
@@ -46,14 +55,14 @@ namespace DependencyRules_
         ("host", ["repo-explorer", "shell"], ["TimeWarp.DevTools.State", "TimeWarp.DevTools.Diagrams"], [generator])
       ];
 
-      string source = Path.Combine(TestRepository.RepoRoot(), "source");
+      string source = Path.Combine(repositoryRoot, "source");
       const string prefix = "timewarp-dev-tools-";
       Directory.GetFiles(source, "*.csproj", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension)
         .Order().ShouldBe(rules.Select(rule => prefix + rule.Project).Order());
       foreach ((string project, string[] references, string[] excluded, string[] required) in rules)
       {
         string assets = Path.Combine(source, prefix + project, "obj", "project.assets.json");
-        File.Exists(assets).ShouldBeTrue($"Build the solution first. Missing {assets}");
+        File.Exists(assets).ShouldBeTrue($"Restore did not produce {assets}");
         using JsonDocument jsonDocument = JsonDocument.Parse(await File.ReadAllTextAsync(assets));
         JsonElement restoreJsonElement = jsonDocument.RootElement.GetProperty("project").GetProperty("restore");
         foreach (JsonProperty frameworkJsonProperty in restoreJsonElement.GetProperty("frameworks").EnumerateObject())

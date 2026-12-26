@@ -29,9 +29,6 @@ namespace DiagramCatalogBuild_
 {
   using TimeWarp.DevTools.TestSupport;
   using static TimeWarp.DevTools.TestSupport.TestRepository;
-  using System.Collections.Immutable;
-  using Microsoft.CodeAnalysis;
-  using Microsoft.CodeAnalysis.Text;
   using Microsoft.Extensions.Logging.Abstractions;
   using Microsoft.Extensions.Options;
   using TimeWarp.DevTools.Diagrams;

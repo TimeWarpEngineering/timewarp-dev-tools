@@ -42,12 +42,9 @@ namespace DiagramsRelatedLinks_
 {
   using TimeWarp.DevTools.TestSupport;
   using static TimeWarp.DevTools.TestSupport.TestRepository;
-  using System.Collections.Immutable;
   using AngleSharp.Dom;
   using Bunit;
   using Microsoft.AspNetCore.Components;
-  using Microsoft.CodeAnalysis;
-  using Microsoft.CodeAnalysis.Text;
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.DependencyInjection.Extensions;
   using Microsoft.Extensions.Hosting;

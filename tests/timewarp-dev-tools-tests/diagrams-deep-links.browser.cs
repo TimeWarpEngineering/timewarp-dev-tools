@@ -36,7 +36,6 @@ namespace DiagramsDeepLinksBrowser_
 {
   using TimeWarp.DevTools.TestSupport;
   using static TimeWarp.DevTools.TestSupport.TestRepository;
-  using System.Net;
   using System.Text.Json;
   using Microsoft.Playwright;
   using static TimeWarp.DevTools.TestSupport.BrowserWaits;

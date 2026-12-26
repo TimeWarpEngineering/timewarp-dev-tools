@@ -1,5 +1,5 @@
 #region Purpose
-// Keep the Repo Explorer exclusions consistent across assembly and restoreCommandOutput checks.
+// Keep the Repo Explorer exclusions consistent across the compiled assembly and restore graph checks.
 #endregion
 
 #region Design

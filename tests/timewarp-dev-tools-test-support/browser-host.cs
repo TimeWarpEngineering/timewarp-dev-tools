@@ -14,7 +14,7 @@ public sealed class BrowserHost : IAsyncDisposable
   private Task<CommandOutput>? HostRun;
   private IPlaywright? Playwright;
   public IBrowser Browser { get; private set; } = null!;
-  public Uri BaseUri { get; } = new($"http://127.0.0.1:{FreePort()}/");
+  public Uri BaseUri { get; private set; } = null!;
 
   public static string CopyFixture(string name)
   {
@@ -45,6 +45,7 @@ public sealed class BrowserHost : IAsyncDisposable
       .CaptureAsync();
     buildCommandOutput.Success.ShouldBeTrue(buildCommandOutput.Combined);
 
+    BaseUri = new($"http://127.0.0.1:{FreePort()}/");
     DotNetRunBuilder dotNetRunBuilder = DotNet.Run()
       .WithProject(hostProject)
       .WithConfiguration("Release")

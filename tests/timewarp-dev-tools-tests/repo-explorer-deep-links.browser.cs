@@ -33,7 +33,6 @@ namespace RepoExplorerDeepLinks_
 {
   using TimeWarp.DevTools.TestSupport;
   using static TimeWarp.DevTools.TestSupport.TestRepository;
-  using System.Net;
   using Microsoft.Playwright;
   using static TimeWarp.DevTools.TestSupport.BrowserWaits;
 

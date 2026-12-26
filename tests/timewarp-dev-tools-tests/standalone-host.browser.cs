@@ -11,9 +11,9 @@
 #endregion
 
 #region Design
-// SetupOnce builds the host (Release), starts it with dotnet run --no-build on a free loopback port
-// in Development (so the static web assets manifest serves _framework and _content), waits for the
-// plugins endpoint, restores the Repo Explorer fixture, and installs Chromium for Playwright (a no-op
+// SetupOnce restores the Repo Explorer fixture, builds the host in Release and starts it with
+// dotnet run --no-build on a free loopback port in Development so the static web assets manifest
+// serves _framework and _content. It waits for the plugins endpoint and installs Chromium (a no-op
 // when it is already installed). Chromium runs without Playwright's --hide-scrollbars default, so a
 // scroll bar takes width the way it does in a desktop browser.
 // The host gets an empty RepoExplorer__RepositoryRoot, so the run matches `dotnet run --project`
@@ -41,7 +41,6 @@ namespace StandaloneHost_
 {
   using TimeWarp.DevTools.TestSupport;
   using static TimeWarp.DevTools.TestSupport.TestRepository;
-  using System.Net;
   using System.Text.Json;
   using Microsoft.Playwright;
 
