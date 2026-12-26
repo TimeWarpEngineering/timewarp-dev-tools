@@ -30,7 +30,7 @@ Move the remaining copied test setup into the shared test project, and check dep
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 Task 038 already supplied the non-packable support project. Its browser wait helpers remain in place. The shared fixture accepts a host project, fixture folder and environment, while each suite owns its data and scrollbar choice. Generated mediator registration stays in each runfile. The graph test restores the solution itself before reading the seven project graphs.
@@ -125,4 +125,7 @@ Moved browser startup and cleanup, bUnit rendering and routing, repository fixtu
 - M3 — Corrected the dependency exclusions purpose and standalone host startup order.
 - M4 — Removed unused networking imports in ten browser tests and unused immutable collection and Roslyn imports in six diagram tests.
 - The goal restatement matches the task. No misread.
-- Files: `review/review-framework.md` and `review/round-1/`.
+- Round 2 on ec698af (effort 2, roster: general): M1 through M4 are fixed. No new findings.
+- Final counts: 0 open, 4 fixed (2 suggestions and 2 nits), 0 wontfix.
+- Disposition: clean.
+- Files: `review/review-framework.md`, `review/round-1/` and `review/round-2/`.
