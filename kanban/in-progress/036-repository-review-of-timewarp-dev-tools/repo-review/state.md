@@ -1,5 +1,101 @@
 # Repository review state
 
+- Decisions: unknown
+- Verification: awaiting RR-shell-01, RR-shell-02, RR-shell-03, RR-shell-04, RR-shell-05, RR-shell-06, RR-shell-07, RR-state-01, RR-state-02, RR-state-03, RR-state-04, RR-state-05, RR-state-06, RR-state-07, RR-state-08, RR-state-09, RR-state-10, RR-state-11, RR-state-12, RR-state-13, RR-state-14, RR-explorer-core-01, RR-explorer-core-02, RR-explorer-core-03, RR-explorer-core-04, RR-explorer-core-05, RR-explorer-core-06, RR-explorer-core-07, RR-explorer-core-08, RR-explorer-core-09, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-04, RR-diagrams-05, RR-diagrams-06, RR-diagrams-07, RR-diagrams-08, RR-diagrams-09, RR-diagrams-10, RR-diagrams-11, RR-diagrams-12, RR-diagrams-13, RR-explorer-ui-01, RR-explorer-ui-02, RR-explorer-ui-03, RR-explorer-ui-04, RR-explorer-ui-06, RR-explorer-ui-07, RR-explorer-ui-08, RR-explorer-ui-10, RR-explorer-ui-11, RR-explorer-ui-12, RR-explorer-ui-13, RR-explorer-ui-14, RR-explorer-ui-15, RR-delivery-01, RR-delivery-02, RR-delivery-03, RR-delivery-04, RR-delivery-05, RR-delivery-06, RR-delivery-07, RR-delivery-08, RR-delivery-09, RR-delivery-10, RR-delivery-11, RR-delivery-12, RR-tests-01, RR-tests-02, RR-tests-03, RR-tests-04, RR-tests-05, RR-tests-06, RR-x-01, RR-x-02 (not double-checked: 0, correction not confirmed: 14)
+- Coverage: partial (see coverage.md)
+- Delivery: incomplete
+- Correction not confirmed: 14 RR-state-02, RR-state-07, RR-state-11, RR-explorer-core-08, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-08, RR-diagrams-09, RR-diagrams-12, RR-delivery-02, RR-delivery-05, RR-tests-02, RR-x-01
+- Not double-checked: 0
+- Verified RR-x-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-x-02
+- Revised RR-x-01: grok-4.7
+- Verified RR-x-01 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-x-01
+- Verified RR-tests-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-tests-06
+- Verified RR-tests-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-tests-05
+- Verified RR-tests-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-tests-04
+- Verified RR-tests-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-tests-03
+- Revised RR-tests-02: grok-4.7
+- Verified RR-tests-02 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-tests-02
+- Verified RR-tests-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-tests-01
+- Verified RR-delivery-12 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-12
+- Verified RR-delivery-11 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-11
+- Verified RR-delivery-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-10
+- Verified RR-delivery-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-09
+- Verified RR-delivery-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-08
+- Verified RR-delivery-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-07
+- Verified RR-delivery-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-06
+- Revised RR-delivery-05: grok-4.7
+- Verified RR-delivery-05 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-05
+- Verified RR-delivery-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-04
+- Verified RR-delivery-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-03
+- Revised RR-delivery-02: grok-4.7
+- Verified RR-delivery-02 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-02
+- Verified RR-delivery-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-delivery-01
+- Verified RR-explorer-ui-15 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-15
+- Verified RR-explorer-ui-14 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-14
+- Verified RR-explorer-ui-13 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-13
+- Verified RR-explorer-ui-12 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-12
+- Verified RR-explorer-ui-11 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-11
+- Verified RR-explorer-ui-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-10
+- Verified RR-explorer-ui-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-08
+- Verified RR-explorer-ui-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-07
+- Verified RR-explorer-ui-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-06
+- Verified RR-explorer-ui-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-04
+- Verified RR-explorer-ui-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-03
+- Verified RR-explorer-ui-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-02
+- Verified RR-explorer-ui-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-ui-01
+- Verified RR-diagrams-13 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-13
+- Revised RR-diagrams-12: grok-4.7
+- Verified RR-diagrams-12 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-12
+- Verified RR-diagrams-11 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-11
+- Verified RR-diagrams-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-10
+- Revised RR-diagrams-09: grok-4.7
+- Verified RR-diagrams-09 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-09
+- Revised RR-diagrams-08: grok-4.7
+- Verified RR-diagrams-08 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-08
+- Verified RR-diagrams-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-07
+- Verified RR-diagrams-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-06
+- Verified RR-diagrams-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-05
+- Verified RR-diagrams-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-04
+- Revised RR-diagrams-03: grok-4.7
+- Verified RR-diagrams-03 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-03
+- Revised RR-diagrams-02: grok-4.7
+- Verified RR-diagrams-02 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-02
+- Revised RR-diagrams-01: grok-4.7
+- Verified RR-diagrams-01 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-diagrams-01
+- Verified RR-explorer-core-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-core-09
+- Revised RR-explorer-core-08: grok-4.7
+- Verified RR-explorer-core-08 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-core-08
+- Verified RR-explorer-core-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-core-07
+- Verified RR-explorer-core-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-core-06
+- Verified RR-explorer-core-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-core-05
+- Verified RR-explorer-core-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-core-04
+- Verified RR-explorer-core-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-core-03
+- Verified RR-explorer-core-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-core-02
+- Verified RR-explorer-core-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-explorer-core-01
+- Verified RR-state-14 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-14
+- Verified RR-state-13 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-13
+- Verified RR-state-12 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-12
+- Revised RR-state-11: grok-4.7
+- Verified RR-state-11 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-11
+- Verified RR-state-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-10
+- Verified RR-state-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-09
+- Verified RR-state-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-08
+- Revised RR-state-07: grok-4.7
+- Verified RR-state-07 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-07
+- Verified RR-state-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-06
+- Verified RR-state-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-05
+- Verified RR-state-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-04
+- Verified RR-state-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-03
+- Revised RR-state-02: grok-4.7
+- Verified RR-state-02 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-02
+- Verified RR-state-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-state-01
+- Verified RR-shell-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-07
+- Verified RR-shell-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-06
+- Verified RR-shell-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-05
+- Verified RR-shell-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-04
+- Verified RR-shell-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-03
+- Verified RR-shell-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-02
+- Verified RR-shell-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-01
 - Phase: challenge
 - Status: active
 - Next action: challenge round 2 (not started): write `challenge/round-2/<challenger>.md` with one verdict for each finding round 1 revised (RR-state-02, RR-state-07, RR-state-11, RR-explorer-core-08, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-08, RR-diagrams-09, RR-diagrams-12, RR-x-01, RR-delivery-02, RR-delivery-05, RR-tests-02); read the corrected claim in `challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md` and the cited code; the challenger must be other than grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df, which revised them; no misses were raised
