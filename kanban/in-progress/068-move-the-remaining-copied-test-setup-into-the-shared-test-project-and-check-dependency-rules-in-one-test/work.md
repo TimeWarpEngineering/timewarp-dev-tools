@@ -1,0 +1,87 @@
+## Session
+
+- Implementation on 2026-12-27 in the claimed task 068 worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:18:02Z
+
+## Goal (implementer restatement)
+
+Move the remaining copied test setup into the shared test project, and check dependency rules in one test.
+
+- RR-tests-03 — Use one non-packable test support project next to the diagram test providers.
+- Share browser host start, stop, readiness wait and free port with the host project, fixture folder and environment as parameters. Make the shared wait asynchronous.
+- Share RoutedPage, the router stand-in.
+- Share one bUnit context factory.
+- Share RepoRoot.
+- Share FolderRepositoryLoader and FileRepositoryLoader.
+- Share AddProject for in-memory repositories.
+- Share in-process test server setup for State and ingest.
+- Keep each file runnable on its own.
+- RR-tests-05 — Write one test over observed project and package edges with a small table of allowed directions for I1, I2, I4, I6, I8 and the host's allowed plugins.
+- Delete the three text tests and the second graph reader. Keep the two compiled-assembly checks.
+- RR-tests-06 — Compare Hue with a fixed number.
+- Delete the first Replace swapping door for door.
+- Poll the scale instead of a fixed 100 ms pause.
+- Delete tests/.gitkeep.
+- Check each place before changing it. Change only what this card names. Stop before a release.
+
+## Notes
+
+Task 038 already supplied the non-packable support project. Its browser wait helpers remain in place. The shared fixture accepts a host project, fixture folder and environment, while each suite owns its data and scrollbar choice. Generated mediator registration stays in each runfile. The graph test reads restore output after the solution build.
+
+The first tree run timed out in ProjectAndSlice_Should_OpenAndCloseFromTheirRow after one assertion check. Awaiting bUnit's asynchronous assertions kept the same 30-second limit and expectations. The rerun passed all nine cases.
+
+## Results
+
+Moved browser startup and cleanup, bUnit rendering and routing, repository fixtures, and State test servers into the existing test support project. One restore graph test checks dependency rules across seven production projects alongside the two compiled-assembly checks. The store badge test now pins the expected hue, and the wheel test waits for zoom. Removed a redundant string replacement and the empty test placeholder.
+
+### How to validate
+
+- Smoke — Build the solution, then run the files below sequentially. The installed CLI has no files parameter on test.
+- Expect — All 263 cases across 45 runfiles pass, including browser navigation, zoom, fixture reloads and dependency checks.
+- `./bin/dev build` passed with zero warnings and zero errors after correcting analyzer findings and preserving the loader callbacks.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dependency-rules.references.cs` passed 1.
+- `dotnet run --file tests/timewarp-dev-tools-tests/action-log-list.columns.cs` passed 1.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-contract.references.cs` passed 1.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-page.navigation.cs` passed 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-shell.favicon.cs` passed 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed 8.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed 10.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs` passed 7.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed 15.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-host.browser.cs` passed 7.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-layout.browser.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs` passed 13.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed 8.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed 7.
+- `dotnet run --file tests/timewarp-dev-tools-tests/folder-browser.list.cs` passed 6.
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-state.actions.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-state.loop.cs` passed 4.
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-view.create.cs` passed 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/manifest-ingest-endpoint.cs` passed 16.
+- `dotnet run --file tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs` passed 4.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-deep-links.browser.cs` passed 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated.render.cs` passed 13.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.browser.cs` passed 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.render.cs` passed 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-keyboard.render.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-large-tree.browser.cs` passed 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-layout.browser.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-matrix.browser.cs` passed 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-matrix.render.cs` passed 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs` passed 14.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-progress.render.cs` passed 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-recent.render.cs` passed 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-related-links.browser.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-related-links.render.cs` passed 11.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-route-tree.render.cs` passed 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-routes.render.cs` passed 9.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs` passed 9 after the asynchronous wait fix.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer.references.cs` passed 1.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` passed 6.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.progress.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` passed 13.
+- `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs` passed 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/store-badge.label.cs` passed 8.
+- `dotnet run --file tests/timewarp-dev-tools-tests/timewarp-dev-tools-hosting.add-timewarp-dev-tools.cs` passed 3.
+- `ganda repo audit --fix` passed with 48 checks passed, zero failures and three advisories (build-code-style, pull-request-id-token and written-paths).
