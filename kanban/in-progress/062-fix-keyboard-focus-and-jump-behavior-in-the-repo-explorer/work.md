@@ -15,6 +15,7 @@ Fix keyboard focus and jump behavior in the Repo Explorer
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 98039097-dc66-4a40-b80f-4dc61d44e53f, max-turns 80, artifacts verdict.json — 2026-12-26T19:52:07Z
 
 Fix pass 2 · Confirmed that focusInput selected the query after scope clicks and that the design notes omitted the new focus and reveal behavior.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:55:30Z
 
 ## Results
 
