@@ -12,6 +12,7 @@
 ## Session
 
 Confirmed both reader loops enumerate unguarded, ModelReading has no dependency paths, and the watcher filters events by model and solution conventions.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:00:49Z
 
 ## Results
 
