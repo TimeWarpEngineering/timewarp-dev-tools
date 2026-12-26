@@ -2,6 +2,7 @@
 
 - Implementation under ganda task work 049 (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:23:20Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c0b1668c-9e70-4aff-bb39-05cd4cf1bf4e, max-turns 120, artifacts verdict.json — 2026-12-26T23:25:12Z
 
 ## Goal (implementer restatement)
 
@@ -11,6 +12,10 @@
 - RR-explorer-ui-08. The verb colors in the tree's route rows are hard to read, most of all in the dark theme. Define the four verb colors once as custom properties with a value per theme, darken the light ones, and use them in both files.
 - Add one contrast test over all the color tokens.
 - Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
