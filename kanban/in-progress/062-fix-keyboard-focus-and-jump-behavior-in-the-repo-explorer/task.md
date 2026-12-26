@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-explorer-ui-03:** Holding Arrow Down to the end of the tree can leave keyboard focus on the wrong row.
-- [ ] **RR-explorer-ui-04:** Jumping to the node that is already selected does not bring it into view.
-- [ ] **RR-explorer-ui-07:** Pressing `/` in the open jump box can move focus to the filter behind it.
-- [ ] **RR-explorer-ui-13:** The Change repository popover does not manage keyboard focus.
+- [x] **RR-explorer-ui-03:** Holding Arrow Down to the end of the tree can leave keyboard focus on the wrong row.
+- [x] **RR-explorer-ui-04:** Jumping to the node that is already selected does not bring it into view.
+- [x] **RR-explorer-ui-07:** Pressing `/` in the open jump box can move focus to the filter behind it.
+- [x] **RR-explorer-ui-13:** The Change repository popover does not manage keyboard focus.
 
 ## Findings
 

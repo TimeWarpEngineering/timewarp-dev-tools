@@ -35,7 +35,8 @@ export function attach(root) {
   }
 
   const onDocumentKeyDown = event => {
-    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || !root.isConnected || isTextField(event.target)) {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || !root.isConnected || isTextField(event.target)
+        || document.querySelector('[aria-modal="true"]')) {
       return;
     }
 

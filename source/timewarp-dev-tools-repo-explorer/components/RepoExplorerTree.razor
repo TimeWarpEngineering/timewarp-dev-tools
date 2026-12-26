@@ -72,6 +72,8 @@
   private SidebarTree SidebarTreeOnScreen = new([]);
   private string? ActiveRowKey;
   private string? TreeChosenKey;
+  [Parameter] public int RevealRequest { get; set; }
+  private int SeenRevealRequest;
   private string? SeenSelectedNodeKey;
   private bool FocusPending;
   private SidebarTree? FocusRequestedOnTree;
@@ -128,12 +130,14 @@
 
   private async Task RevealSelectionAsync()
   {
-    if (ModuleJSObjectReference is null || SelectedNodeKey == SeenSelectedNodeKey)
+    bool jumpRequested = RevealRequest != SeenRevealRequest;
+    if (ModuleJSObjectReference is null || (!jumpRequested && SelectedNodeKey == SeenSelectedNodeKey))
     {
       return;
     }
 
-    bool chosenHere = SelectedNodeKey is not null && SelectedNodeKey == TreeChosenKey;
+    SeenRevealRequest = RevealRequest;
+    bool chosenHere = !jumpRequested && SelectedNodeKey is not null && SelectedNodeKey == TreeChosenKey;
     SeenSelectedNodeKey = SelectedNodeKey;
     TreeChosenKey = null;
     if (chosenHere || SelectedNodeKey is not string selectedNodeKey || SidebarTreeOnScreen.IndexOf(selectedNodeKey) is not (int index and >= 0))
@@ -232,10 +236,10 @@
 
     string rowKey = ActiveRowKey is string activeRowKey && SidebarTreeOnScreen.IndexOf(activeRowKey) >= 0 ? activeRowKey : sidebarRowKey.SidebarRow.Key;
     SidebarMove sidebarMove = SidebarTreeOnScreen.Move(rowKey, keyboardEventArgs.Key);
-    if (sidebarMove.FocusKey is string focusKey)
+    if (sidebarMove.FocusKey is string focusKey && (focusKey != rowKey || sidebarMove.SidebarFold is not null))
     {
       ActiveRowKey = focusKey;
-      FocusPending = focusKey != rowKey || sidebarMove.SidebarFold is not null;
+      FocusPending = true;
       FocusRestoreOnly = focusKey == rowKey;
       FocusRequestedOnTree = SidebarTreeOnScreen;
     }

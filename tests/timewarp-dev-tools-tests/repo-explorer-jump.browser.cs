@@ -132,6 +132,11 @@ namespace RepoExplorerJumpBrowser_
       try
       {
         await WaitForPaneAsync(page, "overview");
+        await page.Locator("[data-qa=repo-explorer-change]").ClickAsync();
+        await WaitForFocusAsync(page, "repo-explorer-path");
+        await page.Keyboard.PressAsync("Escape");
+        await WaitForFocusAsync(page, "repo-explorer-change");
+
         ILocator filterLocator = page.Locator("[data-qa=repo-explorer-filter]");
         await filterLocator.FocusAsync();
 
@@ -140,6 +145,9 @@ namespace RepoExplorerJumpBrowser_
         await WaitForFocusAsync(page, "repo-explorer-jump-input");
         (await page.Locator("[data-qa=repo-explorer-jump]").GetAttributeAsync("aria-modal")).ShouldBe("true");
 
+        await page.Locator("[data-qa=repo-explorer-jump-scope]").First.FocusAsync();
+        await page.Keyboard.PressAsync("/");
+        await WaitForFocusAsync(page, "repo-explorer-jump-scope");
         await page.Keyboard.PressAsync("Escape");
         await page.Locator("[data-qa=repo-explorer-jump]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 10_000 });
         await WaitForFocusAsync(page, "repo-explorer-filter");
@@ -187,7 +195,7 @@ namespace RepoExplorerJumpBrowser_
         await Assertions.Expect(page.Locator("[data-qa=repo-explorer-jump-result][data-kind=type]")).ToHaveCountAsync(0);
         (await page.Locator("[data-qa=repo-explorer-jump-result]").CountAsync()).ShouldBeGreaterThan(0);
         await page.Locator("[data-qa=repo-explorer-jump-scope][data-kind=type]").ClickAsync();
-        await page.Locator("[data-qa=repo-explorer-jump-input]").FocusAsync();
+        await WaitForFocusAsync(page, "repo-explorer-jump-input");
         await page.Keyboard.PressAsync("Control+A");
         await page.Keyboard.TypeAsync("GetTodoHandler");
         await Assertions.Expect(firstResultLocator).ToHaveAttributeAsync("data-match", "exact");
@@ -199,6 +207,18 @@ namespace RepoExplorerJumpBrowser_
         await Assertions.Expect(page.Locator("[data-qa=repo-explorer-node][aria-current=true]")).ToHaveAttributeAsync("data-node-key", HandlerKey);
         (await page.Locator("[data-qa=repo-explorer-project][data-project=sample-application]").GetAttributeAsync("data-open")).ShouldBe("true");
         (await page.EvaluateAsync<string?>("() => window.repoExplorerMarker")).ShouldBe("kept", "Enter in the jump box reloaded the page.");
+
+        ILocator selectedLocator = page.Locator("[data-qa=repo-explorer-node][aria-current=true]");
+        await selectedLocator.PressAsync("ArrowLeft");
+        await Assertions.Expect(page.Locator("[data-qa=repo-explorer-slice] [data-row-key]:focus")).ToHaveCountAsync(1);
+        await page.Keyboard.PressAsync("ArrowLeft");
+        await Assertions.Expect(selectedLocator).ToHaveCountAsync(0);
+        await page.EvaluateAsync("() => delete document.querySelector('[data-qa=repo-explorer-sidebar]').dataset.revealed");
+        await page.Keyboard.PressAsync("Control+K");
+        await WaitForFocusAsync(page, "repo-explorer-jump-input");
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(selectedLocator).ToHaveAttributeAsync("data-node-key", HandlerKey);
+        await Assertions.Expect(page.Locator("[data-qa=repo-explorer-sidebar]")).ToHaveAttributeAsync("data-revealed", HandlerKey);
 
         await GoBackToAsync(page, "/repo-explorer");
         await WaitForPaneAsync(page, "overview");

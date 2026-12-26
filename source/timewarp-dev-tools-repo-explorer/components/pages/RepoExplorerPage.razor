@@ -66,6 +66,10 @@
   // the box still holds the text it had when that load started, so typing during a load is kept.
   private string PathDraft = "";
   private bool Subscribed;
+  private int RevealRequest;
+  private ElementReference PathInput;
+  private ElementReference ChangeButton;
+  private bool PopoverWasOpen;
   private string? AskedRelatedLinksKey;
   private RepositoryMap? AskedRelatedLinksMap;
 
@@ -233,10 +237,38 @@
 
   private Task CloseBrowserAsync() => RepoExplorerState.CloseFolderBrowser();
 
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (!RendererInfo.IsInteractive || IsLoading || RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is null)
+    {
+      return;
+    }
+
+    bool open = RepoExplorerState.ChooserOpen;
+    if (open != PopoverWasOpen)
+    {
+      PopoverWasOpen = open;
+      await (open ? PathInput : ChangeButton).FocusAsync(preventScroll: true);
+    }
+  }
+
   private Task ToggleChooserAsync() => RepoExplorerState.SetChooserOpen(!RepoExplorerState.ChooserOpen);
 
   private Task OnChooserKeyDownAsync(KeyboardEventArgs keyboardEventArgs) =>
     keyboardEventArgs.Key == "Escape" ? RepoExplorerState.SetChooserOpen(false) : Task.CompletedTask;
+
+  // A jump reopens folded ancestors even when the URL already names the hit.
+  // Signal the tree after expansion so it can scroll an unchanged selection again.
+  private async Task JumpAsync(string subPath)
+  {
+    await RepoExplorerState.FollowRoute(subPath);
+    RevealRequest++;
+    if (subPath != SubPath)
+    {
+      await RepoExplorerState.NavigateToNode(BasePath.TrimEnd('/') + "/" + subPath);
+    }
+  }
 
   // The URL follows the selection after a tree click (RepoExplorerTree's OnSelectionChanged); a
   // click on the node already in the URL adds no history entry.
@@ -299,12 +331,12 @@
     <span class="bar-actions">
       @if (shownRepositoryMap is RepositoryMap jumpRepositoryMap)
       {
-        <RepoExplorerJumpBox RepositoryMap="jumpRepositoryMap" BasePath="@BasePath" />
+        <RepoExplorerJumpBox RepositoryMap="jumpRepositoryMap" OnJump="JumpAsync" />
       }
       <button type="button" class="reload" data-qa="repo-explorer-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
       @if (!chooserInPlace)
       {
-        <button type="button" data-qa="repo-explorer-change" aria-haspopup="dialog" aria-controls="repo-explorer-chooser"
+        <button @ref="ChangeButton" type="button" data-qa="repo-explorer-change" aria-haspopup="dialog" aria-controls="repo-explorer-chooser"
                 aria-expanded="@(RepoExplorerState.ChooserOpen ? "true" : "false")" @onclick="ToggleChooserAsync">Change repository…</button>
       }
     </span>
@@ -315,7 +347,7 @@
            role="@(chooserInPlace ? null : "dialog")" aria-label="Change repository" @onkeydown="OnChooserKeyDownAsync">
         <div class="chooser" data-qa="repo-explorer-chooser">
           <label class="chooser-label" for="repo-explorer-path">Repository</label>
-          <input id="repo-explorer-path" class="chooser-path mono" type="text" spellcheck="false" autocomplete="off"
+          <input @ref="PathInput" id="repo-explorer-path" class="chooser-path mono" type="text" spellcheck="false" autocomplete="off"
                  placeholder="/path/to/repository" data-qa="repo-explorer-path"
                  @bind="PathDraft" @bind:event="oninput" @onkeydown="OnPathKeyDownAsync" />
           <button type="button" data-qa="repo-explorer-open" disabled="@loading" @onclick="OpenTypedPathAsync">Open</button>
@@ -417,7 +449,7 @@
       : null;
     <div class="explorer-body" data-qa="repo-explorer-body">
       <RepoExplorerTree RepositoryMap="repositoryMap" SelectedNodeKey="@selectedNodeKey"
-                        OnSelectionChanged="NavigateToSelectionAsync" />
+                        RevealRequest="RevealRequest" OnSelectionChanged="NavigateToSelectionAsync" />
 
       <div class="explorer-detail" data-qa="repo-explorer-detail">
         @if (RepoExplorerState.MatrixShown && RepoExplorerState.RouteMessage is null)

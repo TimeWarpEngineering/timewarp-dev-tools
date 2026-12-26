@@ -13,15 +13,11 @@
   // keys) reuses the last JumpResult. The list shows the first JumpIndex.DefaultCap hits and says
   // how many matched; each scope chip shows its kind's matches and turns the kind on or off.
   // The highlighted hit's facts (kind, project › slice, path:line, match class) show beside the
-  // list. Enter, or a click on a hit, dispatches NavigateToNode with the hit's deep link (NodeRoute):
-  // the URL changes with a history entry, and the page's FollowRoute selects the node, opens the
-  // tree down to it and the tree scrolls it into view, as for any link (tasks 020, 021, 023), so
-  // Back returns to the previous pane. The box then closes.
+  // list. Enter or a click asks the page to reveal the hit, even at the current URL.
   // Whether the box is open, the query text, the scopes and the highlighted row are
   // component-local: the open state of a local panel and the text bound to an input are
   // presentational UI state (tw-blazor's exemption), and nothing else on the page reads them.
-  // The one user interaction with an effect outside the box, opening a result, is the
-  // NavigateToNode action. Escape closes the box; repo-explorer-jump.js holds the shortcut, the
+  // Escape closes the box; repo-explorer-jump.js holds the shortcut, the
   // focus into the box and back to where it was, the Tab wrap and the scroll of the highlighted row.
   // The box is an aria-modal dialog: the query is a combobox whose aria-activedescendant names the
   // highlighted option of the listbox. The box carries data-query (the trimmed query its results
@@ -38,8 +34,7 @@
 
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = default!;
 
-  // The plugin's base path (/repo-explorer); a hit's deep link is BasePath/{sub-path}.
-  [Parameter, EditorRequired] public string BasePath { get; set; } = "";
+  [Parameter, EditorRequired] public EventCallback<string> OnJump { get; set; }
 
   private ElementReference RootElementReference;
   private IJSObjectReference? ModuleJSObjectReference;
@@ -54,8 +49,6 @@
   private string Query = "";
   private ImmutableHashSet<JumpKind> Scopes = [.. JumpIndex.Kinds];
   private int ActiveIndex;
-
-  private RepoExplorerState RepoExplorerState => GetState<RepoExplorerState>();
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
@@ -179,6 +172,7 @@
 
   private void ToggleScope(JumpKind jumpKind)
   {
+    FocusInputPending = true;
     Scopes = Scopes.Contains(jumpKind) ? Scopes.Remove(jumpKind) : Scopes.Add(jumpKind);
     ActiveIndex = 0;
     ShowActivePending = true;
@@ -219,7 +213,7 @@
   private async Task OpenAsync(JumpHit jumpHit)
   {
     CloseBox();
-    await RepoExplorerState.NavigateToNode(BasePath.TrimEnd('/') + "/" + jumpHit.JumpEntry.SubPath);
+    await OnJump.InvokeAsync(jumpHit.JumpEntry.SubPath);
   }
 
   private static string KindLabel(JumpKind jumpKind) => jumpKind switch
