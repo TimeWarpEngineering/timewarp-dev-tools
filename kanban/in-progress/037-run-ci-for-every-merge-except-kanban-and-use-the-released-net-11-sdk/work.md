@@ -30,7 +30,3 @@ Pushes to master and main now run CI for any change outside `kanban/`, so a docu
 - `./bin/dev build` passed on SDK 11.0.101 with zero warnings and zero errors.
 - No production source or test files changed, so no targeted runfiles apply.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and three warnings (build-code-style, pull-request-id-token and written-paths). The workflow retained the new filter and SDK settings.
-
-## Blocked
-
-2026-12-26: Land timewarp-ganda task 944’s shared workflow template fix removing dotnet-quality: 'preview', then resume task 037.
