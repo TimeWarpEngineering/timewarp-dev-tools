@@ -19,6 +19,8 @@
 
 ## Notes
 
+Round 1 M1 — Updated the Deep links section to explain which handwritten type keeps the original link and how later links are numbered.
+
 Confirmed the declaration filter included extension blocks, the route allocator let handwritten duplicates reuse the first slug, and both scan returns used Roslyn's target-specific name. Kept anchors separate because existing generated links use a different suffix.
 
 ## Results
@@ -29,7 +31,7 @@ Repo Explorer now lists the containing type once without listing its extension b
 
 - Smoke — Build the in-memory map for two targets of app-a and one of app-b, then follow each project and Clock link.
 - Expect — Two projects and two types. The links `projects/app-a` and `projects/app-b` open the corresponding projects. The links `types/app-shared-clock` and `types/app-shared-clock-2` open their respective Clock declarations.
-- `./bin/dev build` passed with zero warnings and errors after moving the regression into a standalone file and fixing analyzer naming diagnostics.
-- `dotnet run --file tests/timewarp-dev-tools-tests/repository-map-builder.links.cs` passed 1/1.
+- `./bin/dev build` passed with zero warnings and errors on implementation and the M1 fix pass.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-map-builder.links.cs` passed 1/1 on implementation and the M1 fix pass.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated.render.cs` passed 13/13.
-- `ganda repo audit --fix` passed on retry after GitHub rate-limited the visibility lookup. 47 passed, 0 failed, 4 warnings.
+- `ganda repo audit --fix` passed on retry after GitHub rate-limited the visibility lookup. 47 passed, 0 failed, 4 warnings. The M1 fix pass had 48 passed, 0 failed and 3 warnings.
