@@ -13,6 +13,8 @@
 
 Confirmed both reader loops enumerate unguarded, ModelReading has no dependency paths, and the watcher filters events by model and solution conventions.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:00:49Z
+- Review oracle: round 1, effort 2, axis general, model claude-opus-5-6, Done on b9cfbb8. 2026-12-27
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 464badc1-72fd-48a3-b949-54f04d48237b, max-turns 120, artifacts verdict.json, disposition.md — 2026-12-26T21:04:10Z
 
 ## Results
 
@@ -26,3 +28,14 @@ Diagram readers can list other files in `ModelReading.DependencyPaths`. Live rel
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed 8 of 8 including watcher dependency edits, reader failures and cancellation.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed 10 of 10 including stale drawings and watcher recovery.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and three advisories (build-code-style, pull-request-id-token, written-paths).
+
+### Review disposition
+
+- Round 1, effort 2, roster general. Reviewed `b9cfbb82138134cc7b678e6eb7ee88fb066e1804`.
+- Final counts: bug 0, suggestion 0, nit 2 (both `wontfix`, constructed trigger), open 0.
+- Disposition: `accepted-exceptions`. M1 is the workspace catch that lets cancellation escape a load. M2 is a reader that throws before it has named any dependency. No org reader or loader does either today.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
