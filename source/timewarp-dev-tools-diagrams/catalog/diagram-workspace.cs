@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// During the initial load the readers have yet to declare their dependencies.
 // A replacement wakes LatestAsync without cancelling the previous load. Completion callbacks read the current snapshot on the circuit.
 // Circuits and prerender share one load. OpenAsync replaces the configured repository in memory.
 // LatestAsync follows replacements. Missing paths, missing solutions and loader errors become page messages.
@@ -243,7 +244,7 @@ public sealed class DiagramWorkspace : IDisposable
       Logger.LogInformation("Diagrams read {RepositoryRoot}: {Count} diagrams.", repositoryRoot, diagramCatalogResult.DiagramCatalog?.Entries.Length ?? 0);
       return diagramCatalogResult;
     }
-    catch (Exception exception)
+    catch (Exception exception) when (exception is not OperationCanceledException)
     {
       Logger.LogWarning(exception, "Diagrams could not load {RepositoryRoot}.", repositoryRoot);
       return DiagramCatalogResult.FromMessage(repositoryRoot, $"Loading the repository at {repositoryRoot} failed: {exception.Message}");
@@ -366,12 +367,14 @@ public sealed class DiagramWorkspace : IDisposable
       }
     }
 
-    if (DiagramCatalogBuilder.IsModelFile(root, path))
+    bool dependency = SnapshotDiagramCatalogResult is null
+      || SnapshotDiagramCatalogResult.DiagramCatalog?.Entries.Any(diagramEntry => diagramEntry.DependencyPaths.Contains(path)) == true;
+    if (dependency || DiagramCatalogBuilder.IsModelFile(root, path))
     {
       PendingPaths.Add(path);
-      return true;
     }
-    else if (SolutionExtensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+
+    if (SolutionExtensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
       && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
     {
       PendingSolution = true;
@@ -380,7 +383,7 @@ public sealed class DiagramWorkspace : IDisposable
       return true;
     }
 
-    return PendingFolders.Contains(path);
+    return PendingPaths.Contains(path) || PendingFolders.Contains(path);
   }
 
   private void OnDebounced(long generation)
@@ -437,6 +440,8 @@ public sealed class DiagramWorkspace : IDisposable
           break;
         }
 
+        paths.UnionWith(diagramCatalog.Entries.SelectMany(diagramEntry => diagramEntry.DependencyPaths)
+          .Where(path => DiagramCatalogBuilder.IsUnder(folder, path)));
         paths.UnionWith(diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram)
           .Select(diagramEntry => diagramEntry.FilePath).OfType<string>().Where(path => DiagramCatalogBuilder.IsUnder(folder, path)));
         try
@@ -462,15 +467,7 @@ public sealed class DiagramWorkspace : IDisposable
         return;
       }
 
-      foreach (string path in paths.Order(StringComparer.Ordinal))
-      {
-        diagramCatalog = DiagramCatalogBuilder.Reread(diagramCatalog, path, Interlocked.Increment(ref Version));
-      }
-
-      if (solution)
-      {
-        diagramCatalog = DiagramCatalogBuilder.RereadSolution(diagramCatalog, Interlocked.Increment(ref Version));
-      }
+      diagramCatalog = DiagramCatalogBuilder.RereadChanges(diagramCatalog, paths, solution, Interlocked.Increment(ref Version));
     }
     catch (Exception exception)
     {

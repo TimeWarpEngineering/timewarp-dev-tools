@@ -3,6 +3,8 @@
 #endregion
 
 #region Design
+// Materialize here because an iterator can fail after yielding a reading.
+// Expand once against the original snapshot. Two changed inputs can share a model.
 // BuildAsync loads the root .slnx through the Repo Explorer's IRepositoryLoader (MSBuildWorkspace,
 // design-time only), takes the solution's C# documents and project files, and releases its
 // lease: the catalog keeps paths and drawings, never the Roslyn solution. Each document is read
@@ -26,6 +28,8 @@ namespace TimeWarp.DevTools.Diagrams.Catalog;
 
 public sealed class DiagramCatalogBuilder
 {
+  private static readonly DiagramKind ReaderErrorDiagramKind = new("reader-error", "Reader errors", int.MaxValue);
+
   private readonly IRepositoryLoader RepositoryLoader;
   private readonly RepositoryLoadOwner? RepositoryLoadOwner;
   private readonly IDiagramModelReader[] DiagramModelReaders;
@@ -84,7 +88,7 @@ public sealed class DiagramCatalogBuilder
         .Order(StringComparer.Ordinal)
     ];
 
-    List<DiagramEntry> diagramEntries = [.. ReadSolution(repositoryRoot, solutionPath, projectPaths)];
+    List<DiagramEntry> diagramEntries = [.. ReadSolution(repositoryRoot, solutionPath, projectPaths, [])];
     foreach (string documentPath in documentPaths)
     {
       cancellationToken.ThrowIfCancellationRequested();
@@ -103,17 +107,43 @@ public sealed class DiagramCatalogBuilder
   {
     ArgumentNullException.ThrowIfNull(diagramCatalog);
     ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-    if (!IsLiveModelFile(diagramCatalog, filePath))
+    return RereadChanges(diagramCatalog, [Path.GetFullPath(filePath)], false, version);
+  }
+
+  internal DiagramCatalog RereadChanges(DiagramCatalog diagramCatalog, HashSet<string> paths, bool solution, long version)
+  {
+    HashSet<string> models = new(paths.Where(path => IsLiveModelFile(diagramCatalog, path)), StringComparer.Ordinal);
+    foreach (DiagramEntry diagramEntry in diagramCatalog.Entries)
     {
-      return diagramCatalog;
+      if (diagramEntry.DependencyPaths.Any(paths.Contains))
+      {
+        if (diagramEntry.IsSolutionDiagram)
+        {
+          solution = true;
+        }
+        else if (diagramEntry.FilePath is string modelPath)
+        {
+          models.Add(modelPath);
+        }
+      }
     }
 
+    foreach (string model in models.Order(StringComparer.Ordinal))
+    {
+      diagramCatalog = RereadModel(diagramCatalog, model, version);
+    }
+
+    return solution ? RereadSolution(diagramCatalog, version) : diagramCatalog;
+  }
+
+  private DiagramCatalog RereadModel(DiagramCatalog diagramCatalog, string filePath, long version)
+  {
     string relativePath = DiagramReferences.RelativePath(diagramCatalog.RepositoryRoot, filePath);
     DiagramEntry[] previousDiagramEntries = [.. diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram && diagramEntry.RelativePath == relativePath)];
     bool exists = File.Exists(filePath);
     ImmutableArray<DiagramDiagnostic> fileSyntaxErrors = [];
     string? source = null;
-    List<DiagramEntry> readDiagramEntries = exists ? ReadFile(diagramCatalog.RepositoryRoot, filePath, parseWithoutMarker: previousDiagramEntries.Length > 0, out fileSyntaxErrors, out source) : [];
+    List<DiagramEntry> readDiagramEntries = exists ? ReadFile(diagramCatalog.RepositoryRoot, filePath, previousDiagramEntries, out fileSyntaxErrors, out source) : [];
     List<DiagramEntry> fileDiagramEntries = [];
     foreach (DiagramEntry readDiagramEntry in readDiagramEntries)
     {
@@ -152,7 +182,7 @@ public sealed class DiagramCatalogBuilder
     DiagramEntry[] previousDiagramEntries = [.. diagramCatalog.Entries.Where(diagramEntry => diagramEntry.IsSolutionDiagram)];
     ImmutableArray<DiagramEntry> diagramEntries =
     [
-      .. ReadSolution(diagramCatalog.RepositoryRoot, diagramCatalog.Source, diagramCatalog.ProjectPaths)
+      .. ReadSolution(diagramCatalog.RepositoryRoot, diagramCatalog.Source, diagramCatalog.ProjectPaths, previousDiagramEntries)
         .Select(diagramEntry => diagramEntry.KeepDrawingOf(previousDiagramEntries.FirstOrDefault(previousDiagramEntry => previousDiagramEntry.Id == diagramEntry.Id))),
       .. diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram),
     ];
@@ -197,7 +227,7 @@ public sealed class DiagramCatalogBuilder
     return !segments.Any(segment => segment.StartsWith('.') || segment.Equals("bin", StringComparison.OrdinalIgnoreCase) || segment.Equals("obj", StringComparison.OrdinalIgnoreCase));
   }
 
-  private List<DiagramEntry> ReadSolution(string repositoryRoot, string solutionPath, IEnumerable<string> projectPaths)
+  private List<DiagramEntry> ReadSolution(string repositoryRoot, string solutionPath, IEnumerable<string> projectPaths, DiagramEntry[] previousDiagramEntries)
   {
     if (SolutionDiagramReaders.Length == 0)
     {
@@ -218,13 +248,58 @@ public sealed class DiagramCatalogBuilder
     List<DiagramEntry> diagramEntries = [];
     foreach (ISolutionDiagramReader solutionDiagramReader in SolutionDiagramReaders)
     {
-      foreach (ModelReading modelReading in solutionDiagramReader.Read(solutionFile))
-      {
-        diagramEntries.Add(ToDiagramEntry(modelReading, solutionPath, solutionFile.RelativePath, source) with { IsSolutionDiagram = true });
-      }
+      diagramEntries.AddRange(ReadEntries(solutionDiagramReader, () => solutionDiagramReader.Read(solutionFile),
+        repositoryRoot, solutionPath, solutionFile.RelativePath, source, previousDiagramEntries, solution: true));
     }
 
     return diagramEntries;
+  }
+
+  private static List<DiagramEntry> ReadEntries
+  (
+    object reader,
+    Func<IEnumerable<ModelReading>> read,
+    string repositoryRoot,
+    string filePath,
+    string relativePath,
+    string? source,
+    DiagramEntry[] previousDiagramEntries,
+    bool solution
+  )
+  {
+    string readerName = reader.GetType().FullName ?? reader.GetType().Name;
+    try
+    {
+      return [.. read().Select(modelReading => ToDiagramEntry(modelReading, filePath, relativePath, source) with
+      {
+        ReaderName = readerName,
+        IsSolutionDiagram = solution,
+        DependencyPaths = [.. modelReading.DependencyPaths.Select(path => Path.GetFullPath(path, repositoryRoot))],
+      })];
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+      DiagramDiagnostic diagramDiagnostic = DiagramDiagnostic.Error($"{readerName}: {exception.Message}", relativePath, 0);
+      List<DiagramEntry> failed = [.. previousDiagramEntries.Where(diagramEntry => diagramEntry.ReaderName == readerName)
+        .Select(diagramEntry => diagramEntry with { Source = source, Diagnostics = [diagramDiagnostic], IsStale = diagramEntry.Svg is not null })];
+      if (failed.Count > 0)
+      {
+        return failed;
+      }
+
+      return [new DiagramEntry
+      {
+        Id = DiagramEntry.IdFor(ReaderErrorDiagramKind, relativePath, readerName),
+        DiagramKind = ReaderErrorDiagramKind,
+        Name = readerName,
+        ReaderName = readerName,
+        FilePath = filePath,
+        RelativePath = relativePath,
+        Source = source,
+        IsSolutionDiagram = solution,
+        Diagnostics = [diagramDiagnostic],
+      }];
+    }
   }
 
   private static DiagramEntry ToDiagramEntry(ModelReading modelReading, string filePath, string relativePath, string? source) =>
@@ -244,13 +319,13 @@ public sealed class DiagramCatalogBuilder
     };
 
   private List<DiagramEntry> ReadFile(string repositoryRoot, string filePath) =>
-    ReadFile(repositoryRoot, filePath, parseWithoutMarker: false, out _, out _);
+    ReadFile(repositoryRoot, filePath, [], out _, out _);
 
   private List<DiagramEntry> ReadFile
   (
     string repositoryRoot,
     string filePath,
-    bool parseWithoutMarker,
+    DiagramEntry[] previousDiagramEntries,
     out ImmutableArray<DiagramDiagnostic> fileSyntaxErrors,
     out string? source
   )
@@ -271,7 +346,7 @@ public sealed class DiagramCatalogBuilder
 
     source = text;
     IDiagramModelReader[] diagramModelReaders = [.. DiagramModelReaders.Where(diagramModelReader => text.Contains(diagramModelReader.Marker, StringComparison.Ordinal))];
-    if (diagramModelReaders.Length == 0 && !parseWithoutMarker)
+    if (diagramModelReaders.Length == 0 && previousDiagramEntries.Length == 0)
     {
       return [];
     }
@@ -281,10 +356,8 @@ public sealed class DiagramCatalogBuilder
     List<DiagramEntry> diagramEntries = [];
     foreach (IDiagramModelReader diagramModelReader in diagramModelReaders)
     {
-      foreach (ModelReading modelReading in diagramModelReader.Read(sourceFile))
-      {
-        diagramEntries.Add(ToDiagramEntry(modelReading, filePath, relativePath, text));
-      }
+      diagramEntries.AddRange(ReadEntries(diagramModelReader, () => diagramModelReader.Read(sourceFile),
+        repositoryRoot, filePath, relativePath, text, previousDiagramEntries, solution: false));
     }
 
     return diagramEntries;

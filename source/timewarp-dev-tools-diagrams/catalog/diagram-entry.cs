@@ -49,6 +49,10 @@ public sealed record DiagramEntry
 
   public ImmutableDictionary<string, string> Elements { get; init; } = ImmutableDictionary<string, string>.Empty;
 
+  internal ImmutableArray<string> DependencyPaths { get; init; } = [];
+
+  internal string? ReaderName { get; init; }
+
   public bool HasErrors => Diagnostics.Any(diagramDiagnostic => diagramDiagnostic.IsError);
 
   public string Reference => DiagramReferences.Format(RelativePath, Line, Name);
