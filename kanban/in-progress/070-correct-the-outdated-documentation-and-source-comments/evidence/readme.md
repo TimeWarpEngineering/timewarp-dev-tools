@@ -1,0 +1,1 @@
+- evidence/repo-explorer-page.png route /repo-explorer principal anonymous local visitor look at the Recent list and the missing-solution message ending after the folder path covers RepoExplorerPage

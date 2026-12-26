@@ -10,10 +10,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-12:** Documentation drift: the template host, plugin state registration, and dev CLI comments.
-- [ ] **RR-diagrams-13:** Documentation drift: solution diagrams, the version number, and what a load runs.
-- [ ] **RR-explorer-core-09:** Documentation drift: the readme omits recent repositories, and comments name variables instead of things.
-- [ ] **RR-explorer-ui-15:** Documentation drift: null related-link requests, the prerender's loading line, and tree keys.
+- [x] **RR-delivery-12:** Documentation drift: the template host, plugin state registration, and dev CLI comments.
+- [x] **RR-diagrams-13:** Documentation drift: solution diagrams, the version number, and what a load runs.
+- [x] **RR-explorer-core-09:** Documentation drift: the readme omits recent repositories, and comments name variables instead of things.
+- [x] **RR-explorer-ui-15:** Documentation drift: null related-link requests, the prerender's loading line, and tree keys.
 
 ## What to do
 
