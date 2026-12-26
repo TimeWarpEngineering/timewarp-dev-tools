@@ -31,7 +31,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Checked references in source and tests against the findings. The toolbar reads the shared log. StoreWork still needs LatestSequence to update the render label. The 13 token names had no stylesheet consumers before the cleanup.
@@ -64,3 +64,5 @@ Removed unused inspector actions, duplicate pause state, unused log and manifest
 
 - Round 1, effort 2, roster general, reviewed at 8e7f403. Findings: 1 suggestion open (M1), 1 nit open (M2), 0 bugs. The goal restatement matches the task.
 - Fixed M1 by deleting the two tokens left unused after removing .mast and .theme. The toolbar and tabs still use --twe-header-ink. Fixed M2 by deleting the isolated button rule from Inspector, which renders buttons only through children.
+- Round 2, effort 1, roster general, reviewed the fix delta at 005ff3a. M1 and M2 are fixed and there are no new findings. Final counts: 0 open, 2 fixed, 0 wontfix.
+- Disposition: clean. Artifacts: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
