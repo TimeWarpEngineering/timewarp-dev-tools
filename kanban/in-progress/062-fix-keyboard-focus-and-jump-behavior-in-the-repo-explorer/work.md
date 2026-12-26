@@ -12,12 +12,15 @@ Fix keyboard focus and jump behavior in the Repo Explorer
 
 2026-12-27 · Confirmed all four findings in the claimed tree. A boundary key overwrote pending focus, the page and tree skipped unchanged routes and keys, the slash listener lacked a modal guard, and the chooser dispatched state without moving focus.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:49:22Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 98039097-dc66-4a40-b80f-4dc61d44e53f, max-turns 80, artifacts verdict.json — 2026-12-26T19:52:07Z
 
 ## Results
 
 Repo Explorer now preserves pending keyboard focus at the tree boundary. Jumping to the current node reopens its ancestors and scrolls it into view without adding a history entry. The sidebar ignores slash while a modal is open, scope clicks return focus to the query, and Change repository moves focus into the path field and back to its button on close.
 
 [Repository chooser and tree](evidence/repo-explorer-page.png) · [Jump box](evidence/repo-explorer-jump-box.png) · [Evidence notes](evidence/readme.md)
+
+Review round 1 (effort 1, general): 2 open suggestions, M1 and M2. No bugs or nits. Disposition is pending a fix pass. Details are in `review/round-1/`.
 
 ### How to validate
 
@@ -27,3 +30,7 @@ Repo Explorer now preserves pending keyboard focus at the tree boundary. Jumping
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.browser.cs` passed 2/2.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-large-tree.browser.cs` passed 2/2.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three advisories covering build code style, PR OIDC permissions and the unmatched `_Imports.cs` path in `.editorconfig`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
