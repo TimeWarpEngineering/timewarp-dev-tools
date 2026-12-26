@@ -5,6 +5,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9e5ab122-8cb9-49c7-be01-bc533a50e1c7, max-turns 120, artifacts verdict.json — 2026-12-26T20:31:42Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T20:39:57Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T20:47:27Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T20:51:41Z
 
 ## Goal (implementer restatement)
 
@@ -22,6 +23,7 @@
 - M4. Run and record the existing open, progress, reread and render suites.
 - M5. Keep a successful first load for the other plugin’s first read. Start a watcher before the loader runs and retire on changes, errors, Open or Reload. Test both orders for one load and one disposal.
 - M6. Gate the first load, add a file under the root, then start the second read and expect two loads with the file visible to the second reader.
+- M7. Add .razor and .cshtml to IsInput because the map lists generated types. Extend the added-file tests and expect two loads.
 
 ## Review
 
@@ -31,6 +33,8 @@
 - For M4 the walk reserves the full suite for CI. The local CLI has no test files parameter, so the named suites and every Repo Explorer render file ran as standalone runfiles in sequence.
 - Round 2: Blocked — open M5, M6
 - M5 and M6. Checked the prerender and map sequence and the owner’s retirement on completion. The owner now watches before loading and checks input metadata again at handoff to catch writes whose events are still queued. This adds two directory scans for a shared read. If observation fails, readers load independently.
+- Round 3: Blocked — open M7
+- M7. The watcher and handoff comparison use the same input filter. Both include Razor components and views because the map lists their generated types.
 
 ## Notes
 
@@ -42,7 +46,7 @@ The catalog builder and explorer each called the loader and disposed its result.
 
 ## Results
 
-Repo Explorer and Diagrams share one solution load for an unchanged root, even when prerender completes before the map starts. A joining reader receives the current stage and subsequent progress. An edit during or after loading, a watcher failure or a failed load forces a fresh read. Open, Reload and full watcher rebuilds invalidate the load. Active readers finish before the owner disposes the workspace. Both pages use one folder browser and keep independent repository selections.
+Repo Explorer and Diagrams share one solution load for an unchanged root, even when prerender completes before the map starts. A joining reader receives the current stage and subsequent progress. A change to a watched input, including .razor and .cshtml files, during or after loading, a watcher failure or a failed load forces a fresh read. Open, Reload and full watcher rebuilds invalidate the load. Active readers finish before the owner disposes the workspace. Both pages use one folder browser and keep independent repository selections.
 
 ### How to validate
 
@@ -62,7 +66,7 @@ Repo Explorer and Diagrams share one solution load for an unchanged root, even w
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs` passed all 9 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` passed all 6 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.progress.cs` passed all 3 tests.
-- `dotnet run --file tests/timewarp-dev-tools-tests/repository-load-owner.share.cs` passed all 8 tests, including both sequential orders and a file added during a paused load.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-load-owner.share.cs` passed all 10 tests. Adding either a .razor component or a .cshtml view between reads triggered two loads and exposed the new path to the second reader.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 5 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed all 13 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed all 7 tests.
