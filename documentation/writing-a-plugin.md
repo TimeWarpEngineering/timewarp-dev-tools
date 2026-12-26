@@ -117,7 +117,8 @@ The root component is any Razor component. It needs no `@page`. The shell render
   styles clip `body` (`overflow: hidden`), so a page-level scroll never shows.
 - If the component throws, the shell shows an error panel in the plugin's page with a Retry
   button. Navigation and the other plugins keep working.
-- The shell registers TimeWarp.State states from each plugin's assembly. Skip that registration
+- The shell's own state (theme) is not part of the contract.
+  The shell registers TimeWarp.State states from each plugin's assembly. Skip that registration
   in `ConfigureServices`. For the host's generated mediator to register the handlers, opt in with
   `[assembly: MediatorAssembly]` and `[assembly: MediatorScope(typeof(ClientPipeline))]`.
 

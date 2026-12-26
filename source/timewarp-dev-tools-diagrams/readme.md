@@ -6,7 +6,9 @@ agentic workflow: an agent or an IDE edits a model's `.cs` file, and the open pa
 drawing, the file's source, and any diagnostics. There is no code editor, no chat box, and no layout
 editing in the page.
 
-For local development only. Open only repositories you trust. Loading a solution runs an MSBuild
+For local development only. Keep the host on localhost. The plugin itself makes no network calls.
+
+Open only repositories you trust. Loading a solution runs an MSBuild
 design-time build, which can execute targets from project files and imported `.props` and `.targets`
 files. The viewer does not start the application.
 
