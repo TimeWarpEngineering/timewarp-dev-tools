@@ -1,0 +1,34 @@
+## Goal (implementer restatement)
+
+- Give diagram readers the solution's compilation
+- **RR-static-readers-01:** DevTools cannot draw a machine that names a static method from another file, and both org product machines do.
+- **Change:** a diagram reader gets one file today. Let it also get the real compilation of the project, which DevTools already loads.
+- **Why here:** `IDiagramModelReader` belongs to that repository. This is option (c) of open task 051.
+- **Where:** `DT/ramani-source-compilation.cs:105-130` compiles one file and adds empty stand-ins for missing types. `GEN/interpreter/machine-interpreter.arguments.cs:225-247` needs the real method.
+- **Fix:** give the readers a real compilation of the project. Open task 051 has the same preferred fix.
+- Check that each place still looks as described before changing it. The review read snapshot b4d8a17c8.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- 2026-12-27 implementer, claimed task 040.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:06:17Z
+
+## Notes
+
+Verified in Ramani that RamaniSourceCompilation emits empty stand-ins and ReadMethodGroup needs an ordinary static IMethodSymbol. This task supplies the DevTools contract. Ramani must adopt it separately. No release.
+
+The catalog requests compilations only for projects with matching files and shares immutable snapshots across state copies. Linked files use the first owning project. Live edits update cached trees, but only the edited file is redrawn. Reload for project membership changes.
+
+## Results
+
+Diagram readers can resolve static methods declared in sibling files through SourceFile.Compilation and the matching syntax tree. The existing Read signature and standalone syntax-only constructor remain compatible. A regression test binds a method group before and after edits to the helper and model files.
+
+### How to validate
+
+- Smoke — run the catalog tests below against the temporary sample repository.
+- Expect — the reader resolves Guards.Open on load and Guards.Close after editing both files. Broken edits keep the last good drawing and the watcher reloads a changed file.
+- `./bin/dev build` passed with zero warnings and errors after correcting state cloning, naming and nullable diagnostics.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 5 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 5 tests.
+- `ganda repo audit --fix` passed 48 checks with no failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
