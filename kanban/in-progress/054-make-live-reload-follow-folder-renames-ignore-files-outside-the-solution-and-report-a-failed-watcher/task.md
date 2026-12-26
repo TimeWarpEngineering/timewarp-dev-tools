@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-01:** Live reload misses a renamed folder, and then lists its models twice.
-- [ ] **RR-diagrams-02:** When the file watcher fails, the page still says "Live".
-- [ ] **RR-diagrams-05:** Live reload adds models that are not in the solution.
+- [x] **RR-diagrams-01:** Live reload misses a renamed folder, and then lists its models twice.
+- [x] **RR-diagrams-02:** When the file watcher fails, the page still says "Live".
+- [x] **RR-diagrams-05:** Live reload adds models that are not in the solution.
 
 ## What to do
 
