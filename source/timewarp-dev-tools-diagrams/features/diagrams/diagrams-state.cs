@@ -7,6 +7,8 @@
 #region Design
 // Per circuit. Which repository the host draws is DiagramWorkspace's (a singleton), so every circuit
 // and a browser reload see the same choice; this state holds what this page shows of it.
+// DiagramCatalogResult and CollapsedKinds are immutable snapshots. Handlers replace them on
+// a load or a fold, so [CloneShared] lets page actions reuse both without copying their entries.
 // Entry ids can be reused on live reload. Adopt picks a selection when the
 // current one is gone: the first model outside test code, else the first model, else the first
 // solution diagram (DiagramEntry.IsSolutionDiagram).

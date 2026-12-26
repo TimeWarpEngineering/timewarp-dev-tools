@@ -6,6 +6,8 @@
 #region Design
 // Per circuit. Which repository the host maps is RepositoryExplorer's (a singleton), so every
 // circuit and a browser reload see the same choice; this state holds what this page shows of it.
+// RepositoryExplorerResult and RelatedLinkGroups are immutable snapshots. Handlers replace them
+// whole, so [CloneShared] preserves their identity when a tree action leaves the pane unchanged.
 // FolderListing is null while the browse control is closed. ChooserOpen is the Change repository
 // popover; with no map on screen the page shows the chooser without it.
 // The tree (task 019): Filter and HideTests only change what RepositoryTreeView lists. HideTests
@@ -98,6 +100,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   public string? RelatedLinksKey { get; private set; }
 
+  [CloneShared]
   public ImmutableArray<RelatedLinkGroup> RelatedLinkGroups { get; private set; } = [];
 
   public long RelatedLinksGeneration { get; private set; }
