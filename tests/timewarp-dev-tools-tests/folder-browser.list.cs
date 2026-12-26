@@ -2,6 +2,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -21,6 +22,7 @@ return await RunAllTests();
 
 namespace FolderBrowser_
 {
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using TimeWarp.DevTools.RepoExplorer.Browsing;
 
   [TestTag("RepoExplorer")]
@@ -120,16 +122,7 @@ namespace FolderBrowser_
       await Task.CompletedTask;
     }
 
-    private static string FixturesRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      string root = directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
-      return Path.Combine(root, "tests", "fixtures", "repo-explorer");
-    }
+    private static string FixturesRoot() =>
+      Path.Combine(RepoRoot(), "tests", "fixtures", "repo-explorer");
   }
 }

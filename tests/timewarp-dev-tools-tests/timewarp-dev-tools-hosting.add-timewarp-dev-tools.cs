@@ -2,6 +2,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:project $(SourceDirectory)timewarp-dev-tools-hosting/timewarp-dev-tools-hosting.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -23,6 +24,7 @@ return await RunAllTests();
 
 namespace TimeWarpDevToolsHosting_
 {
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using Aspire.Hosting;
   using Aspire.Hosting.ApplicationModel;
   using Aspire.Hosting.Dotnet;
@@ -94,17 +96,8 @@ namespace TimeWarpDevToolsHosting_
       return environmentCallbackContext.EnvironmentVariables.ToDictionary(keyValuePair => keyValuePair.Key, keyValuePair => keyValuePair.Value);
     }
 
-    internal static string HostProjectPath([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      string root = directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
-      return Path.Combine(root, "source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj");
-    }
+    internal static string HostProjectPath() =>
+      Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj");
   }
 
   public sealed class StandaloneHostProject : IProjectMetadata

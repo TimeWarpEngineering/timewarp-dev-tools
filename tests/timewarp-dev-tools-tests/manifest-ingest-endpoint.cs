@@ -7,6 +7,7 @@
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -25,6 +26,7 @@ return await RunAllTests();
 
 namespace ManifestIngestEndpoint_
 {
+  using TimeWarp.DevTools.TestSupport;
   using System.Net;
   using System.Net.Http.Json;
   using System.Text;
@@ -265,14 +267,7 @@ namespace ManifestIngestEndpoint_
   {
   public static async Task<(WebApplication HostWebApplication, HttpClient SessionHttpClient)> StartAsync()
   {
-    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
-    webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddState());
-    webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
-
-    WebApplication webApplication = webApplicationBuilder.Build();
-    webApplication.MapTimeWarpDevTools();
-    await webApplication.StartAsync();
+    WebApplication webApplication = await TestHosts.StartStateAsync(serviceCollection => serviceCollection.AddGeneratedMediator<ClientPipeline>());
     return (webApplication, webApplication.GetTestClient());
   }
 }

@@ -1,9 +1,8 @@
 #!/usr/bin/env -S dotnet --
 #:package TimeWarp.Jaribu
 #:package Shouldly
-#:package TimeWarp.Amuru
-#:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -31,23 +30,18 @@ return await RunAllTests();
 
 namespace DiagramsHost_
 {
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Globalization;
-  using System.Net;
-  using System.Net.Sockets;
   using System.Text.Json;
   using Microsoft.Playwright;
-  using TimeWarp.Amuru;
 
   [TestTag("ClosedBox")]
   [Timeout(600_000)]
   public class Browser_Given_
   {
     private const string MachineReference = "source/door-model/door-machine.cs";
-    private static CancellationTokenSource? HostCancellationTokenSource;
-    private static Task<CommandOutput>? HostRun;
-    private static Uri? BaseUri;
-    private static IPlaywright? Playwright;
-    private static IBrowser? Browser;
+    private static BrowserHost BrowserHost = null!;
     private static string FixtureCopy = "";
     private static string MachineText = "";
 
@@ -56,83 +50,25 @@ namespace DiagramsHost_
 
     public static async Task SetupOnce()
     {
-      FixtureCopy = Path.Combine(Path.GetTempPath(), "diagrams-browser-" + Guid.NewGuid().ToString("N"));
-      string fixture = Path.Combine(RepoRoot(), "tests", "fixtures", "diagrams", "sample-repository");
-      foreach (string file in Directory.GetFiles(fixture, "*", SearchOption.AllDirectories).Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
-      {
-        string target = Path.Combine(FixtureCopy, Path.GetRelativePath(fixture, file));
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.Copy(file, target);
-      }
-
+      FixtureCopy = BrowserHost.CopyFixture("sample-repository");
       MachineText = await File.ReadAllTextAsync(MachineFile());
-      CommandOutput restoreCommandOutput = await DotNet.Restore()
-        .WithProject(Path.Combine(FixtureCopy, "sample-repository.slnx"))
-        .WithNoValidation()
-        .CaptureAsync();
-      restoreCommandOutput.Success.ShouldBeTrue(restoreCommandOutput.Combined);
-
-      string hostDirectory = Path.Combine(RepoRoot(), "tests", "timewarp-dev-tools-diagrams-test-host");
-      string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-diagrams-test-host.csproj");
-      CommandOutput commandOutput = await DotNet.Build()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoValidation()
-        .CaptureAsync();
-      commandOutput.Success.ShouldBeTrue(commandOutput.Combined);
-
-      int port = FreePort();
-      BaseUri = new Uri($"http://127.0.0.1:{port}/");
-      HostCancellationTokenSource = new CancellationTokenSource();
-      HostRun = DotNet.Run()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoBuild()
-        .WithNoLaunchProfile()
-        .WithArguments("--urls", BaseUri.ToString().TrimEnd('/'))
-        .WithWorkingDirectory(hostDirectory)
-        .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
-        .WithEnvironmentVariable("RepoExplorer__RepositoryRoot", "")
-        .WithEnvironmentVariable("Diagrams__RepositoryRoot", FixtureCopy)
-        .WithEnvironmentVariable("Diagrams__DebounceMilliseconds", "100")
-        .WithNoValidation()
-        .CaptureAsync(HostCancellationTokenSource.Token);
-
-      await WaitForHostAsync();
-
-      int install = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-      install.ShouldBe(0, "playwright install chromium failed");
-      Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-      Browser = await Playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+      BrowserHost = new BrowserHost();
+      await BrowserHost.StartAsync
+      (
+        Path.Combine(RepoRoot(), "tests", "timewarp-dev-tools-diagrams-test-host", "timewarp-dev-tools-diagrams-test-host.csproj"),
+        FixtureCopy,
+        new Dictionary<string, string>
+        {
+          ["RepoExplorer__RepositoryRoot"] = "",
+          ["Diagrams__RepositoryRoot"] = FixtureCopy,
+          ["Diagrams__DebounceMilliseconds"] = "100"
+        }
+      );
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Browser is not null)
-      {
-        await Browser.DisposeAsync();
-        Browser = null;
-      }
-
-      Playwright?.Dispose();
-      Playwright = null;
-      if (HostCancellationTokenSource is not null)
-      {
-        await HostCancellationTokenSource.CancelAsync();
-        try
-        {
-          if (HostRun is not null)
-          {
-            await HostRun;
-          }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
-        HostCancellationTokenSource.Dispose();
-        HostCancellationTokenSource = null;
-      }
+      await BrowserHost.DisposeAsync();
 
       try
       {
@@ -215,8 +151,7 @@ namespace DiagramsHost_
         LocatorBoundingBoxResult stageLocatorBoundingBoxResult = (await stageLocator.BoundingBoxAsync()).ShouldNotBeNull();
         await page.Mouse.MoveAsync(stageLocatorBoundingBoxResult.X + 40, stageLocatorBoundingBoxResult.Y + 40);
         await page.Mouse.WheelAsync(0, -400);
-        await page.WaitForTimeoutAsync(100);
-        (await Scale(page)).ShouldBeGreaterThan(1.1);
+        await page.WaitForFunctionAsync("() => Number(document.querySelector('[data-qa=viewport-stage]')?.dataset.scale) > 1.1");
 
         double x = await Attribute(page, "data-x");
         double y = await Attribute(page, "data-y");
@@ -355,12 +290,12 @@ namespace DiagramsHost_
 
     private static async Task<IPage> OpenAsync(ColorScheme colorScheme)
     {
-      IBrowserContext browserContext = await Browser!.NewContextAsync
+      IBrowserContext browserContext = await BrowserHost.Browser.NewContextAsync
       (
         new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = 1600, Height = 1000 }, ColorScheme = colorScheme, AcceptDownloads = true }
       );
       IPage page = await browserContext.NewPageAsync();
-      IResponse? response = await page.GotoAsync(new Uri(BaseUri!, "diagrams").ToString());
+      IResponse? response = await page.GotoAsync(new Uri(BrowserHost.BaseUri, "diagrams").ToString());
       response.ShouldNotBeNull();
       response.Status.ShouldBe(200);
       await page.Locator("[data-qa=diagrams][data-interactive=true]").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
@@ -396,55 +331,5 @@ namespace DiagramsHost_
     }
 
     private static string MachineFile() => Path.Combine(FixtureCopy, "source", "door-model", "door-machine.cs");
-
-    private static async Task WaitForHostAsync()
-    {
-      using HttpClient httpClient = new() { BaseAddress = BaseUri, Timeout = TimeSpan.FromSeconds(5) };
-      for (int attempt = 0; attempt < 120; attempt++)
-      {
-        if (HostRun!.IsCompleted)
-        {
-          CommandOutput commandOutput = await HostRun;
-          throw new InvalidOperationException($"The Diagrams test host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
-        }
-
-        try
-        {
-          using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(new Uri("_devtools/plugins", UriKind.Relative));
-          if (httpResponseMessage.StatusCode == HttpStatusCode.OK)
-          {
-            return;
-          }
-        }
-        catch (HttpRequestException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-
-        await Task.Delay(500);
-      }
-
-      throw new TimeoutException($"The Diagrams test host did not answer on {BaseUri} within 60 seconds.");
-    }
-
-    private static int FreePort()
-    {
-      using TcpListener tcpListener = new(IPAddress.Loopback, 0);
-      tcpListener.Start();
-      return ((IPEndPoint)tcpListener.LocalEndpoint).Port;
-    }
-
-    private static string RepoRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      return directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
-    }
   }
 }

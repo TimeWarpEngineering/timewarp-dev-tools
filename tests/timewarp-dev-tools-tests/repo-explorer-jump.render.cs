@@ -7,6 +7,7 @@
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -36,6 +37,8 @@ return await RunAllTests();
 
 namespace RepoExplorerJump_
 {
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Collections.Immutable;
   using AngleSharp.Dom;
   using Bunit;
@@ -331,19 +334,7 @@ namespace RepoExplorerJump_
       hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
   }
 
@@ -354,31 +345,19 @@ namespace RepoExplorerJump_
       AdhocWorkspace adhocWorkspace = new();
       AddProject
       (
-        adhocWorkspace, repositoryRoot, "source/app-domain", "app-domain",
+        adhocWorkspace, repositoryRoot, "source/app-domain", "app-domain", null, [],
         ("orders.cs", "namespace App.Features.Orders;\n\npublic class Order;\npublic record OrderLine;\npublic class ReorderPolicy;\npublic class OpenRecordDraftEditRequest;\n"),
         ("roles.cs", "namespace App.Features.Roles;\n\npublic class CreateRoleHandler;\n"),
         ("outside.cs", "namespace App.Hosting;\n\npublic class DomainHost;\n")
       );
       AddProject
       (
-        adhocWorkspace, repositoryRoot, "source/app-web", "app-web",
+        adhocWorkspace, repositoryRoot, "source/app-web", "app-web", null, [],
         ("orders-page.cs", "namespace App.Features.Orders.Pages;\n\npublic class OrdersPage;\n"),
         ("billing.cs", "namespace App.Features.Billing;\n\npublic class Invoice;\n"),
         ("program.cs", "namespace App.Web;\n\npublic class WebHost;\n")
       );
       return Task.FromResult(RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, Path.Combine(repositoryRoot, "jump-repository.slnx"), ImmutableArray<string>.Empty, adhocWorkspace));
-    }
-
-    private static void AddProject(AdhocWorkspace adhocWorkspace, string repositoryRoot, string folder, string name, params (string FileName, string Text)[] documents)
-    {
-      string projectFolder = Path.Combine(repositoryRoot, folder);
-      ProjectInfo projectInfo = ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, name, name, LanguageNames.CSharp, filePath: Path.Combine(projectFolder, name + ".csproj"))
-        .WithDefaultNamespace("App");
-      Project project = adhocWorkspace.AddProject(projectInfo);
-      foreach ((string fileName, string text) in documents)
-      {
-        adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), fileName, filePath: Path.Combine(projectFolder, fileName), loader: TextLoader.From(TextAndVersion.Create(SourceText.From(text), VersionStamp.Default))));
-      }
     }
   }
 }
