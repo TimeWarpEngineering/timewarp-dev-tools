@@ -2,6 +2,7 @@
 
 - Implementation: 01a2b403-4d09-74b3-acc1-788c1a8062a2 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T20:28:54Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9e5ab122-8cb9-49c7-be01-bc533a50e1c7, max-turns 120, artifacts verdict.json — 2026-12-26T20:31:42Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +13,10 @@
 - Share the folder browser, and keep each plugin's own choice of repository.
 - Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
