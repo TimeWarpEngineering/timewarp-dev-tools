@@ -4,6 +4,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:04:40Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:08:42Z
 - Conflict: verify found origin/master (b655f108d) conflicting in source/timewarp-dev-tools-repo-explorer/repository-explorer.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T19:04:42Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4f2c9904-c03d-4cd1-b4c9-8f1c4af3b5f3, max-turns 120, artifacts verdict.json — 2026-12-26T19:11:30Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:17:50Z
 
 ## Goal (implementer restatement)
 
@@ -16,7 +18,13 @@ Tell every tab when a repository load ends, in both plugins.
 - RR-explorer-ui-06: Remember the root of the last map in its own property and compare with that. Navigate to the overview only when the open succeeded and the root changed.
 - Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
+
 ## Notes
+
+Fix pass for M1–M5 covers cross-tab routes, first-map recovery, failed-path warnings, late Recent entries and same-root view recovery.
 
 The verify fix merged origin/master at eda9450 into task 053. RepositoryExplorerResult retains Generation for tab updates. The tree, matrix and detail views use the test verdict stored on each project map by task 051.
 
@@ -24,18 +32,23 @@ Confirmed that both shared loaders waited for the earlier task and that only fil
 
 ## Results
 
-Explorer and Diagrams now notify idle tabs when a repository load finishes. Tabs adopt the current successful result or keep their view with an out-of-date warning after a failure. Reload still targets the failed path. Waiters follow a replacement immediately while the previous load finishes for Recents. Explorer keeps the filter, expanded nodes and route when the same repository returns after a failure.
+Explorer and Diagrams now notify idle tabs when a repository load finishes. Tabs adopt the current successful result or keep their view with an out-of-date warning after a failure. Both warnings name the failed path that Reload will retry. Diagrams resets a deep link when the repository changes. Explorer follows the original link on its first successful map and updates Recent even when an older load finishes late. Waiters follow a replacement immediately while the previous load finishes for Recents. Explorer keeps the filter, expanded nodes and route when the same repository returns after a failure.
 
 ### How to validate
 
 - Smoke with two tabs each at /repo-explorer and /diagrams. Open another fixture in one tab, then open a missing path. Expect the other tab to follow the successful change, retain that view on failure and show the warning. Verified with Playwright CLI using `./bin/dev run tests/fixtures/repo-explorer/sample-repository` and the Diagrams test host with fake providers. See [Explorer](evidence/repo-explorer-page.png) and [Diagrams](evidence/diagrams-page.png).
 - Smoke with a Door filter on /repo-explorer/matrix. Open a missing path and reopen the last mapped repository. Expect the same URL and filter. Both survived in Playwright.
-- `./bin/dev build` passed with zero warnings and errors on the resolved merge.
+- `./bin/dev build` passed with zero warnings and errors in the review fix pass.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` passed 6/6.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.progress.cs` passed 3/3.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.recent.cs` passed 7/7.
-- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-progress.render.cs` passed 4/4.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-progress.render.cs` passed 5/5.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs` passed 14/14.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed 7/7.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed 6/6 during initial implementation.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed 6/6.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-routes.render.cs` passed 9/9.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed 13/13.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed 4/4.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-recent.render.cs` passed 2/2.
+- Smoke from the door-parts diagram link. Open many-repository in another tab. Expect /diagrams with credit-hold selected. Playwright confirmed both. Opening /tmp/missing-repository-053 then showed that path in both plugins, with the last catalog and filtered map still visible.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three advisory warnings (build-code-style, pull-request-id-token and written-paths for _Imports.cs).
