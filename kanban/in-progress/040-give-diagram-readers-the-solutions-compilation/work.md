@@ -16,6 +16,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d7f2ffda-71cc-4105-bf5a-e074fb7591a4, max-turns 120, artifacts verdict.json — 2026-12-26T18:08:25Z
 
 - Fix pass 2 covers M1 batch and helper-only edits, M2 referenced projects and M3 delete and restore.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T18:11:53Z
 
 ## Review
 
