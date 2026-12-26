@@ -11,7 +11,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-explorer-core-06:** Projects are compiled and scanned one at a time.
+- [x] **RR-explorer-core-06:** Projects are compiled and scanned one at a time.
 
 ## What to do
 
