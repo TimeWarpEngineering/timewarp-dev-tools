@@ -1,7 +1,10 @@
 ## Session
 
+- Fix pass on 2026-12-27 for round 1 findings M1 through M4.
 - Implementation on 2026-12-27 in the claimed task 068 worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:18:02Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ed8415be-d72f-413b-b983-fcece9d4e063, max-turns 200, artifacts verdict.json — 2026-12-26T22:21:16Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T22:33:03Z
 
 ## Goal (implementer restatement)
 
@@ -24,9 +27,13 @@ Move the remaining copied test setup into the shared test project, and check dep
 - Delete tests/.gitkeep.
 - Check each place before changing it. Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
+
 ## Notes
 
-Task 038 already supplied the non-packable support project. Its browser wait helpers remain in place. The shared fixture accepts a host project, fixture folder and environment, while each suite owns its data and scrollbar choice. Generated mediator registration stays in each runfile. The graph test reads restore output after the solution build.
+Task 038 already supplied the non-packable support project. Its browser wait helpers remain in place. The shared fixture accepts a host project, fixture folder and environment, while each suite owns its data and scrollbar choice. Generated mediator registration stays in each runfile. The graph test restores the solution itself before reading the seven project graphs.
 
 The first tree run timed out in ProjectAndSlice_Should_OpenAndCloseFromTheirRow after one assertion check. Awaiting bUnit's asynchronous assertions kept the same 30-second limit and expectations. The rerun passed all nine cases.
 
@@ -85,3 +92,37 @@ Moved browser startup and cleanup, bUnit rendering and routing, repository fixtu
 - `dotnet run --file tests/timewarp-dev-tools-tests/store-badge.label.cs` passed 8.
 - `dotnet run --file tests/timewarp-dev-tools-tests/timewarp-dev-tools-hosting.add-timewarp-dev-tools.cs` passed 3.
 - `ganda repo audit --fix` passed with 48 checks passed, zero failures and three advisories (build-code-style, pull-request-id-token and written-paths).
+
+#### Round 1 fixes
+
+- Smoke — Set aside the host's generated `obj/project.assets.json` after the build. Run the dependency test first, then the other changed files sequentially.
+- Expect — The dependency test recreates the missing host graph and checks all seven projects. All ten browser suites start after fixture restore and host build.
+- `./bin/dev build` passed with zero warnings and zero errors. The host graph was regenerated and all 101 cases in 17 files passed.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dependency-rules.references.cs` passed 1.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed 8.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed 10.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs` passed 7.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed 15.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-host.browser.cs` passed 7.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-layout.browser.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs` passed 13.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed 8.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed 7.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-deep-links.browser.cs` passed 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.browser.cs` passed 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-large-tree.browser.cs` passed 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-layout.browser.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-matrix.browser.cs` passed 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-related-links.browser.cs` passed 3.
+- `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs` passed 5.
+- `ganda repo audit --fix` passed 48 checks with zero failures and three warnings (build-code-style, pull-request-id-token and written-paths).
+
+### Review
+
+- Round 1 on 7858192 (effort 3, roster: general): 0 bugs, 2 suggestions and 2 nits.
+- M1 — BrowserHost selects the port after the Release build, immediately before configuring the host process.
+- M2 — The dependency test restores the solution through Amuru and checks for restore success before reading the graphs.
+- M3 — Corrected the dependency exclusions purpose and standalone host startup order.
+- M4 — Removed unused networking imports in ten browser tests and unused immutable collection and Roslyn imports in six diagram tests.
+- The goal restatement matches the task. No misread.
+- Files: `review/review-framework.md` and `review/round-1/`.
