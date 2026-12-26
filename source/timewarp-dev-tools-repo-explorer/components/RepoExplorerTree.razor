@@ -61,8 +61,6 @@
 
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = default!;
 
-  [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
-
   // The selected node's key when it names a node of the map; null for none or an unknown link.
   [Parameter] public string? SelectedNodeKey { get; set; }
 
@@ -267,7 +265,7 @@
 }
 
 @{
-  RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(RepositoryMap, TestFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests, RepoExplorerState.HideGenerated);
+  RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(RepositoryMap, RepoExplorerState.Filter, RepoExplorerState.HideTests, RepoExplorerState.HideGenerated);
   RouteTreeView routeTreeView = RouteTreeView.Of(RepositoryMap, RepoExplorerState.Filter);
   SidebarTree sidebarTree = SidebarTree.Of(routeTreeView, repositoryTreeView, RepoExplorerState.IsOpen);
   SidebarTreeOnScreen = sidebarTree;

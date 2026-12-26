@@ -5,6 +5,8 @@
 #region Design
 // Plain immutable records built once per load, so the page never touches Roslyn objects and the
 // workspace can be disposed as soon as the map exists. Paths are relative to the repository root.
+// The builder records TestProjectVerdict (task 051) from the same project the scan selected.
+// Once the workspace is disposed, every view reads that verdict from ProjectMap.
 // TypeMap.Anchor is the type's id, unique per map (the builder adds -2, -3 to a repeat): the tree's
 // type key and a route's key read it. Since task 021 no element carries it as an id and no link
 // targets it; a route is a node with its own pane (RoutePath).
@@ -55,7 +57,8 @@ public sealed record ProjectMap
   string SliceRoot,
   bool SliceRootMatched,
   ImmutableArray<SliceMap> Slices,
-  ImmutableArray<RouteMap> Routes
+  ImmutableArray<RouteMap> Routes,
+  TestProjectVerdict TestProjectVerdict
 )
 {
   public int TypeCount => Slices.Sum(sliceMap => sliceMap.Types.Length);

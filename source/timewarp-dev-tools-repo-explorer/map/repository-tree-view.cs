@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Pure: built from the map, the result's test frameworks and two RepoExplorerState choices each
+// Pure: built from the map and RepoExplorerState choices each
 // render, so it never goes stale across a reload. Order is RepositoryMap order throughout.
 // The filter ignores case and matches a project name, a slice label or a type's short name. A
 // project whose name matches keeps all its slices and types; a slice whose label matches keeps all
@@ -22,8 +22,8 @@
 // whose every type it hides goes with them. A project stays, as a project with no types does,
 // unless the filter matched nothing in it but generated-only types.
 // Keys: a project by its relative path (unique per map), a slice by its project key, tier and id,
-// a type by its anchor (unique per map). NodeSummary.Find turns a key back into the one-line
-// summary the detail pane shows, from the whole map, so a selection hidden by the filter still reads.
+// a type by its anchor (unique per map). NodeSummary uses the resolved path so the
+// detail pane can still show a selection hidden by the filter.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Map;
@@ -45,14 +45,12 @@ public sealed record RepositoryTreeView
   public static RepositoryTreeView Of
   (
     RepositoryMap repositoryMap,
-    ImmutableDictionary<string, ImmutableArray<string>> testFrameworks,
     string? filter,
     bool hideTests,
     bool hideGenerated = false
   )
   {
     ArgumentNullException.ThrowIfNull(repositoryMap);
-    ArgumentNullException.ThrowIfNull(testFrameworks);
     string trimmedFilter = (filter ?? "").Trim();
     bool filtered = trimmedFilter.Length > 0;
     ImmutableArray<ProjectNode>.Builder projectsBuilder = ImmutableArray.CreateBuilder<ProjectNode>();
@@ -60,9 +58,8 @@ public sealed record RepositoryTreeView
     int hiddenGeneratedCount = 0;
     foreach (ProjectMap projectMap in repositoryMap.Projects)
     {
-      TestProjectVerdict testProjectVerdict = TestProjectRule.Classify(projectMap, testFrameworks);
-      (ProjectNode? projectNode, int projectHiddenGeneratedCount) = ProjectNodeOf(projectMap, trimmedFilter, testProjectVerdict, hideGenerated);
-      if (hideTests && testProjectVerdict.IsTestProject)
+      (ProjectNode? projectNode, int projectHiddenGeneratedCount) = ProjectNodeOf(projectMap, trimmedFilter, hideGenerated);
+      if (hideTests && projectMap.TestProjectVerdict.IsTestProject)
       {
         hiddenTestCount += projectNode is null ? 0 : 1;
         continue;
@@ -99,7 +96,7 @@ public sealed record RepositoryTreeView
     return "type:" + typeMap.Anchor;
   }
 
-  private static (ProjectNode? ProjectNode, int HiddenGeneratedCount) ProjectNodeOf(ProjectMap projectMap, string filter, TestProjectVerdict testProjectVerdict, bool hideGenerated)
+  private static (ProjectNode? ProjectNode, int HiddenGeneratedCount) ProjectNodeOf(ProjectMap projectMap, string filter, bool hideGenerated)
   {
     bool projectMatches = filter.Length == 0 || Contains(projectMap.Name, filter);
     ImmutableArray<SliceNode>.Builder slicesBuilder = ImmutableArray.CreateBuilder<SliceNode>();
@@ -133,13 +130,13 @@ public sealed record RepositoryTreeView
       return (null, hiddenGeneratedCount);
     }
 
-    return (new ProjectNode(ProjectKey(projectMap), projectMap, testProjectVerdict, slicesBuilder.ToImmutable(), filter.Length > 0 && autoOpen), hiddenGeneratedCount);
+    return (new ProjectNode(ProjectKey(projectMap), projectMap, slicesBuilder.ToImmutable(), filter.Length > 0 && autoOpen), hiddenGeneratedCount);
   }
 
   private static bool Contains(string text, string filter) => text.Contains(filter, StringComparison.OrdinalIgnoreCase);
 }
 
-public sealed record ProjectNode(string Key, ProjectMap ProjectMap, TestProjectVerdict TestProjectVerdict, ImmutableArray<SliceNode> Slices, bool AutoOpen)
+public sealed record ProjectNode(string Key, ProjectMap ProjectMap, ImmutableArray<SliceNode> Slices, bool AutoOpen)
 {
   public int TypeCount => Slices.Sum(sliceNode => sliceNode.Types.Length);
 }
@@ -150,58 +147,20 @@ public sealed record TypeNode(string Key, TypeMap TypeMap);
 
 public sealed record NodeSummary(string Key, string Name, string Kind, string Location, string Title)
 {
-  public static NodeSummary? Find(RepositoryMap? repositoryMap, string? key)
+  public static NodeSummary Of(NodePath nodePath)
   {
-    if (repositoryMap is null || string.IsNullOrEmpty(key))
+    ArgumentNullException.ThrowIfNull(nodePath);
+    if (nodePath.TypeMap is TypeMap typeMap)
     {
-      return null;
+      return new NodeSummary(nodePath.Key, typeMap.Name, typeMap.Kind, typeMap.Location, typeMap.FullName);
     }
 
-    foreach (ProjectMap projectMap in repositoryMap.Projects)
+    ProjectMap projectMap = nodePath.ProjectMap;
+    if (nodePath.SliceMap is SliceMap sliceMap)
     {
-      if (RepositoryTreeView.ProjectKey(projectMap) == key)
-      {
-        return new NodeSummary(key, projectMap.Name, "project", projectMap.RelativePath, projectMap.Name);
-      }
-
-      foreach (SliceMap sliceMap in projectMap.Slices)
-      {
-        if (RepositoryTreeView.SliceKey(projectMap, sliceMap) == key)
-        {
-          return new NodeSummary(key, sliceMap.Label, "slice, " + sliceMap.SliceTier.ToString().ToLowerInvariant(), projectMap.RelativePath, projectMap.Name + " / " + sliceMap.Label);
-        }
-
-        foreach (TypeMap typeMap in sliceMap.Types)
-        {
-          if (RepositoryTreeView.TypeKey(typeMap) == key)
-          {
-            return new NodeSummary(key, typeMap.Name, typeMap.Kind, typeMap.Location, typeMap.FullName);
-          }
-        }
-      }
+      return new NodeSummary(nodePath.Key, sliceMap.Label, "slice, " + sliceMap.SliceTier.ToString().ToLowerInvariant(), projectMap.RelativePath, projectMap.Name + " / " + sliceMap.Label);
     }
 
-    return null;
-  }
-
-  public static (string ProjectKey, string SliceKey)? PathOf(RepositoryMap? repositoryMap, string typeKey)
-  {
-    if (repositoryMap is null)
-    {
-      return null;
-    }
-
-    foreach (ProjectMap projectMap in repositoryMap.Projects)
-    {
-      foreach (SliceMap sliceMap in projectMap.Slices)
-      {
-        if (sliceMap.Types.Any(typeMap => RepositoryTreeView.TypeKey(typeMap) == typeKey))
-        {
-          return (RepositoryTreeView.ProjectKey(projectMap), RepositoryTreeView.SliceKey(projectMap, sliceMap));
-        }
-      }
-    }
-
-    return null;
+    return new NodeSummary(nodePath.Key, projectMap.Name, "project", projectMap.RelativePath, projectMap.Name);
   }
 }

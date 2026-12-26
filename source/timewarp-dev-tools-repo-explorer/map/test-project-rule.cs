@@ -13,9 +13,8 @@
 // Roslyn's Project has no package references, only the metadata references the design-time build
 // resolved. A package reference resolves to files in the NuGet packages folder, laid out
 // {id}/{version}/lib|ref/{tfm}/{file}, so the folder two above lib or ref is the package id.
-// ReadFrameworks reads those once per load, while the Solution is still open, keyed by the project's
-// relative path (the same key ProjectMap.RelativePath holds, and the same first-project-per-file
-// choice RepositoryMapBuilder makes). Microsoft.NET.Test.Sdk ships no assembly of its own: a project
+// ScanProjectAsync reads those references from the project selected for the map.
+// Microsoft.NET.Test.Sdk ships no assembly of its own: a project
 // that references it compiles against Microsoft.TestPlatform.TestHost, so that package folder
 // stands for it. A package whose id is a framework id or starts with it plus a dot belongs to that
 // framework (xunit.core, MSTest.TestFramework, TimeWarp.Jaribu.TestingPlatform).
@@ -30,33 +29,6 @@ public static class TestProjectRule
   public const string TestHostPackageId = "microsoft.testplatform.testhost";
 
   public static ImmutableArray<string> Frameworks { get; } = [TestSdk, "TimeWarp.Jaribu", "xunit", "NUnit", "MSTest"];
-
-  public static ImmutableDictionary<string, ImmutableArray<string>> ReadFrameworks(string repositoryRoot, Solution solution)
-  {
-    ArgumentException.ThrowIfNullOrWhiteSpace(repositoryRoot);
-    ArgumentNullException.ThrowIfNull(solution);
-    ImmutableDictionary<string, ImmutableArray<string>>.Builder frameworksBuilder = ImmutableDictionary.CreateBuilder<string, ImmutableArray<string>>(StringComparer.Ordinal);
-    IEnumerable<Project> projects = solution.Projects
-      .Where(project => project.Language == LanguageNames.CSharp)
-      .GroupBy(project => project.FilePath ?? project.Name, StringComparer.Ordinal)
-      .Select(grouping => grouping.First());
-    foreach (Project project in projects)
-    {
-      ImmutableArray<string> frameworks = FrameworksOf
-      (
-        project.MetadataReferences
-          .OfType<PortableExecutableReference>()
-          .Select(portableExecutableReference => portableExecutableReference.FilePath)
-          .OfType<string>()
-      );
-      if (!frameworks.IsEmpty)
-      {
-        frameworksBuilder[RepositoryMapBuilder.RelativePath(repositoryRoot, project.FilePath ?? project.Name)] = frameworks;
-      }
-    }
-
-    return frameworksBuilder.ToImmutable();
-  }
 
   public static ImmutableArray<string> FrameworksOf(IEnumerable<string> referencePaths)
   {
@@ -117,16 +89,8 @@ public static class TestProjectRule
       || path.Contains("/tests/", StringComparison.OrdinalIgnoreCase);
   }
 
-  public static TestProjectVerdict Classify(ProjectMap projectMap, ImmutableDictionary<string, ImmutableArray<string>> frameworksByPath)
-  {
-    ArgumentNullException.ThrowIfNull(projectMap);
-    ArgumentNullException.ThrowIfNull(frameworksByPath);
-    return new TestProjectVerdict
-    (
-      frameworksByPath.GetValueOrDefault(projectMap.RelativePath, []),
-      IsTestPath(projectMap.RelativePath, projectMap.Name)
-    );
-  }
+  public static TestProjectVerdict Classify(string relativePath, string projectName, ImmutableArray<string> frameworks) =>
+    new(frameworks, IsTestPath(relativePath, projectName));
 }
 
 public sealed record TestProjectVerdict(ImmutableArray<string> Frameworks, bool ByPath)
