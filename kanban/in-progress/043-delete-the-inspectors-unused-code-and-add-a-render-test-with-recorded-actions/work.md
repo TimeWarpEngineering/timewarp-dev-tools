@@ -20,6 +20,7 @@
 
 - Round 1 M1 — Delete the unused `--twe-purple-active` and `--twe-header` tokens. Keep `--twe-header-ink`.
 - Round 1 M2 — Delete the unused `button:focus-visible` rule in `Inspector.razor.css`.
+- CI fix — Merge origin/master into the task branch, resolve each conflict so both changes stand, and run the tests that cover those files. Commit the merge.
 
 ## Session
 
@@ -59,6 +60,14 @@ Removed unused inspector actions, duplicate pause state, unused log and manifest
 
 - Round 1 fix — `./bin/dev build` passed with zero warnings and errors. No test file changed or was named in the findings. Playwright confirmed seven columns and a 2px cyan keyboard focus outline on the toolbar in the refreshed [screenshot](evidence/inspector.png).
 - Round 1 fix — `ganda repo audit --fix` passed (47 passed, 0 failed, same four notices).
+
+CI conflict fix against `origin/master` at `32629c741` kept the parameterless `Clear()` and the oversized batch counter. The incoming render test now calls `Clear()` and checks that clearing only the counter raises Changed and removes the warning.
+
+- `./bin/dev build` passed with zero warnings and errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` passed (4).
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector-log.entries.cs` passed (11).
+- `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` passed (13).
+- `ganda repo audit --fix` passed (47 passed, 0 failed, same four notices).
 
 ### Review
 

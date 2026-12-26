@@ -1,5 +1,6 @@
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 0.75rem;
   padding: 0.85rem 1.25rem 0.4rem;
@@ -38,6 +39,13 @@
 .toolbar-button:hover {
   background: var(--twe-purple);
   color: var(--twe-header-ink);
+}
+
+.refusal {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--twe-status-error);
+  font-weight: 600;
 }
 
 .count {

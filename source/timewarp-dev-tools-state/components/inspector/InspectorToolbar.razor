@@ -4,6 +4,7 @@
   [Parameter, EditorRequired] public InspectorState InspectorState { get; set; } = null!;
   [Parameter, EditorRequired] public bool Paused { get; set; }
   [Parameter, EditorRequired] public int Count { get; set; }
+  [Parameter, EditorRequired] public long OversizedBatchCount { get; set; }
 
   private Task OnFilter(string? filter) => InspectorState.SetFilter(filter ?? "");
 
@@ -28,4 +29,10 @@
   </button>
   <button type="button" class="toolbar-button" @onclick="ClearLog" data-qa="clear">Clear</button>
   <p class="count" data-qa="count">@Count</p>
+  @if (OversizedBatchCount > 0)
+  {
+    <p class="refusal" role="status" data-qa="oversized-batches">
+      @OversizedBatchCount span @(OversizedBatchCount == 1 ? "batch" : "batches") refused (over 1 MiB). Actions are missing.
+    </p>
+  }
 </div>

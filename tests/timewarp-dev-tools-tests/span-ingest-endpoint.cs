@@ -59,6 +59,7 @@ namespace SpanIngestEndpoint_
       HttpResponseMessage httpResponseMessage = await httpClient.PostAsync(new Uri(SpanIngestEndpoint.Route, UriKind.Relative), stringContent);
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
+      webApplication.Services.GetRequiredService<InspectorLog>().OversizedBatchCount.ShouldBe(0);
     }
 
     public static async Task OversizedBody_Should_Answer413()
@@ -72,6 +73,9 @@ namespace SpanIngestEndpoint_
       HttpResponseMessage httpResponseMessage = await httpClient.PostAsync(new Uri(SpanIngestEndpoint.Route, UriKind.Relative), stringContent);
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+      InspectorLog inspectorLog = webApplication.Services.GetRequiredService<InspectorLog>();
+      inspectorLog.OversizedBatchCount.ShouldBe(1);
+      inspectorLog.Snapshot().ShouldBeEmpty();
     }
 
     public static async Task ChunkedOversizedBody_Should_Answer413()
@@ -90,6 +94,9 @@ namespace SpanIngestEndpoint_
       HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+      InspectorLog inspectorLog = webApplication.Services.GetRequiredService<InspectorLog>();
+      inspectorLog.OversizedBatchCount.ShouldBe(1);
+      inspectorLog.Snapshot().ShouldBeEmpty();
     }
 
     public static async Task NullSpans_Should_Answer400()
