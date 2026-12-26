@@ -6,12 +6,12 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-shell-02:** A plugin's error panel stays after navigation within that plugin.
-- [ ] **RR-shell-03:** An unknown plugin icon name is replaced silently.
-- [ ] **RR-shell-04:** `RelatedLinkRequest` holds two shapes behind an enum and nullable members.
-- [ ] **RR-shell-05:** `DevToolsShell` cascades itself and nothing receives it.
-- [ ] **RR-shell-06:** Two identical `_Imports.razor` files in the shell.
-- [ ] **RR-shell-07:** Documentation drift: the builder's Design region names `AddStatePlugin`, which does not exist.
+- [x] **RR-shell-02:** A plugin's error panel stays after navigation within that plugin.
+- [x] **RR-shell-03:** An unknown plugin icon name is replaced silently.
+- [x] **RR-shell-04:** `RelatedLinkRequest` holds two shapes behind an enum and nullable members.
+- [x] **RR-shell-05:** `DevToolsShell` cascades itself and nothing receives it.
+- [x] **RR-shell-06:** Two identical `_Imports.razor` files in the shell.
+- [x] **RR-shell-07:** Documentation drift: the builder's Design region names `AddStatePlugin`, which does not exist.
 
 ## What to do
 

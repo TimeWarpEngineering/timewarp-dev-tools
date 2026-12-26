@@ -1,0 +1,1 @@
+- evidence/dev-tools-shell.png route /about principal anonymous look at the shell header, plugin navigation icons and About content inside the plugin host. covers DevToolsShell, PluginHost, PluginIcon
