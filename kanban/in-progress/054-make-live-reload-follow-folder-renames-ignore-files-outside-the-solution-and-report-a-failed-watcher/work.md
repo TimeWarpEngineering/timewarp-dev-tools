@@ -33,6 +33,7 @@ Make live reload follow folder renames, ignore files outside the solution, and r
 
 - Round 1: Blocked — open M1, M2, M3, M4
 - Round 2: Blocked — open M6, M7
+- Round 3: Done
 ## Notes
 
 The current page delegates version checks to DiagramsState.RefreshCatalogActionSet. It already hides Live and shows LiveReloadMessage when the workspace supplies a newer catalog. The page attributes load failures to Diagrams so an automatic retry does not blame another tab.
@@ -64,3 +65,8 @@ Diagrams now follows renamed folders, removes models at their old paths, and rea
 - Fixed: M1, M2, M3, M4. Still accepted: M5 (wontfix).
 - Open: M6 (bug, an unreadable .slnx stops live reload for good) and M7 (nit, an outdated Design note on Reload).
 - The findings are in `review/round-2/`.
+
+- Round 3 (effort 2, axis general) reviewed 5bdd6c4. Outcome: accepted-exceptions, 0 open.
+- Final counts: 2 bugs, 2 suggestions and 2 nits fixed (M1, M2, M3, M4, M6, M7). 1 suggestion and 1 nit accepted as wontfix (M5, M8).
+- M8 (nit, wontfix): the out-of-date banner names the repository but not why the load failed. The banner is older than this task and the card does not name it. Reload or a new tab shows the reason.
+- The framework is `review/review-framework.md` and the last findings are in `review/round-3/`.
