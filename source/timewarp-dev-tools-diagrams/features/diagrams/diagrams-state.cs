@@ -16,9 +16,9 @@
 // repository's list. ListHidden collapses the whole sidebar.
 // Deep links (task 028): RouteSubPath is the plugin sub-path last followed (null before the first
 // FollowRoute), RouteMessage the not-found note for it, SelectedElement the drawn element it names.
-// With a non-empty RouteSubPath, Adopt matches it again on each catalog of the same repository (DiagramRoute), so a
-// live reload or Reload keeps the diagram the URL names, and a URL whose diagram is gone shows the
-// note instead of another diagram. The empty sub-path is the default selection Adopt picks.
+// Adopt follows a renamed model by stable id, updating its link before matching the element again.
+// Otherwise it matches the original link, so a removed diagram still shows the not-found note.
+// The empty sub-path is the default selection Adopt picks.
 // Following the empty sub-path keeps a selection that is still in the catalog when the route before
 // it was empty too (null on a cold load): the first FollowRoute of a cold load of /diagrams runs after
 // the catalog is on screen, and a sidebar click can land before it (CI run 50584378522). Coming back
@@ -95,6 +95,7 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   private void Adopt(DiagramCatalogResult diagramCatalogResult)
   {
+    DiagramEntry? previousDiagramEntry = SelectedDiagramEntry;
     FailedDiagramCatalogResult = null;
     DiagramCatalogResult = diagramCatalogResult;
     DiagramCatalog? diagramCatalog = diagramCatalogResult.DiagramCatalog;
@@ -111,7 +112,19 @@ public sealed partial class DiagramsState : State<DiagramsState>
     LastDrawnRoot = diagramCatalog.RepositoryRoot;
     if (!string.IsNullOrEmpty(RouteSubPath))
     {
-      ApplyRoute(diagramCatalog, RouteSubPath);
+      string subPath = RouteSubPath;
+      if (previousDiagramEntry is not null && diagramCatalog.Find(SelectedId) is DiagramEntry currentDiagramEntry
+        && DiagramRoute.SubPath(previousDiagramEntry) != DiagramRoute.SubPath(currentDiagramEntry))
+      {
+        string[] segments = subPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        subPath = DiagramRoute.SubPath(currentDiagramEntry);
+        if (segments.Length == 4)
+        {
+          subPath += "/" + DiagramRoute.ElementsSegment + "/" + segments[3];
+        }
+      }
+
+      ApplyRoute(diagramCatalog, subPath);
       return;
     }
 

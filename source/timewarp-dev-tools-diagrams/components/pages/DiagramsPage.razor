@@ -122,8 +122,9 @@
 
     string previousDraft = DiagramsState.DiagramCatalogResult?.RepositoryRoot ?? "";
     string? previousRoot = DiagramsState.LastDrawnRoot;
+    string? previousRoute = DiagramsState.RouteSubPath;
     await DiagramsState.RefreshCatalog();
-    await SettleCatalogAsync(previousRoot);
+    await SettleCatalogAsync(previousRoot, previousRoute);
     SetPathDraftFromResult(previousDraft, PathDraft);
   }
 
@@ -170,18 +171,24 @@
     }
 
     string? previousRoot = DiagramsState.LastDrawnRoot;
+    string? previousRoute = DiagramsState.RouteSubPath;
     string previousDraft = DiagramsState.DiagramCatalogResult?.RepositoryRoot ?? "";
     await DiagramsState.StartLoading();
     await DiagramsState.ReloadRepository();
     SetPathDraftFromResult(previousDraft, PathDraft);
-    await SettleCatalogAsync(previousRoot);
+    await SettleCatalogAsync(previousRoot, previousRoute);
   }
 
-  private async Task SettleCatalogAsync(string? previousRoot)
+  private async Task SettleCatalogAsync(string? previousRoot, string? previousRoute)
   {
     if (SubPath.Length > 0 && previousRoot is not null && !RepositoryRoots.AreEqual(previousRoot, DiagramsState.LastDrawnRoot))
     {
       await DiagramsState.Navigate(BasePath, false);
+    }
+    else if (SubPath == previousRoute && DiagramsState.RouteSubPath is { Length: > 0 } newRoute && newRoute != previousRoute)
+    {
+      // Replace the old model link only if the user has not navigated during the load.
+      await DiagramsState.Navigate(BasePath + "/" + newRoute, true);
     }
     else
     {

@@ -238,6 +238,34 @@ namespace DiagramsDeepLinksBrowser_
       }
     }
 
+    public static async Task ModelRename_Should_KeepTheElementAndReplaceTheHistoryEntry()
+    {
+      string file = Path.Combine(FixtureCopy, "source", "door-model", "door-machine.cs");
+      string original = await File.ReadAllTextAsync(file);
+      IPage page = await OpenAsync(ColorScheme.Light, ClassModel);
+      try
+      {
+        await page.Locator("[data-qa=diagrams-item][data-name=door]").ClickAsync();
+        await WaitForPathAsync(page, "/diagrams/" + Machine);
+        await page.Locator("[data-qa=viewport-stage] [data-id=Closed]").ClickAsync();
+        await WaitForPathAsync(page, "/diagrams/" + Machine + "/elements/closed");
+
+        await File.WriteAllTextAsync(file, original.Replace("\"door\"", "\"gate\"", StringComparison.Ordinal));
+        await WaitForPathAsync(page, "/diagrams/state-machine/source-door-model-door-machine-gate/elements/closed");
+        await WaitForSelectedAsync(page, "gate");
+        await page.Locator("[data-qa=diagram-viewport][data-highlighted=Closed]").WaitForAsync();
+        (await page.Locator("[data-qa=diagrams-not-found]").CountAsync()).ShouldBe(0);
+
+        await GoBackToAsync(page, "/diagrams/" + ClassModel);
+        await WaitForSelectedAsync(page, "door-parts");
+      }
+      finally
+      {
+        await File.WriteAllTextAsync(file, original);
+        await page.Context.CloseAsync();
+      }
+    }
+
     public static async Task ElementClick_Should_PutTheElementInTheUrlAndItsLinkOpensTheRepoExplorer()
     {
       IPage page = await OpenAsync(ColorScheme.Light, ClassModel);
