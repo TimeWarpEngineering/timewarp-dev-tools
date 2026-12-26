@@ -1,5 +1,7 @@
 # Repository review state
 
+- Verification gaps: none
+- Resume gaps: none
 - Verified RR-x-01 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-x-01.md
 - Verified RR-delivery-05 round 2: Revise gpt-6.3-astra challenge/round-2/rr-delivery-05.md
 - Verified RR-delivery-02 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-delivery-02.md
@@ -112,9 +114,9 @@
 - Verified RR-shell-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-03
 - Verified RR-shell-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-02
 - Verified RR-shell-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-01
-- Phase: challenge
+- Phase: disposition
 - Status: active
-- Next action: challenge round 2 (not started): write `challenge/round-2/<challenger>.md` with one verdict for each finding round 1 revised (RR-state-02, RR-state-07, RR-state-11, RR-explorer-core-08, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-08, RR-diagrams-09, RR-diagrams-12, RR-x-01, RR-delivery-02, RR-delivery-05, RR-tests-02); read the corrected claim in `challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md` and the cited code; the challenger must be other than grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df, which revised them; no misses were raised
+- Next action: Disposition from host Verified receipts only. Mark verification gaps unverified and continue to recommendations.
 - Snapshot: 6fb4871b2 (see scope.md, Local change identity)
 - Updated: 2026-12-23 by grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df
 
