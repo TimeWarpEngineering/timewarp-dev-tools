@@ -1,4 +1,5 @@
 @namespace TimeWarp.DevTools.Diagrams.Components.Pages
+@using TimeWarp.DevTools.RepoExplorer.Components
 @inherits TimeWarpStateComponent
 @inject DiagramWorkspace DiagramWorkspace
 @inject IJSRuntime JSRuntime
@@ -289,44 +290,8 @@
 
   @if (DiagramsState.FolderListing is FolderListing folderListing)
   {
-    <div class="browser" data-qa="diagrams-browser" data-folder="@folderListing.FolderPath">
-      <div class="browser-bar">
-        <button type="button" data-qa="diagrams-browse-up" disabled="@(folderListing.ParentPath is null)"
-                @onclick="() => BrowseIntoAsync(folderListing.ParentPath ?? folderListing.FolderPath)">Up</button>
-        <span class="browser-path mono" data-qa="diagrams-browse-path">@folderListing.FolderPath</span>
-        @if (folderListing.HasSolution)
-        {
-          <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
-        }
-        <button type="button" data-qa="diagrams-pick" disabled="@loading" @onclick="() => OpenAsync(folderListing.FolderPath)">Open this folder</button>
-        <button type="button" data-qa="diagrams-browse-close" @onclick="CloseBrowserAsync">Close</button>
-      </div>
-      @if (folderListing.Message is not null)
-      {
-        <p class="message" role="status" data-qa="diagrams-browse-message">@folderListing.Message</p>
-      }
-      else if (folderListing.Folders.IsEmpty)
-      {
-        <p class="message muted" data-qa="diagrams-browse-empty">No folders here.</p>
-      }
-      else
-      {
-        <ul class="folders">
-          @foreach (FolderEntry folderEntry in folderListing.Folders)
-          {
-            <li class="folder" data-qa="diagrams-folder" data-folder="@folderEntry.Name" data-slnx="@(folderEntry.HasSolution ? "true" : "false")">
-              <button type="button" class="folder-name mono" title="List the folders inside @folderEntry.Name"
-                      @onclick="() => BrowseIntoAsync(folderEntry.FullPath)">@folderEntry.Name/</button>
-              @if (folderEntry.HasSolution)
-              {
-                <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
-                <button type="button" data-qa="diagrams-pick-folder" disabled="@loading" @onclick="() => OpenAsync(folderEntry.FullPath)">Open</button>
-              }
-            </li>
-          }
-        </ul>
-      }
-    </div>
+    <RepositoryFolderBrowser FolderListing="folderListing" Prefix="diagrams" Loading="loading"
+                             Browse="BrowseIntoAsync" Open="OpenAsync" Close="CloseBrowserAsync" />
   }
 
   @if (loading)

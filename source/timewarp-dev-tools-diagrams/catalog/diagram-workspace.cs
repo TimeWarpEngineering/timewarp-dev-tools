@@ -98,7 +98,7 @@ public sealed class DiagramWorkspace : IDisposable
   {
     lock (GateLock)
     {
-      return Current ??= Start(RequestedRoot);
+      return Current ??= Start(RequestedRoot, replace: false);
     }
   }
 
@@ -154,7 +154,7 @@ public sealed class DiagramWorkspace : IDisposable
     }
   }
 
-  private Task<DiagramCatalogResult> Start(string? requestedRoot)
+  private Task<DiagramCatalogResult> Start(string? requestedRoot, bool replace = true)
   {
     ReplacementTaskCompletionSource.SetResult();
     ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -163,17 +163,18 @@ public sealed class DiagramWorkspace : IDisposable
     Overflow = false;
     SnapshotDiagramCatalogResult = null;
     long generation = ++Generation;
+    IRepositoryLoader repositoryLoader = DiagramCatalogBuilder.Begin(replace);
     return Task.Run(async () =>
     {
-      DiagramCatalogResult diagramCatalogResult = await LoadAsync(requestedRoot, generation).ConfigureAwait(false);
+      DiagramCatalogResult diagramCatalogResult = await LoadAsync(requestedRoot, generation, repositoryLoader).ConfigureAwait(false);
       Publish(diagramCatalogResult);
       return diagramCatalogResult;
     });
   }
 
-  private async Task<DiagramCatalogResult> LoadAsync(string? requestedRoot, long generation)
+  private async Task<DiagramCatalogResult> LoadAsync(string? requestedRoot, long generation, IRepositoryLoader repositoryLoader)
   {
-    DiagramCatalogResult diagramCatalogResult = (await BuildAsync(requestedRoot, generation).ConfigureAwait(false)) with { Generation = generation };
+    DiagramCatalogResult diagramCatalogResult = (await BuildAsync(requestedRoot, generation, repositoryLoader).ConfigureAwait(false)) with { Generation = generation };
     lock (GateLock)
     {
       if (generation != Generation || Disposed)
@@ -196,7 +197,7 @@ public sealed class DiagramWorkspace : IDisposable
     return diagramCatalogResult;
   }
 
-  private async Task<DiagramCatalogResult> BuildAsync(string? requestedRoot, long generation)
+  private async Task<DiagramCatalogResult> BuildAsync(string? requestedRoot, long generation, IRepositoryLoader repositoryLoader)
   {
     if (string.IsNullOrWhiteSpace(requestedRoot))
     {
@@ -237,7 +238,7 @@ public sealed class DiagramWorkspace : IDisposable
       }
 
       long version = Interlocked.Increment(ref Version);
-      DiagramCatalogResult diagramCatalogResult = await DiagramCatalogBuilder.BuildAsync(repositoryRoot, version, CancellationToken.None).ConfigureAwait(false);
+      DiagramCatalogResult diagramCatalogResult = await DiagramCatalogBuilder.BuildAsync(repositoryRoot, version, repositoryLoader, CancellationToken.None).ConfigureAwait(false);
       Logger.LogInformation("Diagrams read {RepositoryRoot}: {Count} diagrams.", repositoryRoot, diagramCatalogResult.DiagramCatalog?.Entries.Length ?? 0);
       return diagramCatalogResult;
     }

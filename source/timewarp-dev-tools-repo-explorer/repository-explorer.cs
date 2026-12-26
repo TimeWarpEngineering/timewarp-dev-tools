@@ -47,6 +47,7 @@ public sealed class RepositoryExplorer
 {
   private readonly Lock GateLock = new();
   private readonly IRepositoryLoader RepositoryLoader;
+  private readonly RepositoryLoadOwner? RepositoryLoadOwner;
   private readonly ILogger<RepositoryExplorer> Logger;
   private string? RequestedRoot;
   private TaskCompletionSource ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -56,10 +57,16 @@ public sealed class RepositoryExplorer
   private long LoadGeneration;
 
   public RepositoryExplorer(IOptions<RepoExplorerOptions> repoExplorerOptions, IRepositoryLoader repositoryLoader, ILogger<RepositoryExplorer> logger)
+    : this(repoExplorerOptions, repositoryLoader, logger, null)
+  {
+  }
+
+  public RepositoryExplorer(IOptions<RepoExplorerOptions> repoExplorerOptions, IRepositoryLoader repositoryLoader, ILogger<RepositoryExplorer> logger, RepositoryLoadOwner? repositoryLoadOwner)
   {
     ArgumentNullException.ThrowIfNull(repoExplorerOptions);
     RepositoryLoader = repositoryLoader ?? throw new ArgumentNullException(nameof(repositoryLoader));
     Logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    RepositoryLoadOwner = repositoryLoadOwner;
     RequestedRoot = repoExplorerOptions.Value.RepositoryRoot;
   }
 
@@ -119,7 +126,7 @@ public sealed class RepositoryExplorer
   {
     lock (GateLock)
     {
-      return Current ?? StartLocked();
+      return Current ?? StartLocked(replace: false);
     }
   }
 
@@ -178,23 +185,24 @@ public sealed class RepositoryExplorer
     return path;
   }
 
-  private Task<RepositoryExplorerResult> StartLocked()
+  private Task<RepositoryExplorerResult> StartLocked(bool replace = true)
   {
     ReplacementTaskCompletionSource.SetResult();
     ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     string? requestedRoot = RequestedRoot;
     LoadRun loadRun = new(this, requestedRoot, ++LoadGeneration);
     CurrentLoadRun = loadRun;
-    Current = Task.Run(() => RunAsync(requestedRoot, loadRun));
+    IRepositoryLoader repositoryLoader = RepositoryLoadOwner?.Begin(replace) ?? RepositoryLoader;
+    Current = Task.Run(() => RunAsync(requestedRoot, loadRun, repositoryLoader));
     return Current;
   }
 
-  private async Task<RepositoryExplorerResult> RunAsync(string? requestedRoot, LoadRun loadRun)
+  private async Task<RepositoryExplorerResult> RunAsync(string? requestedRoot, LoadRun loadRun, IRepositoryLoader repositoryLoader)
   {
     RepositoryExplorerResult? repositoryExplorerResult = null;
     try
     {
-      repositoryExplorerResult = (await LoadAsync(requestedRoot, loadRun).ConfigureAwait(false)) with { Generation = loadRun.Generation };
+      repositoryExplorerResult = (await LoadAsync(requestedRoot, loadRun, repositoryLoader).ConfigureAwait(false)) with { Generation = loadRun.Generation };
       if (repositoryExplorerResult is { RepositoryMap: not null, RepositoryRoot: string mappedRoot })
       {
         Remember(mappedRoot, loadRun);
@@ -242,7 +250,7 @@ public sealed class RepositoryExplorer
     LoadStatusChanged?.Invoke();
   }
 
-  private async Task<RepositoryExplorerResult> LoadAsync(string? requestedRoot, LoadRun loadRun)
+  private async Task<RepositoryExplorerResult> LoadAsync(string? requestedRoot, LoadRun loadRun, IRepositoryLoader repositoryLoader)
   {
     if (string.IsNullOrWhiteSpace(requestedRoot))
     {
@@ -272,7 +280,7 @@ public sealed class RepositoryExplorer
     Stopwatch stopwatch = Stopwatch.StartNew();
     try
     {
-      using RepositoryLoad repositoryLoad = await RepositoryLoader.LoadAsync(repositoryRoot, loadRun, CancellationToken.None).ConfigureAwait(false);
+      using RepositoryLoad repositoryLoad = await repositoryLoader.LoadAsync(repositoryRoot, loadRun, CancellationToken.None).ConfigureAwait(false);
       if (repositoryLoad.Solution is null)
       {
         return RepositoryExplorerResult.FromMessage(repositoryRoot, repositoryLoad.Message ?? $"Nothing to load at {repositoryRoot}.");
