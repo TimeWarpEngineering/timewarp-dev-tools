@@ -20,8 +20,8 @@
 // tests/fixtures/repo-explorer/sample-repository. One test reads the standalone host's sources to
 // check that registration. SetupOnce restores the fixture (no package, so no network) and fetches
 // the prerendered page once, keeping the map that host's RepositoryExplorer built: a workspace load
-// takes seconds and every assertion reads the same map. Prerender awaits the load, so the HTML is the
-// map. The tree opens collapsed at the project level (task 019) and the Routes group's areas start
+// takes seconds and every assertion reads the same map. Warm the host before checking the map or a
+// message. A held load checks the first response separately. The tree opens collapsed at the project level (task 019) and the Routes group's areas start
 // closed (task 021), so the page holds the areas with their counts, the projects and the overview
 // but no route, slice or type row; the route, slice and type checks read the map the page rendered. An error boundary would show data-qa=plugin-error, so the message tests assert that
 // marker is absent. A message page renders the repository chooser in place; a map page offers it
@@ -43,6 +43,7 @@ namespace RepoExplorerPlugin_
   using Microsoft.Extensions.DependencyInjection;
   using TimeWarp.Amuru;
   using TimeWarp.DevTools.RepoExplorer;
+  using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.RepoExplorer.Map;
   using TimeWarp.DevTools.Shell;
   using TimeWarp.Mediator.Generated;
@@ -67,6 +68,25 @@ namespace RepoExplorerPlugin_
       commandOutput.Success.ShouldBeTrue(commandOutput.Combined);
 
       (FixtureHtml, FixtureRepositoryMap) = await RepoExplorerHost.GetPageAndMapAsync(RepoExplorerHost.FixtureRoot());
+    }
+
+    public static async Task PendingLoad_Should_RenderLoadingLineBeforeCompletion()
+    {
+      HeldRepositoryLoader heldRepositoryLoader = new();
+      (WebApplication webApplication, HttpClient sourceHttpClient) = await RepoExplorerHost.StartAsync(RepoExplorerHost.FixtureRoot(), heldRepositoryLoader);
+      await using WebApplication startedWebApplication = webApplication;
+      using HttpClient httpClient = sourceHttpClient;
+      try
+      {
+        string html = await httpClient.GetStringAsync(new Uri("/repo-explorer", UriKind.Relative)).WaitAsync(TimeSpan.FromSeconds(10));
+        html.ShouldContain("data-qa=\"repo-explorer-loading\"");
+        html.ShouldContain("Loading the repository...");
+      }
+      finally
+      {
+        heldRepositoryLoader.Release();
+        await webApplication.Services.GetRequiredService<RepositoryExplorer>().GetAsync();
+      }
     }
 
     public static async Task PluginEndpoint_Should_ListRepoExplorerThenAbout()
@@ -248,13 +268,31 @@ namespace RepoExplorerPlugin_
     }
   }
 
+  file sealed class HeldRepositoryLoader : IRepositoryLoader
+  {
+    private readonly TaskCompletionSource ReleaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public void Release() => ReleaseTaskCompletionSource.TrySetResult();
+
+    public async Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
+    {
+      await ReleaseTaskCompletionSource.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+      return RepositoryLoad.FromMessage("Load released");
+    }
+  }
+
   file static class RepoExplorerHost
   {
-    public static async Task<(WebApplication HostWebApplication, HttpClient SessionHttpClient)> StartAsync(string repositoryRoot)
+    public static async Task<(WebApplication HostWebApplication, HttpClient SessionHttpClient)> StartAsync(string repositoryRoot, IRepositoryLoader? repositoryLoader = null)
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
       webApplicationBuilder.WebHost.UseTestServer();
       webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
+      if (repositoryLoader is not null)
+      {
+        webApplicationBuilder.Services.AddSingleton(repositoryLoader);
+      }
+
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       WebApplication webApplication = webApplicationBuilder.Build();
@@ -268,8 +306,8 @@ namespace RepoExplorerPlugin_
       (WebApplication webApplication, HttpClient sourceHttpClient) = await StartAsync(repositoryRoot);
       await using WebApplication startedWebApplication = webApplication;
       using HttpClient httpClient = sourceHttpClient;
-      string html = await httpClient.GetStringAsync(new Uri("/repo-explorer", UriKind.Relative));
       RepositoryExplorerResult repositoryExplorerResult = await webApplication.Services.GetRequiredService<RepositoryExplorer>().GetAsync();
+      string html = await httpClient.GetStringAsync(new Uri("/repo-explorer", UriKind.Relative));
       return (html, repositoryExplorerResult.RepositoryMap);
     }
 
@@ -289,6 +327,7 @@ namespace RepoExplorerPlugin_
       (WebApplication webApplication, HttpClient sourceHttpClient) = await StartAsync(repositoryRoot);
       await using WebApplication startedWebApplication = webApplication;
       using HttpClient httpClient = sourceHttpClient;
+      await webApplication.Services.GetRequiredService<RepositoryExplorer>().GetAsync();
       return await httpClient.GetStringAsync(new Uri("/repo-explorer", UriKind.Relative));
     }
 

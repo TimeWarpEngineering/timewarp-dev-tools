@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-explorer-ui-10:** The first visit to a large repository shows a blank page until the whole load ends.
+- [x] **RR-explorer-ui-10:** The first visit to a large repository shows a blank page until the whole load ends.
 
 ## Findings
 

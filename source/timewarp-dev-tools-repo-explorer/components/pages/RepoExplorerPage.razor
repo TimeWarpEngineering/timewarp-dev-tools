@@ -101,7 +101,7 @@
     }
 
     string startingPathDraft = PathDraft;
-    await RepoExplorerState.LoadRepository();
+    await RepoExplorerState.LoadRepository(RendererInfo.IsInteractive);
     SetPathDraftFromResult(startingPathDraft, PathDraft);
   }
 
