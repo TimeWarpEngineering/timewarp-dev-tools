@@ -17,7 +17,6 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <DebugType>embedded</DebugType>
     <PackageOutputPath>$(PackagesDirectory)</PackageOutputPath>
-    <SuppressNETCoreSdkPreviewMessage>true</SuppressNETCoreSdkPreviewMessage>
   </PropertyGroup>
 
   <!-- Package metadata for NuGet publishing -->
