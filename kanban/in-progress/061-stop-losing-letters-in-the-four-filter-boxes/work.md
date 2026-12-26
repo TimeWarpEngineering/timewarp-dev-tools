@@ -12,10 +12,18 @@
 
 Confirmed that all four inputs still pair `value` with `@oninput`. The jump box already uses binding.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:34:08Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 304724fc-21b7-488f-b787-09bc2a37602c, max-turns 80, artifacts verdict.json — 2026-12-26T19:36:18Z
 
 ## Results
 
 The Repo Explorer tree and matrix, Diagrams sidebar and State inspector now bind each input event through Blazor's getter and setter. The renderer can track the browser's current text and avoid overwriting newer keystrokes. Each setter still dispatches the existing filter action and treats a cleared value as an empty string.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`. Disposition: `accepted-exceptions`, 0 open.
+- Counts: 0 bugs, 0 suggestions, 1 nit (`wontfix`).
+- M1 (nit, `wontfix`, decided by the reviewer): no committed test fails if a filter box goes back to `value` plus `@oninput`. The card limits the change to the four inputs, and the recorded fast typing check covers this fix.
+- Files: `review/review-framework.md` and `review/round-1/`.
 
 ### How to validate
 
@@ -30,3 +38,7 @@ The Repo Explorer tree and matrix, Diagrams sidebar and State inspector now bind
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed (12 tests).
 - `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` passed (4 tests).
 - `ganda repo audit --fix` passed with 48 checks, zero failures and three warnings about build code style, OIDC scope and the unmatched _Imports.cs path.
+
+## Review
+
+- Round 1: Done
