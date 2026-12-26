@@ -17,12 +17,15 @@
 
 - Fix pass 2 covers M1 batch and helper-only edits, M2 referenced projects and M3 delete and restore.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T18:11:53Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-26T22:44:53Z
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Done
 ## Notes
+
+On resume, PR [#38](https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38) passed CI at 994a491. GitHub reports conflicts with master. The implement oracle prohibits merging. A read-only projection against 8452b17 confirms conflicts in diagram-catalog-builder.cs, diagram-workspace.cs, i-diagram-model-reader.cs, the diagrams readme and diagram-catalog.reread.cs. Preserve the workspace batch, declared dependencies, solution redraws and reader error handling from master. Refresh retained compilations before reading the union of affected models and keep both sets of regression tests.
 
 Verified in Ramani that RamaniSourceCompilation emits empty stand-ins and ReadMethodGroup needs an ordinary static IMethodSymbol. This task supplies the DevTools contract. Ramani must adopt it separately. No release.
 
@@ -36,10 +39,10 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 
 - Smoke — run the catalog tests below against the temporary sample repository.
 - Expect — the reader resolves Guards.Open on load and Guards.Close after editing both files in model-first order. A helper-only edit repairs an unresolved model. Deleting a referenced helper dims the drawing and restoring it clears the error. Broken edits keep the last good drawing and the watcher reloads a changed file.
-- `./bin/dev build` passed with zero warnings and errors after correcting state cloning, naming and nullable diagnostics.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 7 tests in fix pass 2.
+- `./bin/dev build` passed with zero warnings and errors on the resumed branch before integration.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 7 tests on the resumed branch before integration.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 5 tests in the initial pass.
-- `ganda repo audit --fix` passed 48 checks with no failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
+- `ganda repo audit --fix` reported 47 passed, 0 failed and 4 warnings on resume (build-code-style, kanban-landed, pull-request-id-token, written-paths).
 
 ### Review
 
@@ -50,3 +53,9 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 - Final counts: bug 2 fixed, suggestion 1 fixed, nit 1 wontfix, 0 open. Disposition: `accepted-exceptions` (M4).
 - No build, test, or audit was run by the reviewer in either round. The findings come from reading the code.
 - Findings: `review/round-1/merged.md` and `review/round-2/merged.md` (written by the host).
+
+## Blocked
+
+2026-12-26: Resolve the five conflicts with origin/master in a merge-authorized step, preserving both compilation refresh and upstream dependency handling, then rerun the gates. https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38
+
+- https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38
