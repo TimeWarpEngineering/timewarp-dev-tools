@@ -16,7 +16,5 @@ namespace TimeWarp.DevTools.Diagrams.Reading;
 
 public interface ISolutionDiagramReader
 {
-  DiagramKind DiagramKind { get; }
-
   IEnumerable<ModelReading> Read(SolutionFile solutionFile);
 }

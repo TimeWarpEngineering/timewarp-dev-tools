@@ -22,7 +22,7 @@ partial class DiagramsState
       {
         if (diagramWorkspace.LatestDiagramCatalogResult is DiagramCatalogResult { DiagramCatalog: DiagramCatalog diagramCatalog } diagramCatalogResult
           && DiagramsState.DiagramCatalogResult?.DiagramCatalog is DiagramCatalog shownDiagramCatalog
-          && string.Equals(diagramCatalog.RepositoryRoot, shownDiagramCatalog.RepositoryRoot, StringComparison.Ordinal)
+          && RepositoryRoots.AreEqual(diagramCatalog.RepositoryRoot, shownDiagramCatalog.RepositoryRoot)
           && diagramCatalog.Version > shownDiagramCatalog.Version)
         {
           DiagramsState.Adopt(diagramCatalogResult);

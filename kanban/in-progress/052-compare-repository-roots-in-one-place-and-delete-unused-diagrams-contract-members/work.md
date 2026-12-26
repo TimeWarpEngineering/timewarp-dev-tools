@@ -1,0 +1,35 @@
+## Goal (implementer restatement)
+
+- Compare repository roots in one place, and delete unused Diagrams contract members.
+- RR-diagrams-12: Some contract members are unused, and some facts are written more than once.
+- Delete the two interface members, `IDiagramModelReader.DiagramKind` and `ISolutionDiagramReader.DiagramKind`.
+- Use `RepoExplorerOptions.RepositoryRootKey` in the plugin and its test.
+- Use one comparer with the trimming rule, including for null, in diagram-type-link, diagrams-related-link-contributor, repository-explorer and diagrams-state.refresh-catalog.
+- Share only the `tests/` folder check, because `TestProjectRule.IsTestPath` also covers project names that end in `-tests`.
+- Keep `IsWatching` and `DiagramWorkspace.RepositoryRoot`, which tests use.
+- Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Implementer walk for task 052 in the claimed worktree.
+
+## Notes
+
+The catalog takes its kind from each ModelReading. The three fake readers now exercise the smaller contracts. DiagramWorkspace.IsWatching and RepositoryRoot retain their test callers. The four comparison sites named on the card now share the same rule. Repo Explorer state and recent-root highlighting still use ordinal comparison outside those sites.
+
+## Results
+
+Diagrams links, catalog refresh and Repo Explorer history now compare roots with the same trailing-separator and platform case rules. The reader interfaces leave diagram kinds to each reading. Diagrams uses Repo Explorer's configuration key and tests-folder check while the `-tests` project-name rule remains specific to project classification.
+
+### How to validate
+
+- Smoke — Run the build and the two standalone test files below in order.
+- Expect — Equivalent root spellings match, Linux preserves case distinctions, two null roots compare equal, and a missing map offers no link. A model under `app-tests/` alone stays visible. The plugin falls back to Repo Explorer's configured root.
+- `./bin/dev build` passed with zero warnings and errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-route.match.cs` passed 16 of 16.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs` passed 13 of 13.
+- `fake-class-model-reader.cs` has no standalone Jaribu guard. The provider project compiled and the plugin tests exercised it.
+- `fake-observed-package-reader.cs` has no standalone Jaribu guard. The provider project compiled and the plugin tests exercised it.
+- `fake-state-machine-reader.cs` has no standalone Jaribu guard. The provider project compiled and the plugin tests exercised it.
+- `ganda repo audit --fix` passed with 48 checks, zero failures and three warnings (build-code-style, pull-request-id-token and written-paths).

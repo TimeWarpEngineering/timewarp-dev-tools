@@ -28,12 +28,10 @@ namespace TimeWarp.DevTools.Diagrams.Catalog;
 
 public static class DiagramTypeLink
 {
-  private static StringComparer RootStringComparer { get; } = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
-
   public static bool IsSameRepository(RepositoryMap? repositoryMap, DiagramCatalog? diagramCatalog) =>
     repositoryMap is not null
     && diagramCatalog is not null
-    && RootStringComparer.Equals(Path.TrimEndingDirectorySeparator(repositoryMap.RepositoryRoot), Path.TrimEndingDirectorySeparator(diagramCatalog.RepositoryRoot));
+    && RepositoryRoots.AreEqual(repositoryMap.RepositoryRoot, diagramCatalog.RepositoryRoot);
 
   public static string Href(TypeMap typeMap)
   {

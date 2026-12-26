@@ -69,7 +69,7 @@ public sealed class DiagramsPlugin : DevToolsPlugin
 
         if (string.IsNullOrWhiteSpace(diagramsOptions.RepositoryRoot))
         {
-          diagramsOptions.RepositoryRoot = configuration[DiagramsOptions.RepoExplorerRepositoryRootKey];
+          diagramsOptions.RepositoryRoot = configuration[RepoExplorerOptions.RepositoryRootKey];
         }
       }
     );
