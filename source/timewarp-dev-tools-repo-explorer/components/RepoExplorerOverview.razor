@@ -1,0 +1,104 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components
+
+@code {
+  [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
+
+  [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
+
+  private string RepositoryName => Path.GetFileNameWithoutExtension(RepositoryMap.Source);
+}
+
+@{
+  int routeCount = RepositoryMap.Routes.Count();
+}
+<section class="overview" data-qa="repo-explorer-overview" aria-label="Repository overview">
+  <h2 class="pane-title" data-qa="repo-explorer-overview-title">@RepositoryName</h2>
+  <dl class="facts">
+    <dt>Solution</dt>
+    <dd class="mono" data-qa="repo-explorer-source">@RepositoryMap.Source</dd>
+    <dt>Projects</dt>
+    <dd data-qa="repo-explorer-overview-projects">@DisplayText.Number(RepositoryMap.Projects.Length)</dd>
+    <dt>Types</dt>
+    <dd data-qa="repo-explorer-overview-types">@DisplayText.Number(RepositoryMap.TypeCount)</dd>
+    <dt>Generated-only types</dt>
+    <dd data-qa="repo-explorer-overview-generated" data-count="@RepositoryMap.GeneratedOnlyTypeCount">
+      @DisplayText.Number(RepositoryMap.GeneratedOnlyTypeCount) <span class="muted">(declared only in source-generated code; Hide generated in the tree)</span>
+    </dd>
+    <dt>Unmatched slice roots</dt>
+    <dd data-qa="repo-explorer-overview-unmatched-slice-roots" data-unmatched="@RepositoryMap.UnmatchedSliceRootProjectCount" data-total="@RepositoryMap.Projects.Length">
+      @DisplayText.Number(RepositoryMap.UnmatchedSliceRootProjectCount) of @DisplayText.Count(RepositoryMap.Projects.Length, "project", "projects")
+      @if (RepositoryMap.UnmatchedSliceRootProjectCount > 0)
+      {
+        <span class="muted unmatched-hint">(slice root matches no namespace; set TimeWarpSliceRoot)</span>
+      }
+    </dd>
+    <dt>Routes</dt>
+    <dd data-qa="repo-explorer-overview-routes">@DisplayText.Number(routeCount)@(routeCount == 0 ? " (no [ApiRoute] routes in this repository)" : "")</dd>
+    @if (routeCount > 0)
+    {
+      int areaCount = RouteTreeView.Of(RepositoryMap, null).Areas.Length;
+      int noHandlerCount = RepositoryMap.Routes.Count(overviewRouteMap => overviewRouteMap.HandlerTypeMap is null);
+      <dt>Route areas</dt>
+      <dd data-qa="repo-explorer-overview-areas">@DisplayText.Number(areaCount) <span class="muted">(open a route under Routes in the tree)</span></dd>
+      <dt>Without a handler</dt>
+      <dd data-qa="repo-explorer-overview-no-handler" class="@(noHandlerCount > 0 ? "missing" : "")">@DisplayText.Number(noHandlerCount)</dd>
+    }
+    <dt>Load time</dt>
+    <dd data-qa="repo-explorer-overview-load-time">@DisplayText.Milliseconds(RepositoryMap.LoadTime)</dd>
+  </dl>
+
+  <details class="diagnostics" data-qa="repo-explorer-diagnostics">
+    <summary>@DisplayText.Count(RepositoryMap.Diagnostics.Length, "workspace diagnostic", "workspace diagnostics")</summary>
+    @if (RepositoryMap.Diagnostics.Length == 0)
+    {
+      <p class="muted">The workspace loaded every project without a diagnostic.</p>
+    }
+    else
+    {
+      <ul class="diagnostic-list">
+        @foreach (string diagnostic in RepositoryMap.Diagnostics)
+        {
+          <li>@diagnostic</li>
+        }
+      </ul>
+    }
+  </details>
+
+  <h3 class="section-title">Projects</h3>
+  <table class="grid" data-qa="repo-explorer-projects">
+    <thead>
+      <tr><th>Project</th><th>Relative path</th><th>Slice root</th><th class="number">Types</th></tr>
+    </thead>
+    <tbody>
+      @foreach (ProjectMap overviewProjectMap in RepositoryMap.Projects)
+      {
+        TestProjectVerdict overviewTestProjectVerdict = overviewProjectMap.TestProjectVerdict;
+        <tr data-qa="repo-explorer-project-row" data-project="@overviewProjectMap.Name"
+            data-test-reference="@(overviewTestProjectVerdict.ByReference ? "true" : "false")" data-test-path="@(overviewTestProjectVerdict.ByPath ? "true" : "false")"
+            data-test-frameworks="@string.Join(",", overviewTestProjectVerdict.Frameworks)"
+            data-slice-root-matched="@(overviewProjectMap.SliceRootMatched ? "true" : "false")">
+          <td>
+            <a href="@NodeRoute.Link(BasePath, NodeRoute.ProjectSubPath(overviewProjectMap))" data-qa="repo-explorer-project-link">@overviewProjectMap.Name</a>
+            @if (overviewTestProjectVerdict.IsTestProject)
+            {
+              <span class="test-mark" title="Test project: @overviewTestProjectVerdict.Reason">test</span>
+            }
+            @if (!overviewProjectMap.SliceRootMatched)
+            {
+              <span class="slice-root-mark" data-qa="repo-explorer-slice-root-unmatched" title="@DisplayText.SliceRootHint(overviewProjectMap)">@DisplayText.SliceRootMark</span>
+            }
+          </td>
+          <td class="mono muted">@overviewProjectMap.RelativePath</td>
+          <td>
+            <span class="mono">@overviewProjectMap.SliceRoot</span>
+            @if (!overviewProjectMap.SliceRootMatched)
+            {
+              <span class="slice-root-hint" data-qa="repo-explorer-slice-root-hint">matches no namespace; set <code>TimeWarpSliceRoot</code></span>
+            }
+          </td>
+          <td class="number">@DisplayText.Number(overviewProjectMap.TypeCount)</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

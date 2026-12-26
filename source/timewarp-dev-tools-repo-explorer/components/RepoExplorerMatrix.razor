@@ -21,8 +21,6 @@
 
   private RepoExplorerState RepoExplorerState => GetState<RepoExplorerState>();
 
-  private string Link(string subPath) => BasePath.TrimEnd('/') + "/" + subPath;
-
   private Task FilterAsync(string? filter) => RepoExplorerState.SetMatrixFilter(filter ?? "");
 
   private Task ClearFilterAsync() => RepoExplorerState.SetMatrixFilter("");
@@ -34,14 +32,14 @@
     @<tr class="@(matrixRow.IsOutside ? "outside" : null)" data-qa="repo-explorer-matrix-row" data-label="@matrixRow.Label" data-total="@matrixRow.Total"
          data-outside="@(matrixRow.IsOutside ? "true" : "false")">
       <th scope="row" class="label">
-        <a href="@Link(NodeRoute.LabelSubPath(matrixRow.Label))" title="@matrixRow.Label: every project's slice" data-qa="repo-explorer-matrix-label">@matrixRow.Label</a>
+        <a href="@NodeRoute.Link(BasePath, NodeRoute.LabelSubPath(matrixRow.Label))" title="@matrixRow.Label: every project's slice" data-qa="repo-explorer-matrix-label">@matrixRow.Label</a>
       </th>
       @foreach (MatrixCell matrixCell in matrixRow.Cells)
       {
         <td class="cell" data-qa="repo-explorer-matrix-cell" data-project="@matrixCell.ProjectMap.Name" data-count="@matrixCell.Count">
           @if (matrixCell.SliceMap is SliceMap cellSliceMap && matrixCell.Count > 0)
           {
-            <a href="@Link(NodeRoute.SliceSubPath(matrixCell.ProjectMap, cellSliceMap))" title="@CellTitle(matrixRow, matrixCell)"
+            <a href="@NodeRoute.Link(BasePath, NodeRoute.SliceSubPath(matrixCell.ProjectMap, cellSliceMap))" title="@CellTitle(matrixRow, matrixCell)"
                aria-label="@CellTitle(matrixRow, matrixCell)">@DisplayText.Number(matrixCell.Count)</a>
           }
         </td>
@@ -99,7 +97,7 @@
             {
               <th scope="col" class="project" data-qa="repo-explorer-matrix-project" data-project="@matrixColumn.ProjectMap.Name"
                   data-test="@(matrixColumn.IsTestProject ? "true" : "false")">
-                <a href="@Link(NodeRoute.ProjectSubPath(matrixColumn.ProjectMap))" title="@matrixColumn.ProjectMap.Name"><span class="project-name">@matrixColumn.ProjectMap.Name</span></a>
+                <a href="@NodeRoute.Link(BasePath, NodeRoute.ProjectSubPath(matrixColumn.ProjectMap))" title="@matrixColumn.ProjectMap.Name"><span class="project-name">@matrixColumn.ProjectMap.Name</span></a>
               </th>
             }
             <th scope="col" class="total"><span class="project-name">Total</span></th>

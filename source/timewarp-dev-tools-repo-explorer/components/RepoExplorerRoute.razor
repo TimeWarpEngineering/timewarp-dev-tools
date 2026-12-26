@@ -1,0 +1,120 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components
+
+@code {
+  [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
+
+  [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
+
+  [Parameter, EditorRequired] public RoutePath PathToRoute { get; set; } = null!;
+
+  private RenderFragment RouteList(ImmutableArray<RouteMap> routeMaps, string dataQa) =>
+    @<ul class="route-list" data-qa="@dataQa">
+      @foreach (RouteMap listRouteMap in routeMaps)
+      {
+        <li data-qa="repo-explorer-route-link" data-route="@RoutePath.Label(listRouteMap)">
+          <a href="@NodeRoute.Link(BasePath, NodeRoute.RouteSubPath(listRouteMap))"><span class="verb">@RoutePath.VerbOf(listRouteMap)</span> <span class="mono">@listRouteMap.Template</span></a>
+          @if (listRouteMap.HandlerTypeMap is TypeMap listHandlerTypeMap)
+          {
+            <span class="muted">→</span>
+            <a class="mono" href="@NodeRoute.Link(BasePath, NodeRoute.TypeSubPath(listHandlerTypeMap))" title="@listHandlerTypeMap.FullName">@listHandlerTypeMap.Name</a>
+          }
+          else
+          {
+            <span class="missing">no handler</span>
+          }
+        </li>
+      }
+    </ul>;
+
+  // One type of the chain: its name (a link to its pane), project › slice, and path:line.
+  private RenderFragment ChainType(string title, string dataQa, TypeMap typeMap) =>
+    @<div class="chain-card" data-qa="@dataQa">
+      <h4 class="chain-title">@title</h4>
+      @{
+        NodePath? typeNodePath = NodePath.Find(RepositoryMap, RepositoryTreeView.TypeKey(typeMap));
+      }
+      <a class="mono chain-name" href="@NodeRoute.Link(BasePath, NodeRoute.TypeSubPath(typeMap))" title="@typeMap.FullName" data-qa="@(dataQa + "-link")">@typeMap.Name</a>
+      @if (typeNodePath?.SliceMap is SliceMap typeSliceMap)
+      {
+        <span class="chain-place muted">
+          <a href="@NodeRoute.Link(BasePath, NodeRoute.ProjectSubPath(typeNodePath.ProjectMap))">@typeNodePath.ProjectMap.Name</a> › <a href="@NodeRoute.Link(BasePath, NodeRoute.SliceSubPath(typeNodePath.ProjectMap, typeSliceMap))">@typeSliceMap.Label</a>
+        </span>
+      }
+      <span class="chain-location mono muted">@typeMap.Location</span>
+    </div>;
+}
+
+@{
+  RouteMap routeMap = PathToRoute.RouteMap;
+  string routeVerb = RoutePath.VerbOf(routeMap);
+  ImmutableArray<RouteMap> otherVerbs = RoutePath.OtherVerbsOf(RepositoryMap, routeMap);
+  ImmutableArray<RouteMap> restOfArea = RoutePath.RestOfAreaOf(RepositoryMap, routeMap);
+}
+<section class="pane" data-qa="repo-explorer-route-pane" data-route="@RoutePath.Label(routeMap)" data-area="@PathToRoute.Area" aria-label="Route">
+  <h2 class="pane-title mono" data-qa="repo-explorer-pane-title"><span class="verb verb-@routeVerb.ToLowerInvariant()">@routeVerb</span> @routeMap.Template</h2>
+
+  <div class="chain" data-qa="repo-explorer-chain" data-handler="@(routeMap.HandlerTypeMap is null ? "false" : "true")" role="group" aria-label="Route, request and handler">
+    <div class="chain-card" data-qa="repo-explorer-chain-route">
+      <h4 class="chain-title">Route</h4>
+      <a class="chain-name" href="@NodeRoute.Link(BasePath, NodeRoute.RouteSubPath(routeMap))"><span class="verb verb-@routeVerb.ToLowerInvariant()">@routeVerb</span> <span class="mono">@routeMap.Template</span></a>
+      <span class="chain-place muted">area <span class="mono">@PathToRoute.Area</span></span>
+    </div>
+    <span class="chain-arrow" aria-hidden="true">→</span>
+    @ChainType("Request", "repo-explorer-chain-request", routeMap.RequestTypeMap)
+    <span class="chain-arrow" aria-hidden="true">→</span>
+    @if (routeMap.HandlerTypeMap is TypeMap chainHandlerTypeMap)
+    {
+      @ChainType("Handler", "repo-explorer-chain-handler", chainHandlerTypeMap)
+    }
+    else
+    {
+      <div class="chain-card chain-missing" data-qa="repo-explorer-chain-no-handler">
+        <h4 class="chain-title">Handler</h4>
+        <span class="chain-name">No handler</span>
+        <span class="chain-place muted">No type implements IRequestHandler&lt;@routeMap.RequestTypeMap.Name, …&gt;.</span>
+      </div>
+    }
+  </div>
+
+  <dl class="facts">
+    <dt>Verb</dt>
+    <dd data-qa="repo-explorer-route-verb">@routeVerb</dd>
+    <dt>Template</dt>
+    <dd class="mono" data-qa="repo-explorer-route-template">@routeMap.Template</dd>
+    <dt>Area</dt>
+    <dd class="mono" data-qa="repo-explorer-route-area">@PathToRoute.Area</dd>
+    <dt>Request</dt>
+    <dd><a class="mono" href="@NodeRoute.Link(BasePath, NodeRoute.TypeSubPath(routeMap.RequestTypeMap))" title="@routeMap.RequestTypeMap.FullName" data-qa="repo-explorer-route-request">@routeMap.RequestTypeMap.FullName</a></dd>
+    <dt>Handler</dt>
+    @if (routeMap.HandlerTypeMap is TypeMap factHandlerTypeMap)
+    {
+      <dd><a class="mono" href="@NodeRoute.Link(BasePath, NodeRoute.TypeSubPath(factHandlerTypeMap))" title="@factHandlerTypeMap.FullName" data-qa="repo-explorer-route-handler">@factHandlerTypeMap.FullName</a></dd>
+      <dt>Handler location</dt>
+      <dd class="mono" data-qa="repo-explorer-route-handler-location">@factHandlerTypeMap.Location</dd>
+    }
+    else
+    {
+      <dd class="missing" data-qa="repo-explorer-route-handler-missing">No handler</dd>
+    }
+  </dl>
+
+  <h3 class="section-title">Other verbs on this template</h3>
+  @if (otherVerbs.IsEmpty)
+  {
+    <p class="muted" data-qa="repo-explorer-route-no-other-verbs">No other verb is declared on @routeMap.Template.</p>
+  }
+  else
+  {
+    @RouteList(otherVerbs, "repo-explorer-route-other-verbs")
+  }
+
+  <h3 class="section-title">Rest of the <span class="mono">@PathToRoute.Area</span> area</h3>
+  @if (restOfArea.IsEmpty)
+  {
+    <p class="muted" data-qa="repo-explorer-route-area-alone">No other template in this area.</p>
+  }
+  else
+  {
+    @RouteList(restOfArea, "repo-explorer-route-area-routes")
+  }
+</section>

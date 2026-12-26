@@ -32,7 +32,7 @@ partial class RepoExplorerState
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         string href = action.Href;
-        if (href.StartsWith('/') && !href.StartsWith("//", StringComparison.Ordinal) && !href.Contains('\\', StringComparison.Ordinal))
+        if (NodeRoute.IsSitePath(href))
         {
           navigationManager.NavigateTo(href);
         }

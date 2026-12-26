@@ -17,22 +17,11 @@
 #endregion
 
 #region Design
-// Renders RepoExplorerPage with bUnit as repo-explorer-tree.render.cs does (the services
-// AddTimeWarpDevTools registers minus the server Razor services, the generated mediator, an
-// interactive renderer, loose JS interop) under a CascadingValue of DevToolsPluginContext, which is
-// what the shell's PluginHost cascades. RoutedPage stands in for the shell's router: Follow reads
-// bUnit's NavigationManager URL and cascades a new context with its sub-path, the way the router
-// does after a navigation (a tree click, a link, Back or Forward); the browser's own history is
-// covered by repo-explorer-deep-links.browser.cs. A step from one type to another waits on the
-// pane's node key (WaitForNode), since the pane kind is already "type" before the follow lands.
-// bUnit's NavigateTo sets Uri in a work item it queues on the renderer's dispatcher, so Follow reads
-// the URL inside its own dispatcher work item, which runs after that one; read from the test thread,
-// the URL can still be the old one and the page is handed the old sub-path.
-// The repository is in memory (an AdhocWorkspace, sources as strings, the runtime's core library as
-// the only reference): app-domain has an Orders slice with a route and its handler, an Admin.Roles
-// slice with a nested and a generic type, the platform slice, substrate and outside types; App.Web
-// has a dotted project name; tests/app-tests is a test project by its path. The load carries two
-// workspace diagnostics, one naming app-domain's project file.
+// RoutedPage stands in for the shell router. FollowAsync reads bUnit's NavigationManager
+// on the renderer dispatcher, after NavigateTo has queued its URI update, and cascades
+// a fresh DevToolsPluginContext. WaitForNode distinguishes two panes of the same kind.
+// The in-memory workspace has Orders and Admin.Roles slices, a dotted project name,
+// a test project and two diagnostics. Browser history is covered in the deep-link tests.
 #endregion
 
 #if !JARIBU_MULTI
@@ -217,6 +206,22 @@ namespace RepoExplorerRoutes_
       routedPage.Find("[data-qa=repo-explorer-project][data-project=app-domain]").GetAttribute("data-open").ShouldBe("true");
       routedPage.Find("[data-qa=repo-explorer-slice][data-slice=Admin\\.Roles]").GetAttribute("data-open").ShouldBe("false");
       routedPage.Node("project:source/app-domain/app-domain.csproj|slice:Product:Admin.Roles").GetAttribute("aria-current").ShouldBe("true");
+    }
+
+    public static async Task FilteredTreeClick_Should_RevealTheSelectedTypeWhenTheFilterClears()
+    {
+      await using BunitContext bunitContext = RoutesHost.NewContext(RepositoryRoot);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, "");
+      routedPage.WaitForPane("overview");
+      const string nodeKey = "type:type-app-features-orders-order";
+
+      await routedPage.InputAsync("filter", "Order");
+      await routedPage.ClickNodeAsync(nodeKey);
+      await routedPage.FollowAsync();
+      await routedPage.ClickAsync("filter-clear");
+
+      routedPage.WaitForNode(nodeKey);
+      routedPage.Node(nodeKey).GetAttribute("aria-current").ShouldBe("true");
     }
 
     public static async Task TreeClick_Should_PutTheNodeInTheUrlAndTheRouterShouldMoveThePane()

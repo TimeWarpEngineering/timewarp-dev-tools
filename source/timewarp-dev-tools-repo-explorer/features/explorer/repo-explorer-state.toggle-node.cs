@@ -6,7 +6,7 @@
 // With no filter the flip goes to ExpandedNodes; while a filter is set it goes to
 // FilterToggledNodes, so clearing the filter brings back the tree from before it (IsOpen). The row
 // is one button: a click, Enter or Space opens or closes it and selects it, so the summary names
-// what was just opened and no row needs a second control. Like SelectNode it clears a RouteMessage,
+// what was just opened and no row needs a second control. Like SelectNode it sets the pane,
 // and the page then dispatches NavigateToNode so the URL names the selection.
 #endregion
 
@@ -18,10 +18,13 @@ partial class RepoExplorerState
   {
     public sealed class Action : IAction
     {
-      public Action(string nodeKey)
+      public Action(string nodeKey, bool autoOpen)
       {
+        AutoOpen = autoOpen;
         NodeKey = nodeKey ?? "";
       }
+
+      public bool AutoOpen { get; }
 
       public string NodeKey { get; }
     }
@@ -33,22 +36,10 @@ partial class RepoExplorerState
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         string nodeKey = action.NodeKey;
-        if (RepoExplorerState.Filtered)
-        {
-          RepoExplorerState.FilterToggledNodes = Flip(RepoExplorerState.FilterToggledNodes, nodeKey);
-        }
-        else
-        {
-          RepoExplorerState.ExpandedNodes = Flip(RepoExplorerState.ExpandedNodes, nodeKey);
-        }
-
-        RepoExplorerState.SelectedNodeKey = nodeKey;
-        RepoExplorerState.RouteMessage = null;
+        RepoExplorerState.SetOpen(nodeKey, action.AutoOpen, !RepoExplorerState.IsOpen(nodeKey, action.AutoOpen));
+        RepoExplorerState.SelectTreeNode(nodeKey);
         return default;
       }
-
-      private static ImmutableHashSet<string> Flip(ImmutableHashSet<string> nodeKeys, string nodeKey) =>
-        nodeKeys.Contains(nodeKey) ? nodeKeys.Remove(nodeKey) : nodeKeys.Add(nodeKey);
     }
   }
 }

@@ -18,13 +18,10 @@
 // clearing the filter shows ExpandedNodes again, untouched. SelectedNodeKey is the node whose
 // summary the detail pane shows; it is a key, so it survives a reload and reads nothing when the
 // node is gone. A load that maps another repository starts the tree over (Adopt).
-// Deep links (task 020): the URL's sub-path names the selected node (NodeRoute). RouteSubPath is the
-// sub-path FollowRoute last applied to the map on screen, so the page follows a new URL (a tree
-// click, a link, Back or Forward) once; Adopt clears it whenever a load brings a map, so the page
-// re-applies the URL to the new map. RouteMessage is the pane's message for a URL that names no node
-// of the map; a tree click clears it.
+// CurrentNodeRouteMatch is the URL resolved against this map. Adopt clears it so a reload follows
+// the same URL again. SelectedNodeKey lives separately so the matrix can retain the selection.
 // Routes (task 021): SelectedNodeKey may name a route (RoutePath.Key), and ExpandedNodes and
-// FilterToggledNodes also hold the Routes group's area keys (ToggleArea, FollowRoute).
+// FilterToggledNodes also hold the Routes group's area keys (FoldNode, FollowRoute).
 // Load progress (task 024): RepositoryLoadStatus is the stage, project count and elapsed time of the
 // load this page waits on, copied from RepositoryExplorer.RepositoryLoadStatus by RefreshLoadStatus.
 // It lives here so a re-render during the load keeps it. StartLoading and Adopt clear it, so a new
@@ -36,11 +33,7 @@
 // Keyboard folds (task 023): SetOpen puts a node in the open or closed state it names, in
 // ExpandedNodes with no filter or in FilterToggledNodes while one is set (so IsOpen reads it back);
 // FoldNode and FollowRoute use it. Which row has keyboard focus is the tree component's, not state.
-// Features by projects (task 027): MatrixShown is true while the URL names the matrix view; the
-// selection stays as it was, so the tree keeps its highlighted row under the matrix and the view
-// switch can link back to it. SelectedLabel is the label the URL names (labels/{label}), shown in
-// the detail pane with no tree selection. MatrixFilter narrows the matrix's rows only; Hide tests is
-// the sidebar's, shared. A load that maps another repository clears all three.
+// MatrixFilter narrows matrix rows only. Hide tests is shared with the sidebar.
 // Generated code (task 030): HideGenerated drops the generated-only types from the sidebar tree, in
 // the manner of HideTests: on by default, so the tree of a repository whose generators emit
 // thousands of helper types reads as it did before, per circuit, kept across reloads and
@@ -88,13 +81,8 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   public string? SelectedNodeKey { get; private set; }
 
-  public string? RouteSubPath { get; private set; }
-
-  public string? RouteMessage { get; private set; }
-
-  public bool MatrixShown { get; private set; }
-
-  public string? SelectedLabel { get; private set; }
+  [CloneShared]
+  public NodeRouteMatch? CurrentNodeRouteMatch { get; private set; }
 
   public string MatrixFilter { get; private set; } = "";
 
@@ -124,10 +112,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     ExpandedNodes = [];
     FilterToggledNodes = [];
     SelectedNodeKey = null;
-    RouteSubPath = null;
-    RouteMessage = null;
-    MatrixShown = false;
-    SelectedLabel = null;
+    CurrentNodeRouteMatch = null;
     MatrixFilter = "";
     RelatedLinksKey = null;
     RelatedLinkGroups = [];
@@ -142,6 +127,25 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   public bool IsOpen(string key, bool autoOpen) =>
     Filtered ? autoOpen ^ FilterToggledNodes.Contains(key) : ExpandedNodes.Contains(key);
+
+  private void SelectTreeNode(string key)
+  {
+    RepositoryMap? repositoryMap = RepositoryExplorerResult?.RepositoryMap;
+    if (NodePath.Find(repositoryMap, key) is NodePath nodePath)
+    {
+      CurrentNodeRouteMatch = new NodeRouteMatch.Node(null, nodePath);
+    }
+    else if (RoutePath.Find(repositoryMap, key) is RoutePath routePath)
+    {
+      CurrentNodeRouteMatch = new NodeRouteMatch.Route(null, routePath);
+    }
+    else
+    {
+      return;
+    }
+
+    SelectedNodeKey = key;
+  }
 
   private void SetOpen(string key, bool autoOpen, bool open)
   {
@@ -169,7 +173,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
     ChooserOpen = false;
     FolderListing = null;
-    RouteSubPath = null;
+    CurrentNodeRouteMatch = null;
     OpenSourceDeclaration = null;
     if (!RepositoryRoots.AreEqual(LastMappedRoot, repositoryMap.RepositoryRoot))
     {
@@ -177,9 +181,6 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
       ExpandedNodes = [];
       FilterToggledNodes = [];
       SelectedNodeKey = null;
-      RouteMessage = null;
-      MatrixShown = false;
-      SelectedLabel = null;
       MatrixFilter = "";
     }
 

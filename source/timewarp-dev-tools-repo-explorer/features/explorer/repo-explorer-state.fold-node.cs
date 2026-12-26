@@ -5,7 +5,7 @@
 
 #region Design
 // Task 023. A click on a project or slice row is ToggleNode, which also selects it and moves the
-// URL; a fold from the keyboard only moves the tree, like ToggleArea, so walking the tree with the
+// URL; a fold from the keyboard only moves the tree, like FoldNode, so walking the tree with the
 // arrow keys adds no history entry and leaves the pane alone. The action names the state it wants
 // (Open) rather than a flip, so a repeated key is harmless. AutoOpen is the node's own flag from the
 // tree view, which IsOpen needs while a filter is set (SetOpen).

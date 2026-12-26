@@ -1,0 +1,282 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components
+
+@code {
+  [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
+
+  [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
+
+  [Parameter, EditorRequired] public NodePath PathToNode { get; set; } = null!;
+
+  /// <summary>The generated declaration whose source is open (RepoExplorerState.TypeDeclarationKey), or null.</summary>
+  [Parameter] public string? OpenSourceDeclaration { get; set; }
+
+  /// <summary>Raised with a declaration key when its View source button is pressed.</summary>
+  [Parameter] public EventCallback<string> OnToggleSource { get; set; }
+
+  /// <summary>The related-link contributors' answers for the node on screen (RepoExplorerState.RelatedLinkGroupsFor).</summary>
+  [Parameter] public ImmutableArray<RelatedLinkGroup> RelatedLinkGroups { get; set; } = [];
+
+  private (TypeDeclaration TypeDeclaration, string Text)? OpenDeclaration(TypeMap typeMap)
+  {
+    for (int index = 0; index < typeMap.Declarations.Length; index++)
+    {
+      TypeDeclaration typeDeclaration = typeMap.Declarations[index];
+      if (RepoExplorerState.TypeDeclarationKey(typeMap, index) == OpenSourceDeclaration
+        && typeDeclaration.SourceKey is string sourceKey
+        && RepositoryMap.GeneratedSources.TryGetValue(sourceKey, out string? text))
+      {
+        return (typeDeclaration, text);
+      }
+    }
+
+    return null;
+  }
+
+  private RenderFragment TypesTable(ImmutableArray<TypeMap> typeMaps) =>
+    @<table class="grid" data-qa="repo-explorer-pane-types">
+      <thead>
+        <tr><th>Kind</th><th>Name</th><th>Location</th></tr>
+      </thead>
+      <tbody>
+        @foreach (TypeMap typeMap in typeMaps)
+        {
+          <tr data-qa="repo-explorer-pane-type" data-type="@typeMap.FullName">
+            <td class="muted">@typeMap.Kind</td>
+            <td class="mono">
+              <a href="@NodeRoute.Link(BasePath, NodeRoute.TypeSubPath(typeMap))" title="@typeMap.FullName">@typeMap.Name</a>
+              @if (typeMap.GeneratedOnly)
+              {
+                <span class="generated-mark" data-qa="repo-explorer-pane-type-generated" title="Declared only in source-generated code">generated</span>
+              }
+            </td>
+            <td class="mono muted">@typeMap.Location</td>
+          </tr>
+        }
+      </tbody>
+    </table>;
+
+  private RenderFragment RelatedLinkSections() =>
+    @<text>
+      @foreach (RelatedLinkGroup relatedLinkGroup in RelatedLinkGroups.IsDefault ? [] : RelatedLinkGroups.Where(group => group.Shown))
+      {
+        <section class="related" data-qa="repo-explorer-related" data-group="@relatedLinkGroup.Group" aria-label="@relatedLinkGroup.Group">
+          <h3 class="section-title">@relatedLinkGroup.Group</h3>
+          @if (!relatedLinkGroup.Links.IsDefaultOrEmpty)
+          {
+            <ul class="related-list" data-qa="repo-explorer-related-links">
+              @foreach (RelatedLink relatedLink in relatedLinkGroup.Links)
+              {
+                <li data-qa="repo-explorer-related-link" data-kind="@relatedLink.Kind">
+                  <a class="mono" href="@relatedLink.Href" data-qa="repo-explorer-related-link-anchor">@relatedLink.Label</a>
+                  <span class="related-kind muted">@relatedLink.Kind</span>
+                </li>
+              }
+            </ul>
+          }
+          @if (!relatedLinkGroup.Failures.IsDefaultOrEmpty)
+          {
+            @foreach (string failure in relatedLinkGroup.Failures)
+            {
+              <p class="related-failure" role="status" data-qa="repo-explorer-related-failure">@failure</p>
+            }
+          }
+        </section>
+      }
+    </text>;
+}
+
+@if (PathToNode.TypeMap is TypeMap typeMap)
+{
+  ImmutableArray<RouteMap> typeRoutes = NodePath.RoutesOf(RepositoryMap, typeMap);
+  int generatedDeclarationCount = typeMap.Declarations.Count(typeDeclaration => typeDeclaration.Generated);
+  <section class="pane" data-qa="repo-explorer-type-pane" data-type="@typeMap.FullName" aria-label="Type">
+    <h2 class="pane-title mono" data-qa="repo-explorer-pane-title">@typeMap.FullName</h2>
+    <dl class="facts">
+      <dt>Kind</dt>
+      <dd data-qa="repo-explorer-type-kind">@typeMap.Kind</dd>
+      <dt>Project</dt>
+      <dd><a href="@NodeRoute.Link(BasePath, NodeRoute.ProjectSubPath(PathToNode.ProjectMap))" data-qa="repo-explorer-type-project">@PathToNode.ProjectMap.Name</a></dd>
+      <dt>Slice</dt>
+      <dd><a href="@NodeRoute.Link(BasePath, NodeRoute.SliceSubPath(PathToNode.ProjectMap, PathToNode.SliceMap!))" data-qa="repo-explorer-type-slice">@PathToNode.SliceMap!.Label</a> <span class="muted">(@DisplayText.Tier(PathToNode.SliceMap.SliceTier))</span></dd>
+      <dt>Location</dt>
+      <dd class="mono" data-qa="repo-explorer-type-location">@typeMap.Location</dd>
+      <dt>Declarations</dt>
+      <dd data-qa="repo-explorer-type-declaration-count" data-count="@typeMap.Declarations.Length" data-generated="@generatedDeclarationCount">
+        @DisplayText.Number(typeMap.Declarations.Length)@(generatedDeclarationCount > 0 ? " (" + DisplayText.Number(generatedDeclarationCount) + " generated)" : "")
+      </dd>
+    </dl>
+    @RelatedLinkSections()
+
+    <h3 class="section-title">Declarations</h3>
+    <ol class="declaration-list" data-qa="repo-explorer-type-declarations">
+      @for (int declarationIndex = 0; declarationIndex < typeMap.Declarations.Length; declarationIndex++)
+      {
+        TypeDeclaration typeDeclaration = typeMap.Declarations[declarationIndex];
+        string declarationKey = RepoExplorerState.TypeDeclarationKey(typeMap, declarationIndex);
+        bool sourceOpen = declarationKey == OpenSourceDeclaration;
+        <li class="declaration" data-qa="repo-explorer-type-declaration" data-generated="@(typeDeclaration.Generated ? "true" : "false")" data-location="@typeDeclaration.Location">
+          <span class="mono declaration-location">@typeDeclaration.Location</span>
+          @if (typeDeclaration.Generated)
+          {
+            <span class="generated-mark" data-qa="repo-explorer-declaration-generated" title="A source-generated document; it has no file in the repository">generated</span>
+            @if (typeDeclaration.SourceKey is not null && RepositoryMap.GeneratedSources.ContainsKey(typeDeclaration.SourceKey))
+            {
+              <button type="button" class="source-toggle" data-qa="repo-explorer-declaration-source-toggle" aria-expanded="@(sourceOpen ? "true" : "false")"
+                      aria-controls="@(sourceOpen ? "repo-explorer-generated-source" : null)" @onclick="() => OnToggleSource.InvokeAsync(declarationKey)">@(sourceOpen ? "Hide source" : "View source")</button>
+            }
+            @if (typeDeclaration.Header is not null)
+            {
+              <span class="declaration-header muted" data-qa="repo-explorer-declaration-header">@typeDeclaration.Header</span>
+            }
+          }
+        </li>
+      }
+    </ol>
+    @if (OpenDeclaration(typeMap) is (TypeDeclaration openTypeDeclaration, string openSourceText))
+    {
+      SourceExcerpt sourceExcerpt = SourceExcerpt.Of(openSourceText, openTypeDeclaration.Line);
+      <figure class="generated-source" id="repo-explorer-generated-source" data-qa="repo-explorer-generated-source" data-location="@openTypeDeclaration.Location"
+              data-first-line="@sourceExcerpt.FirstLine" data-last-line="@sourceExcerpt.LastLine" data-line-count="@sourceExcerpt.LineCount">
+        <figcaption class="muted" data-qa="repo-explorer-generated-source-caption">
+          <span class="mono">@openTypeDeclaration.Path</span>, read-only, from the compilation.
+          @(sourceExcerpt.Whole
+            ? "All " + DisplayText.Count(sourceExcerpt.LineCount, "line", "lines")
+            : "Lines " + DisplayText.Number(sourceExcerpt.FirstLine) + "–" + DisplayText.Number(sourceExcerpt.LastLine) + " of " + DisplayText.Number(sourceExcerpt.LineCount))@("; the declaration is at line " + DisplayText.Number(openTypeDeclaration.Line) + ".")
+        </figcaption>
+        <pre class="source mono" tabindex="0" aria-label="Generated source of @openTypeDeclaration.Path" data-qa="repo-explorer-generated-source-text">@sourceExcerpt.Text</pre>
+      </figure>
+    }
+
+    <h3 class="section-title">Routes</h3>
+    @if (typeRoutes.IsEmpty)
+    {
+      <p class="muted" data-qa="repo-explorer-type-no-routes">No [ApiRoute] route names this type as its request or its handler.</p>
+    }
+    else
+    {
+      <ul class="route-list" data-qa="repo-explorer-type-routes">
+        @foreach (RouteMap routeMap in typeRoutes)
+        {
+          bool isRequest = routeMap.RequestTypeMap.Anchor == typeMap.Anchor;
+          <li data-qa="repo-explorer-type-route" data-route="@routeMap.Verb @routeMap.Template" data-role="@(isRequest ? "request" : "handler")">
+            <a href="@NodeRoute.Link(BasePath, NodeRoute.RouteSubPath(routeMap))" data-qa="repo-explorer-type-route-link"><span class="verb">@RoutePath.VerbOf(routeMap)</span> <span class="mono">@routeMap.Template</span></a>
+            @if (isRequest)
+            {
+              <span class="muted">request; handled by</span>
+              @if (routeMap.HandlerTypeMap is TypeMap routeHandlerTypeMap)
+              {
+                <a class="mono" href="@NodeRoute.Link(BasePath, NodeRoute.TypeSubPath(routeHandlerTypeMap))" title="@routeHandlerTypeMap.FullName">@routeHandlerTypeMap.Name</a>
+              }
+              else
+              {
+                <span class="missing">no handler</span>
+              }
+            }
+            else
+            {
+              <span class="muted">handler; request</span>
+              <a class="mono" href="@NodeRoute.Link(BasePath, NodeRoute.TypeSubPath(routeMap.RequestTypeMap))" title="@routeMap.RequestTypeMap.FullName">@routeMap.RequestTypeMap.Name</a>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
+else if (PathToNode.SliceMap is SliceMap sliceMap)
+{
+  <section class="pane" data-qa="repo-explorer-slice-pane" data-slice="@sliceMap.Label" aria-label="Slice">
+    <h2 class="pane-title" data-qa="repo-explorer-pane-title">@sliceMap.Label</h2>
+    <dl class="facts">
+      <dt>Tier</dt>
+      <dd data-qa="repo-explorer-slice-tier">@DisplayText.Tier(sliceMap.SliceTier)</dd>
+      <dt>Project</dt>
+      <dd><a href="@NodeRoute.Link(BasePath, NodeRoute.ProjectSubPath(PathToNode.ProjectMap))" data-qa="repo-explorer-slice-project">@PathToNode.ProjectMap.Name</a></dd>
+      <dt>Types</dt>
+      <dd data-qa="repo-explorer-slice-type-count">@DisplayText.Number(sliceMap.Types.Length)</dd>
+      @if (sliceMap.GeneratedOnlyTypeCount > 0)
+      {
+        <dt>Generated-only</dt>
+        <dd data-qa="repo-explorer-slice-generated-count">@DisplayText.Number(sliceMap.GeneratedOnlyTypeCount)</dd>
+      }
+    </dl>
+    @RelatedLinkSections()
+    <h3 class="section-title">Types</h3>
+    @TypesTable(sliceMap.Types)
+  </section>
+}
+else
+{
+  ProjectMap projectMap = PathToNode.ProjectMap;
+  TestProjectVerdict testProjectVerdict = projectMap.TestProjectVerdict;
+  ImmutableArray<string> projectDiagnostics = NodePath.DiagnosticsOf(RepositoryMap, projectMap);
+  <section class="pane" data-qa="repo-explorer-project-pane" data-project="@projectMap.Name" aria-label="Project">
+    <h2 class="pane-title" data-qa="repo-explorer-pane-title">
+      @projectMap.Name
+      @if (testProjectVerdict.IsTestProject)
+      {
+        <span class="test-mark" title="Test project: @testProjectVerdict.Reason">test</span>
+      }
+    </h2>
+    <dl class="facts">
+      <dt>Relative path</dt>
+      <dd class="mono" data-qa="repo-explorer-project-path">@projectMap.RelativePath</dd>
+      <dt>Slice root</dt>
+      <dd class="mono" data-qa="repo-explorer-project-slice-root">@projectMap.SliceRoot</dd>
+      @if (!projectMap.SliceRootMatched)
+      {
+        <dt>Slice root match</dt>
+        <dd class="slice-root-miss" data-qa="repo-explorer-project-slice-root-hint">@DisplayText.SliceRootHint(projectMap)</dd>
+      }
+      <dt>Types</dt>
+      <dd data-qa="repo-explorer-project-type-count">@DisplayText.Number(projectMap.TypeCount)</dd>
+      @if (projectMap.GeneratedOnlyTypeCount > 0)
+      {
+        <dt>Generated-only</dt>
+        <dd data-qa="repo-explorer-project-generated-count">@DisplayText.Number(projectMap.GeneratedOnlyTypeCount)</dd>
+      }
+    </dl>
+
+    <h3 class="section-title">Slices</h3>
+    @if (projectMap.Slices.IsEmpty)
+    {
+      <p class="muted" data-qa="repo-explorer-project-no-types">This project declares no types.</p>
+    }
+    else
+    {
+      <table class="grid" data-qa="repo-explorer-project-slices">
+        <thead>
+          <tr><th>Slice</th><th>Tier</th><th class="number">Types</th></tr>
+        </thead>
+        <tbody>
+          @foreach (SliceMap projectSliceMap in projectMap.Slices)
+          {
+            <tr data-qa="repo-explorer-project-slice" data-slice="@projectSliceMap.Label" data-tier="@DisplayText.Tier(projectSliceMap.SliceTier)" data-count="@projectSliceMap.Types.Length">
+              <td><a href="@NodeRoute.Link(BasePath, NodeRoute.SliceSubPath(projectMap, projectSliceMap))">@projectSliceMap.Label</a></td>
+              <td>@DisplayText.Tier(projectSliceMap.SliceTier)</td>
+              <td class="number">@DisplayText.Number(projectSliceMap.Types.Length)</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <h3 class="section-title">Types</h3>
+      @TypesTable([.. projectMap.Slices.SelectMany(projectSliceMap => projectSliceMap.Types)])
+    }
+
+    <h3 class="section-title">Workspace diagnostics</h3>
+    @if (projectDiagnostics.IsEmpty)
+    {
+      <p class="muted" data-qa="repo-explorer-project-no-diagnostics">No workspace diagnostic names this project file.</p>
+    }
+    else
+    {
+      <ul class="diagnostic-list" data-qa="repo-explorer-project-diagnostics">
+        @foreach (string diagnostic in projectDiagnostics)
+        {
+          <li>@diagnostic</li>
+        }
+      </ul>
+    }
+  </section>
+}

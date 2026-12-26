@@ -1,0 +1,46 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components
+
+@code {
+  [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
+
+  [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
+
+  [Parameter, EditorRequired] public string Label { get; set; } = "";
+}
+
+@{
+  ImmutableArray<(ProjectMap ProjectMap, SliceMap SliceMap)> labelSlices = FeatureMatrix.SlicesOf(RepositoryMap, Label);
+}
+<section class="pane" data-qa="repo-explorer-label-pane" data-label="@Label" aria-label="Slice label">
+  <h2 class="pane-title" data-qa="repo-explorer-pane-title">@Label</h2>
+  <dl class="facts">
+    <dt>Projects</dt>
+    <dd data-qa="repo-explorer-label-project-count">@DisplayText.Number(labelSlices.Length)</dd>
+    <dt>Types</dt>
+    <dd data-qa="repo-explorer-label-type-count">@DisplayText.Number(labelSlices.Sum(labelSlice => labelSlice.SliceMap.Types.Length))</dd>
+  </dl>
+  <h3 class="section-title">Slices</h3>
+  <table class="grid" data-qa="repo-explorer-label-slices">
+    <thead>
+      <tr><th>Project</th><th>Slice</th><th>Tier</th><th class="number">Types</th></tr>
+    </thead>
+    <tbody>
+      @foreach ((ProjectMap labelProjectMap, SliceMap labelSliceMap) in labelSlices)
+      {
+        TestProjectVerdict labelTestProjectVerdict = labelProjectMap.TestProjectVerdict;
+        <tr data-qa="repo-explorer-label-slice" data-project="@labelProjectMap.Name" data-count="@labelSliceMap.Types.Length">
+          <td>
+            <a href="@NodeRoute.Link(BasePath, NodeRoute.ProjectSubPath(labelProjectMap))">@labelProjectMap.Name</a>
+            @if (labelTestProjectVerdict.IsTestProject)
+            {
+              <span class="test-mark" title="Test project: @labelTestProjectVerdict.Reason">test</span>
+            }
+          </td>
+          <td><a href="@NodeRoute.Link(BasePath, NodeRoute.SliceSubPath(labelProjectMap, labelSliceMap))" data-qa="repo-explorer-label-slice-link">@labelSliceMap.Label</a></td>
+          <td>@DisplayText.Tier(labelSliceMap.SliceTier)</td>
+          <td class="number">@DisplayText.Number(labelSliceMap.Types.Length)</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

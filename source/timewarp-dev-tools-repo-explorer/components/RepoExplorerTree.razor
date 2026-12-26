@@ -41,7 +41,7 @@
   // min-height is its rows at RowHeight, so the moment between the old and the new Virtualize does
   // not shrink the sidebar and clamp its scroll to the top.
   // Enter and Space are the row button's own click: a project or slice row
-  // dispatches ToggleNode, a type or route row SelectNode, an area row ToggleArea, and the page
+  // dispatches ToggleNode, a type or route row SelectNode, an area row FoldNode, and the page
   // then puts the selection in the URL (OnSelectionChanged). "/" focuses the filter and Escape in the
   // filter clears it and focuses the tree; repo-explorer-tree.js holds the parts the server cannot
   // do (preventDefault, focus, scroll).
@@ -213,12 +213,12 @@
     ActiveRowKey = sidebarRow.Key;
     switch (sidebarRow)
     {
-      case AreaRow:
-        await RepoExplorerState.ToggleArea(sidebarRow.Key);
+      case AreaRow areaRow:
+        await RepoExplorerState.FoldNode(areaRow.Key, !areaRow.IsOpen, areaRow.AutoOpen);
         break;
       case ProjectRow or SliceRow:
         TreeChosenKey = sidebarRow.Key;
-        await RepoExplorerState.ToggleNode(sidebarRow.Key);
+        await RepoExplorerState.ToggleNode(sidebarRow.Key, sidebarRow.AutoOpen);
         await OnSelectionChanged.InvokeAsync();
         break;
       case RouteRow or TypeRow:
@@ -262,8 +262,6 @@
       ActiveRowKey = sidebarRow.Key;
     }
   }
-
-  private static string Bool(bool value) => value ? "true" : "false";
 
   private static string? MinimumHeightStyle(SidebarTree sidebarTree) =>
     sidebarTree.Virtualized
@@ -313,7 +311,7 @@
   </div>
 
   <div class="tree" role="tree" aria-label="Routes, projects, slices and types" data-qa="repo-explorer-tree"
-       data-rows="@sidebarTree.Rows.Length" data-virtualized="@Bool(sidebarTree.Virtualized)"
+       data-rows="@sidebarTree.Rows.Length" data-virtualized="@DisplayText.Bool(sidebarTree.Virtualized)"
        style="@MinimumHeightStyle(sidebarTree)">
     @if (sidebarTree.Virtualized)
     {

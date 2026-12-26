@@ -12,8 +12,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-explorer-ui-12:** Which pane is on screen is spread over four state members, and one component draws seven panes.
-- [ ] **RR-explorer-ui-14:** Some actions and helpers exist more than once.
+- [x] **RR-explorer-ui-12:** Which pane is on screen is spread over four state members, and one component draws seven panes.
+- [x] **RR-explorer-ui-14:** Some actions and helpers exist more than once.
 
 ## What to do
 
