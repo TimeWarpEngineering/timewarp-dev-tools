@@ -6,8 +6,11 @@ agentic workflow: an agent or an IDE edits a model's `.cs` file, and the open pa
 drawing, the file's source, and any diagnostics. There is no code editor, no chat box, and no layout
 editing in the page.
 
-Dev-only. Localhost only. It makes no network call, builds nothing to disk, and never runs the
-repository's code.
+For local development only. Keep the host on localhost. The plugin itself makes no network calls.
+
+Open only repositories you trust. Loading a solution runs an MSBuild
+design-time build, which can execute targets from project files and imported `.props` and `.targets`
+files. The viewer does not start the application.
 
 This package is the generic viewer: the catalog, the sidebar, the pan/zoom viewport, the source
 pane, and live reload. It references no domain package and draws nothing by itself. Each domain
@@ -53,15 +56,19 @@ services.AddDiagramModelReader<MyStateMachineReader>();
 services.AddSolutionDiagramReader<MyPackageDiagramReader>();
 ```
 
-- A reader declares its `DiagramKind`: `new DiagramKind("state-machine", "State Machines", 10)`.
+- Set the `DiagramKind` on each `ModelReading`, for example
+  `new DiagramKind("state-machine", "State Machines", 10)`. One reader can return several kinds.
   The slug is part of each entry's id, so keep it stable. Lower `Order` groups list first.
 - Use `sourceFile.Compilation?.GetSemanticModel(sourceFile.SyntaxTree)` to resolve methods and
   types in other files. The catalog uses the first owning project for a linked file. Live edits
   update project trees and references before redrawing models in affected projects. Standalone files and files
   outside the loaded compilations have syntax only. Reload to pick up project membership changes.
-- A reader never restores, builds, or runs the application. For an unreadable model it returns
-  a `ModelReading` with error
-  diagnostics and no `Svg`, and the page keeps the last good drawing, dimmed.
+- A reader never restores, builds, or runs the application. Return error diagnostics and no `Svg` to
+  keep the last good drawing dimmed. The catalog also reports unexpected reader exceptions on the
+  input file and continues with other readers.
+- List other files the drawing uses, such as data files, in `ModelReading.DependencyPaths`. Use
+  absolute paths or paths relative to the repository root. Changes under the watched root trigger a
+  new read of the input. Files in the compilation need no entry.
 - `ModelReading.Elements` maps an SVG element's `data-id` to the reference a click copies
   (`DiagramReferences.Format(relativePath, line, name)`).
 
@@ -99,8 +106,14 @@ package. A live reload of a model updates those links in place.
 
 ## Live reload
 
-A debounced `FileSystemWatcher` watches the repository. Each batch of `.cs` edits redraws models
-in the changed projects and their dependents. A project or solution change redraws the solution diagrams. The open page updates
-over its Blazor circuit and keeps its pan and zoom. An edit that does not read or does not validate
-keeps the last good drawing visible, dimmed, under a banner of the diagnostics. Reload reloads the whole
-solution (for a new project or a watcher that could not start).
+When the root contains a `.slnx`, Diagrams starts watching before the first read and queues edits
+during loading. Live reload reads new and changed `.cs` files under the solution's project folders.
+Each batch of edits also redraws the models in the changed projects and their dependents.
+Renaming a folder removes the old entries and scans the new location. Editing the solution or
+adding, removing or moving a project reloads the whole catalog to refresh the project paths.
+Other project, props and targets edits redraw the solution diagrams.
+
+The open page updates over its Blazor circuit and keeps its pan and zoom. An edit that does not
+read or validate keeps the last good drawing visible, dimmed, under a banner of diagnostics.
+If the watcher cannot start or stops working, the page replaces Live with a warning. Use Reload
+to pick up edits and restart watching. After a buffer overflow, Diagrams reloads automatically.

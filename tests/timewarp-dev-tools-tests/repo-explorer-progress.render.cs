@@ -7,6 +7,7 @@
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -37,6 +38,8 @@ return await RunAllTests();
 
 namespace RepoExplorerProgress_
 {
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Collections.Immutable;
   using Bunit;
   using Microsoft.AspNetCore.Components;
@@ -60,6 +63,55 @@ namespace RepoExplorerProgress_
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Progress_Given_>();
+
+    public static async Task IdlePage_Should_KeepItsMapOnFailureAndFollowTheNextOpen()
+    {
+      string root = Repository("idle");
+      string laterRoot = Repository("next");
+      await using BunitContext bunitContext = ProgressHost.NewContext(root);
+      ScriptedRepositoryLoader scriptedRepositoryLoader = ProgressHost.Loader(bunitContext);
+      RepositoryExplorer repositoryExplorer = bunitContext.Services.GetRequiredService<RepositoryExplorer>();
+      IRenderedComponent<RepoExplorerPage> renderedComponent = bunitContext.Render<RepoExplorerPage>();
+      await scriptedRepositoryLoader.StartedAsync(root).WaitAsync(Wait);
+      scriptedRepositoryLoader.Finish(root);
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=repo-explorer-summary]").ShouldNotBeNull(), Wait);
+
+      await repositoryExplorer.OpenAsync(Path.Combine(root, "missing"));
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=repo-explorer-out-of-date]").TextContent.ShouldContain(Path.Combine(root, "missing")), Wait);
+      renderedComponent.Find("[data-qa=repo-explorer-root]").TextContent.ShouldBe(root);
+      renderedComponent.Find("[data-qa=repo-explorer-summary]").ShouldNotBeNull();
+
+      await repositoryExplorer.OpenAsync("");
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=repo-explorer-out-of-date]").TextContent.ShouldContain("empty path"), Wait);
+      renderedComponent.Find("[data-qa=repo-explorer-out-of-date]").TextContent.ShouldContain("Change repository");
+      renderedComponent.Find("[data-qa=repo-explorer-root]").TextContent.ShouldBe(root);
+      renderedComponent.Find("[data-qa=repo-explorer-summary]").ShouldNotBeNull();
+
+      Task<RepositoryExplorerResult> later = repositoryExplorer.OpenAsync(laterRoot);
+      await scriptedRepositoryLoader.StartedAsync(laterRoot).WaitAsync(Wait);
+      scriptedRepositoryLoader.Finish(laterRoot);
+      await later.WaitAsync(Wait);
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=repo-explorer-root]").TextContent.ShouldBe(laterRoot), Wait);
+      renderedComponent.FindAll("[data-qa=repo-explorer-out-of-date]").ShouldBeEmpty();
+    }
+
+    public static async Task ReplacedLoadFinishingAfterFailure_Should_AppearInTheChooser()
+    {
+      string root = Repository("replaced");
+      await using BunitContext bunitContext = ProgressHost.NewContext(root);
+      ScriptedRepositoryLoader scriptedRepositoryLoader = ProgressHost.Loader(bunitContext);
+      RepositoryExplorer repositoryExplorer = bunitContext.Services.GetRequiredService<RepositoryExplorer>();
+      IRenderedComponent<RepoExplorerPage> renderedComponent = bunitContext.Render<RepoExplorerPage>();
+      await scriptedRepositoryLoader.StartedAsync(root).WaitAsync(Wait);
+
+      await repositoryExplorer.OpenAsync(Path.Combine(root, "missing"));
+      await renderedComponent.WaitForAssertionAsync(() => renderedComponent.Find("[data-qa=repo-explorer-message]").TextContent.ShouldContain("missing"), Wait);
+      renderedComponent.FindAll("[data-qa=repo-explorer-recent-root]").ShouldBeEmpty();
+
+      scriptedRepositoryLoader.Finish(root);
+      await renderedComponent.WaitForAssertionAsync(() => renderedComponent.Find("[data-qa=repo-explorer-recent-root]").GetAttribute("data-root").ShouldBe(root), Wait);
+      renderedComponent.Find("[data-qa=repo-explorer-message]").TextContent.ShouldContain("missing");
+    }
 
     public static async Task SetupOnce()
     {
@@ -204,19 +256,7 @@ namespace RepoExplorerProgress_
       hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
 
     public static ScriptedRepositoryLoader Loader(BunitContext bunitContext) =>

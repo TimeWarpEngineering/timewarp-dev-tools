@@ -2,6 +2,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -22,6 +23,7 @@ return await RunAllTests();
 
 namespace RepositoryExplorer_
 {
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using Microsoft.Extensions.Logging.Abstractions;
   using Microsoft.Extensions.Options;
   using TimeWarp.DevTools.RepoExplorer;
@@ -113,16 +115,25 @@ namespace RepositoryExplorer_
         NullLogger<RepositoryExplorer>.Instance
       );
 
-      Task<RepositoryExplorerResult> earlier = repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(sampleRepository));
+      Task<RepositoryExplorerResult> earlierLoad = repositoryExplorer.OpenAsync(sampleRepository);
+      Task<RepositoryExplorerResult> earlier = repositoryExplorer.LatestAsync(earlierLoad);
       Task<RepositoryExplorerResult> later = repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(withoutSolution));
       gatedRepositoryLoader.Release(withoutSolution);
-      RepositoryExplorerResult laterRepositoryExplorerResult = await later.WaitAsync(TimeSpan.FromSeconds(10));
-      earlier.IsCompleted.ShouldBeFalse();
-      gatedRepositoryLoader.Release(sampleRepository);
-      RepositoryExplorerResult earlierRepositoryExplorerResult = await earlier.WaitAsync(TimeSpan.FromSeconds(10));
+      try
+      {
+        RepositoryExplorerResult laterRepositoryExplorerResult = await later.WaitAsync(TimeSpan.FromSeconds(10));
+        RepositoryExplorerResult earlierRepositoryExplorerResult = await earlier.WaitAsync(TimeSpan.FromSeconds(10));
 
-      laterRepositoryExplorerResult.RepositoryRoot.ShouldBe(withoutSolution);
-      earlierRepositoryExplorerResult.ShouldBeSameAs(laterRepositoryExplorerResult);
+        laterRepositoryExplorerResult.RepositoryRoot.ShouldBe(withoutSolution);
+        earlierRepositoryExplorerResult.ShouldBeSameAs(laterRepositoryExplorerResult);
+        earlierLoad.IsCompleted.ShouldBeFalse();
+      }
+      finally
+      {
+        gatedRepositoryLoader.Release(sampleRepository);
+      }
+
+      await earlierLoad.WaitAsync(TimeSpan.FromSeconds(10));
       (await repositoryExplorer.GetAsync()).RepositoryRoot.ShouldBe(withoutSolution);
       repositoryExplorer.RepositoryRoot.ShouldBe(withoutSolution);
     }
@@ -141,17 +152,8 @@ namespace RepositoryExplorer_
     private static string Fixture(params string[] parts) =>
       Path.Combine([FixturesRoot(), .. parts]);
 
-    private static string FixturesRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      string root = directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
-      return Path.Combine(root, "tests", "fixtures", "repo-explorer");
-    }
+    private static string FixturesRoot() =>
+      Path.Combine(RepoRoot(), "tests", "fixtures", "repo-explorer");
   }
 
   internal sealed class RecordingRepositoryLoader : IRepositoryLoader

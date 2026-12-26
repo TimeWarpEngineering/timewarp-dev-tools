@@ -16,16 +16,12 @@
   // bar here says how many test projects it hides.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
-  [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
-
   /// <summary>The plugin's base path (/repo-explorer); links go under it.</summary>
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
 
   private RepoExplorerState RepoExplorerState => GetState<RepoExplorerState>();
 
-  private string Link(string subPath) => BasePath.TrimEnd('/') + "/" + subPath;
-
-  private Task FilterAsync(ChangeEventArgs changeEventArgs) => RepoExplorerState.SetMatrixFilter(changeEventArgs.Value as string ?? "");
+  private Task FilterAsync(string? filter) => RepoExplorerState.SetMatrixFilter(filter ?? "");
 
   private Task ClearFilterAsync() => RepoExplorerState.SetMatrixFilter("");
 
@@ -36,14 +32,14 @@
     @<tr class="@(matrixRow.IsOutside ? "outside" : null)" data-qa="repo-explorer-matrix-row" data-label="@matrixRow.Label" data-total="@matrixRow.Total"
          data-outside="@(matrixRow.IsOutside ? "true" : "false")">
       <th scope="row" class="label">
-        <a href="@Link(NodeRoute.LabelSubPath(matrixRow.Label))" title="@matrixRow.Label: every project's slice" data-qa="repo-explorer-matrix-label">@matrixRow.Label</a>
+        <a href="@NodeRoute.Link(BasePath, NodeRoute.LabelSubPath(matrixRow.Label))" title="@matrixRow.Label: every project's slice" data-qa="repo-explorer-matrix-label">@matrixRow.Label</a>
       </th>
       @foreach (MatrixCell matrixCell in matrixRow.Cells)
       {
         <td class="cell" data-qa="repo-explorer-matrix-cell" data-project="@matrixCell.ProjectMap.Name" data-count="@matrixCell.Count">
           @if (matrixCell.SliceMap is SliceMap cellSliceMap && matrixCell.Count > 0)
           {
-            <a href="@Link(NodeRoute.SliceSubPath(matrixCell.ProjectMap, cellSliceMap))" title="@CellTitle(matrixRow, matrixCell)"
+            <a href="@NodeRoute.Link(BasePath, NodeRoute.SliceSubPath(matrixCell.ProjectMap, cellSliceMap))" title="@CellTitle(matrixRow, matrixCell)"
                aria-label="@CellTitle(matrixRow, matrixCell)">@DisplayText.Number(matrixCell.Count)</a>
           }
         </td>
@@ -53,7 +49,7 @@
 }
 
 @{
-  FeatureMatrix featureMatrix = FeatureMatrix.Of(RepositoryMap, TestFrameworks, RepoExplorerState.MatrixFilter, RepoExplorerState.HideTests);
+  FeatureMatrix featureMatrix = FeatureMatrix.Of(RepositoryMap, RepoExplorerState.MatrixFilter, RepoExplorerState.HideTests);
 }
 <section class="matrix-view" data-qa="repo-explorer-matrix-view" aria-label="Features by projects">
   <header class="matrix-bar">
@@ -61,7 +57,7 @@
     <div class="matrix-filter-row">
       <input type="search" class="matrix-filter" placeholder="Filter slice labels" aria-label="Filter the matrix rows by slice label"
              spellcheck="false" autocomplete="off" data-qa="repo-explorer-matrix-filter"
-             value="@RepoExplorerState.MatrixFilter" @oninput="FilterAsync" />
+             @bind:get="RepoExplorerState.MatrixFilter" @bind:set="FilterAsync" @bind:event="oninput" />
       @if (RepoExplorerState.MatrixFilter.Length > 0)
       {
         <button type="button" data-qa="repo-explorer-matrix-filter-clear" @onclick="ClearFilterAsync">Clear</button>
@@ -101,7 +97,7 @@
             {
               <th scope="col" class="project" data-qa="repo-explorer-matrix-project" data-project="@matrixColumn.ProjectMap.Name"
                   data-test="@(matrixColumn.IsTestProject ? "true" : "false")">
-                <a href="@Link(NodeRoute.ProjectSubPath(matrixColumn.ProjectMap))" title="@matrixColumn.ProjectMap.Name"><span class="project-name">@matrixColumn.ProjectMap.Name</span></a>
+                <a href="@NodeRoute.Link(BasePath, NodeRoute.ProjectSubPath(matrixColumn.ProjectMap))" title="@matrixColumn.ProjectMap.Name"><span class="project-name">@matrixColumn.ProjectMap.Name</span></a>
               </th>
             }
             <th scope="col" class="total"><span class="project-name">Total</span></th>

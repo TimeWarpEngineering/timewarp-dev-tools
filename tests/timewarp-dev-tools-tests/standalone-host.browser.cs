@@ -1,9 +1,8 @@
 #!/usr/bin/env -S dotnet --
 #:package TimeWarp.Jaribu
 #:package Shouldly
-#:package TimeWarp.Amuru
-#:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -12,14 +11,15 @@
 #endregion
 
 #region Design
-// SetupOnce builds the host (Release), starts it with dotnet run --no-build on a free loopback port
-// in Development (so the static web assets manifest serves _framework and _content), waits for the
-// plugins endpoint, restores the Repo Explorer fixture, and installs Chromium for Playwright (a no-op
+// SetupOnce restores the Repo Explorer fixture, builds the host in Release and starts it with
+// dotnet run --no-build on a free loopback port in Development so the static web assets manifest
+// serves _framework and _content. It waits for the plugins endpoint and installs Chromium (a no-op
 // when it is already installed). Chromium runs without Playwright's --hide-scrollbars default, so a
 // scroll bar takes width the way it does in a desktop browser.
 // The host gets an empty RepoExplorer__RepositoryRoot, so the run matches `dotnet run --project`
 // with no configured path: `/` opens the Repo Explorer and shows its missing-path message and the
 // chooser, not the shell's error panel, and About still renders at /about.
+// The first prerender can return the loading line, so the root test polls for the finished message.
 // The chosen repository is held by the host for every page, and Jaribu runs the tests in the order
 // they are declared. The tests that read the unconfigured page come first; the browse test opens the
 // fixture repository last. With no map on screen the Repo Explorer shows its chooser in place. The
@@ -39,11 +39,10 @@ return await RunAllTests();
 
 namespace StandaloneHost_
 {
-  using System.Net;
-  using System.Net.Sockets;
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Text.Json;
   using Microsoft.Playwright;
-  using TimeWarp.Amuru;
 
   [TestTag("ClosedBox")]
   [Timeout(600_000)]
@@ -51,90 +50,34 @@ namespace StandaloneHost_
   {
     private const int ViewportWidth = 1886;
     private const int ViewportHeight = 1030;
-    private static CancellationTokenSource? HostCancellationTokenSource;
-    private static Task<CommandOutput>? HostRun;
-    private static Uri? BaseUri;
-    private static IPlaywright? Playwright;
-    private static IBrowser? Browser;
+    private static BrowserHost BrowserHost = null!;
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Browser_Given_>();
 
     public static async Task SetupOnce()
     {
-      string hostDirectory = Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host");
-      string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-host.csproj");
-      CommandOutput commandOutput = await DotNet.Build()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoValidation()
-        .CaptureAsync();
-      commandOutput.Success.ShouldBeTrue(commandOutput.Combined);
-
-      int port = FreePort();
-      BaseUri = new Uri($"http://127.0.0.1:{port}/");
-      HostCancellationTokenSource = new CancellationTokenSource();
-      HostRun = DotNet.Run()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoBuild()
-        .WithNoLaunchProfile()
-        .WithArguments("--urls", BaseUri.ToString().TrimEnd('/'))
-        .WithWorkingDirectory(hostDirectory)
-        .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
-        .WithEnvironmentVariable("RepoExplorer__RepositoryRoot", "")
-        .WithNoValidation()
-        .CaptureAsync(HostCancellationTokenSource.Token);
-
-      await WaitForHostAsync();
-
-      CommandOutput restoreCommandOutput = await DotNet.Restore()
-        .WithProject(Path.Combine(FixturesRoot(), "sample-repository", "sample-repository.slnx"))
-        .WithNoValidation()
-        .CaptureAsync();
-      restoreCommandOutput.Success.ShouldBeTrue(restoreCommandOutput.Combined);
-
-      int install = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-      install.ShouldBe(0, "playwright install chromium failed");
-      Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-      Browser = await Playwright.Chromium.LaunchAsync
+      BrowserHost = new BrowserHost();
+      await BrowserHost.StartAsync
       (
-        new BrowserTypeLaunchOptions { Headless = true, IgnoreDefaultArgs = ["--hide-scrollbars"] }
+        Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"),
+        Path.Combine(FixturesRoot(), "sample-repository"),
+        new Dictionary<string, string>
+        {
+          ["RepoExplorer__RepositoryRoot"] = ""
+        },
+        showScrollbars: true
       );
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Browser is not null)
-      {
-        await Browser.DisposeAsync();
-        Browser = null;
-      }
-
-      Playwright?.Dispose();
-      Playwright = null;
-      if (HostCancellationTokenSource is not null)
-      {
-        await HostCancellationTokenSource.CancelAsync();
-        try
-        {
-          if (HostRun is not null)
-          {
-            await HostRun;
-          }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
-        HostCancellationTokenSource.Dispose();
-        HostCancellationTokenSource = null;
-      }
+      await BrowserHost.DisposeAsync();
     }
 
     public static async Task PluginsEndpoint_Should_ListRepoExplorerThenAbout()
     {
-      using HttpClient httpClient = new() { BaseAddress = BaseUri };
+      using HttpClient httpClient = new() { BaseAddress = BrowserHost.BaseUri };
 
       string json = await httpClient.GetStringAsync(new Uri("_devtools/plugins", UriKind.Relative));
       using JsonDocument jsonDocument = JsonDocument.Parse(json);
@@ -146,9 +89,16 @@ namespace StandaloneHost_
 
     public static async Task RootPage_Should_ShowTheMissingPathMessageAndTheChooser()
     {
-      using HttpClient httpClient = new() { BaseAddress = BaseUri };
+      using HttpClient httpClient = new() { BaseAddress = BrowserHost.BaseUri };
 
-      string html = await httpClient.GetStringAsync(new Uri("/", UriKind.Relative));
+      using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(30));
+      Uri rootUri = new("/", UriKind.Relative);
+      string html = await httpClient.GetStringAsync(rootUri, cancellationTokenSource.Token);
+      while (!html.Contains("data-qa=\"repo-explorer-message\"", StringComparison.Ordinal))
+      {
+        await Task.Delay(100, cancellationTokenSource.Token);
+        html = await httpClient.GetStringAsync(rootUri, cancellationTokenSource.Token);
+      }
 
       html.ShouldContain("aria-current=\"page\" data-plugin-id=\"repo-explorer\"");
       html.ShouldContain("data-qa=\"repo-explorer-message\"");
@@ -161,10 +111,10 @@ namespace StandaloneHost_
 
     public static async Task ShellPage_Should_LoadAndGoInteractive()
     {
-      IPage page = await Browser!.NewPageAsync();
+      IPage page = await BrowserHost.Browser.NewPageAsync();
       try
       {
-        IResponse? response = await page.GotoAsync(new Uri(BaseUri!, "about").ToString());
+        IResponse? response = await page.GotoAsync(new Uri(BrowserHost.BaseUri, "about").ToString());
         response.ShouldNotBeNull();
         response.Status.ShouldBe(200);
 
@@ -264,7 +214,7 @@ namespace StandaloneHost_
 
     private static async Task<IPage> OpenRepoExplorerAsync(ColorScheme colorScheme)
     {
-      IBrowserContext browserContext = await Browser!.NewContextAsync
+      IBrowserContext browserContext = await BrowserHost.Browser.NewContextAsync
       (
         new BrowserNewContextOptions
         {
@@ -273,7 +223,7 @@ namespace StandaloneHost_
         }
       );
       IPage page = await browserContext.NewPageAsync();
-      IResponse? response = await page.GotoAsync(new Uri(BaseUri!, "repo-explorer").ToString());
+      IResponse? response = await page.GotoAsync(new Uri(BrowserHost.BaseUri, "repo-explorer").ToString());
       response.ShouldNotBeNull();
       response.Status.ShouldBe(200);
       await page.Locator("[data-qa=repo-explorer][data-interactive=true]").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
@@ -317,56 +267,6 @@ namespace StandaloneHost_
       }
 
       throw new InvalidOperationException($"The theme switch stayed '{before}': the page did not go interactive.");
-    }
-
-    private static async Task WaitForHostAsync()
-    {
-      using HttpClient httpClient = new() { BaseAddress = BaseUri, Timeout = TimeSpan.FromSeconds(5) };
-      for (int attempt = 0; attempt < 120; attempt++)
-      {
-        if (HostRun!.IsCompleted)
-        {
-          CommandOutput commandOutput = await HostRun;
-          throw new InvalidOperationException($"The standalone host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
-        }
-
-        try
-        {
-          using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(new Uri("_devtools/plugins", UriKind.Relative));
-          if (httpResponseMessage.StatusCode == HttpStatusCode.OK)
-          {
-            return;
-          }
-        }
-        catch (HttpRequestException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-
-        await Task.Delay(500);
-      }
-
-      throw new TimeoutException($"The standalone host did not answer on {BaseUri} within 60 seconds.");
-    }
-
-    private static int FreePort()
-    {
-      using TcpListener tcpListener = new(IPAddress.Loopback, 0);
-      tcpListener.Start();
-      return ((IPEndPoint)tcpListener.LocalEndpoint).Port;
-    }
-
-    private static string RepoRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      return directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
     }
   }
 }

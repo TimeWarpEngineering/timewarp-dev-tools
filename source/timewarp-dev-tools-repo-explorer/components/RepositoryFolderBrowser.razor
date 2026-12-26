@@ -1,0 +1,51 @@
+@namespace TimeWarp.DevTools.RepoExplorer.Components
+
+@code {
+  // Purpose: display a folder listing for either plugin and return choices to that page.
+  // Design: each page owns its listing and selection. Prefix preserves its automation selectors.
+  [Parameter, EditorRequired] public FolderListing FolderListing { get; set; } = default!;
+  [Parameter, EditorRequired] public string Prefix { get; set; } = "";
+  [Parameter] public bool Loading { get; set; }
+  [Parameter] public EventCallback<string> Browse { get; set; }
+  [Parameter] public EventCallback<string> Open { get; set; }
+  [Parameter] public EventCallback Close { get; set; }
+}
+
+<div class="browser" data-qa="@(Prefix)-browser" data-folder="@FolderListing.FolderPath">
+  <div class="browser-bar">
+    <button type="button" data-qa="@(Prefix)-browse-up" disabled="@(FolderListing.ParentPath is null)"
+            @onclick="() => Browse.InvokeAsync(FolderListing.ParentPath ?? FolderListing.FolderPath)">Up</button>
+    <span class="browser-path mono" data-qa="@(Prefix)-browse-path">@FolderListing.FolderPath</span>
+    @if (FolderListing.HasSolution)
+    {
+      <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
+    }
+    <button type="button" data-qa="@(Prefix)-pick" disabled="@Loading" @onclick="() => Open.InvokeAsync(FolderListing.FolderPath)">Open this folder</button>
+    <button type="button" data-qa="@(Prefix)-browse-close" @onclick="Close">Close</button>
+  </div>
+  @if (FolderListing.Message is not null)
+  {
+    <p class="message" role="status" data-qa="@(Prefix)-browse-message">@FolderListing.Message</p>
+  }
+  else if (FolderListing.Folders.IsEmpty)
+  {
+    <p class="message muted" data-qa="@(Prefix)-browse-empty">No folders here.</p>
+  }
+  else
+  {
+    <ul class="folders">
+      @foreach (FolderEntry folderEntry in FolderListing.Folders)
+      {
+        <li class="folder" data-qa="@(Prefix)-folder" data-folder="@folderEntry.Name" data-slnx="@(folderEntry.HasSolution ? "true" : "false")">
+          <button type="button" class="folder-name mono" title="List the folders inside @folderEntry.Name"
+                  @onclick="() => Browse.InvokeAsync(folderEntry.FullPath)">@folderEntry.Name/</button>
+          @if (folderEntry.HasSolution)
+          {
+            <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
+            <button type="button" data-qa="@(Prefix)-pick-folder" disabled="@Loading" @onclick="() => Open.InvokeAsync(folderEntry.FullPath)">Open</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

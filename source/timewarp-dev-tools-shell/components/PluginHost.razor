@@ -10,7 +10,15 @@
   private DevToolsPluginContext Context = null!;
   private ErrorBoundary? Boundary;
 
-  protected override void OnParametersSet() => Context = new DevToolsPluginContext(Plugin, SubPath ?? "");
+  protected override void OnParametersSet()
+  {
+    string? previousSubPath = Context?.SubPath;
+    Context = new DevToolsPluginContext(Plugin, SubPath ?? "");
+    if (previousSubPath != Context.SubPath)
+    {
+      Boundary?.Recover();
+    }
+  }
 
   // Retry is component-local UI (it only re-renders the boundary), so it is not a state action.
   private void Retry() => Boundary?.Recover();

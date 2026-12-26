@@ -7,6 +7,7 @@
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -38,6 +39,8 @@ return await RunAllTests();
 
 namespace RepoExplorerRelatedLinks_
 {
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Collections.Concurrent;
   using System.Collections.Immutable;
   using AngleSharp.Dom;
@@ -49,6 +52,7 @@ namespace RepoExplorerRelatedLinks_
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools;
   using TimeWarp.DevTools.RepoExplorer;
+  using TimeWarp.DevTools.RepoExplorer.Components;
   using TimeWarp.DevTools.RepoExplorer.Components.Pages;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.Shell;
@@ -102,11 +106,10 @@ namespace RepoExplorerRelatedLinks_
       routedPage.Find("[data-qa=repo-explorer-related] h3").TextContent.ShouldBe("Diagrams");
       routedPage.FindAll("[data-qa=repo-explorer-related-failure]").ShouldBeEmpty();
 
-      RelatedLinkRequest relatedLinkRequest = fakeRelatedLinkContributor.RequestConcurrentQueue.ShouldHaveSingleItem();
-      relatedLinkRequest.RelatedNodeKind.ShouldBe(RelatedNodeKind.Type);
-      relatedLinkRequest.TypeFullName.ShouldBe(OrderFullName);
-      relatedLinkRequest.DeclaringFile.ShouldBe("source/app-domain/orders/order.cs");
-      relatedLinkRequest.RepositoryRoot.ShouldBe(RepositoryRoot);
+      RelatedLinkRequest.TypeRequest typeRequest = fakeRelatedLinkContributor.RequestConcurrentQueue.ShouldHaveSingleItem().ShouldBeOfType<RelatedLinkRequest.TypeRequest>();
+      typeRequest.TypeFullName.ShouldBe(OrderFullName);
+      typeRequest.DeclaringFile.ShouldBe("source/app-domain/orders/order.cs");
+      typeRequest.RepositoryRoot.ShouldBe(RepositoryRoot);
     }
 
     public static async Task SlicePane_Should_AskWithTheSlicesFoldersAndListTheLinks()
@@ -119,10 +122,42 @@ namespace RepoExplorerRelatedLinks_
       routedPage.WaitForAssertion(() => routedPage.Links("Diagrams").ShouldBe(["order-machine|State Machines|/diagrams/state-machine/order", "order-parts|Class Models|/diagrams/class-model/order-parts"]));
       routedPage.FindAll("[data-qa=repo-explorer-pane-type]").Count.ShouldBe(2);
 
-      RelatedLinkRequest relatedLinkRequest = fakeRelatedLinkContributor.RequestConcurrentQueue.ShouldHaveSingleItem();
-      relatedLinkRequest.RelatedNodeKind.ShouldBe(RelatedNodeKind.Folder);
-      relatedLinkRequest.Folders.ShouldBe(["source/app-domain/orders", "source/app-domain/orders/pages"]);
-      relatedLinkRequest.TypeFullName.ShouldBeNull();
+      RelatedLinkRequest.FoldersRequest foldersRequest = fakeRelatedLinkContributor.RequestConcurrentQueue.ShouldHaveSingleItem().ShouldBeOfType<RelatedLinkRequest.FoldersRequest>();
+      foldersRequest.Folders.ShouldBe(["source/app-domain/orders", "source/app-domain/orders/pages"]);
+    }
+
+    public static async Task FilteringTree_Should_SkipRedrawingSlicePaneWithRelatedLinks()
+    {
+      FakeRelatedLinkContributor fakeRelatedLinkContributor = new("Diagrams", FakeRelatedLinkContributor.OrdersAnswer);
+      await using BunitContext bunitContext = RelatedLinksHost.NewContext(RepositoryRoot, fakeRelatedLinkContributor);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, OrdersSlice);
+      routedPage.WaitForAssertion(() => routedPage.Links("Diagrams").Length.ShouldBe(2));
+
+      IRenderedComponent<RepoExplorerDetail> detailRenderedComponent = routedPage.DetailRenderedComponent;
+      int renderCount = detailRenderedComponent.RenderCount;
+      await detailRenderedComponent.InvokeAsync(() => routedPage.Find("[data-qa=repo-explorer-filter]").InputAsync(new ChangeEventArgs { Value = "Invoice" }));
+
+      routedPage.WaitForAssertion(() => routedPage.FindAll("[data-qa=repo-explorer-type]").ShouldHaveSingleItem().GetAttribute("data-type").ShouldBe("App.Features.Billing.Invoice"));
+      detailRenderedComponent.RenderCount.ShouldBe(renderCount);
+    }
+
+    public static async Task FoldingSelectedSlice_Should_KeepItsAppliedRouteAndSkipRedrawingDetail()
+    {
+      FakeRelatedLinkContributor fakeRelatedLinkContributor = new("Diagrams", FakeRelatedLinkContributor.OrdersAnswer);
+      await using BunitContext bunitContext = RelatedLinksHost.NewContext(RepositoryRoot, fakeRelatedLinkContributor);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, OrdersSlice);
+      routedPage.WaitForAssertion(() => routedPage.Links("Diagrams").Length.ShouldBe(2));
+      IRenderedComponent<RepoExplorerDetail> detailRenderedComponent = routedPage.DetailRenderedComponent;
+      int renderCount = detailRenderedComponent.RenderCount;
+      const string SelectedRow = "[data-qa=repo-explorer-node][aria-selected=true]";
+
+      await detailRenderedComponent.InvokeAsync(() => routedPage.Find(SelectedRow).ClickAsync(new()));
+      routedPage.Find(SelectedRow).GetAttribute("aria-expanded").ShouldBe("true");
+      await detailRenderedComponent.InvokeAsync(() => routedPage.Find(SelectedRow).ClickAsync(new()));
+      routedPage.Find(SelectedRow).GetAttribute("aria-expanded").ShouldBe("false");
+
+      detailRenderedComponent.Instance.CurrentNodeRouteMatch?.SubPath.ShouldBe(OrdersSlice);
+      detailRenderedComponent.RenderCount.ShouldBe(renderCount);
     }
 
     public static async Task NodeWithNoLinks_Should_ShowNoGroup()
@@ -136,7 +171,7 @@ namespace RepoExplorerRelatedLinks_
 
       routedPage.WaitForPane("type");
       routedPage.WaitForAssertion(() => routedPage.Groups().ShouldBeEmpty());
-      routedPage.WaitForAssertion(() => fakeRelatedLinkContributor.RequestConcurrentQueue.Select(relatedLinkRequest => relatedLinkRequest.TypeFullName).ShouldBe([OrderFullName, "App.Features.Billing.Invoice"]));
+      routedPage.WaitForAssertion(() => fakeRelatedLinkContributor.RequestConcurrentQueue.Select(relatedLinkRequest => relatedLinkRequest.ShouldBeOfType<RelatedLinkRequest.TypeRequest>().TypeFullName).ShouldBe([OrderFullName, "App.Features.Billing.Invoice"]));
 
       await routedPage.NavigateAsync(OrdersSlice);
       routedPage.WaitForAssertion(() => routedPage.Groups().ShouldBe(["Diagrams"]));
@@ -306,9 +341,9 @@ namespace RepoExplorerRelatedLinks_
     public static Task<IReadOnlyList<RelatedLink>> OrdersAnswer(RelatedLinkRequest relatedLinkRequest, CancellationToken cancellationToken) =>
       Task.FromResult<IReadOnlyList<RelatedLink>>
       (
-        relatedLinkRequest.TypeFullName == "App.Features.Orders.Order"
+        relatedLinkRequest is RelatedLinkRequest.TypeRequest { TypeFullName: "App.Features.Orders.Order" }
           ? [new RelatedLink("order-machine", "State Machines", "/diagrams/state-machine/order/elements/order")]
-          : relatedLinkRequest.Folders.Contains("source/app-domain/orders")
+          : relatedLinkRequest is RelatedLinkRequest.FoldersRequest foldersRequest && foldersRequest.Folders.Contains("source/app-domain/orders")
             ? [new RelatedLink("order-machine", "State Machines", "/diagrams/state-machine/order"), new RelatedLink("order-parts", "Class Models", "/diagrams/class-model/order-parts")]
             : []
       );
@@ -322,33 +357,12 @@ namespace RepoExplorerRelatedLinks_
     public void RaiseLinksChanged() => LinksChanged?.Invoke();
   }
 
-  file sealed class RoutedPage
+  file sealed class RoutedPage(BunitContext bunitContext, string subPath)
+    : RoutedPage<RepoExplorerPage>(bunitContext, subPath, new RepoExplorerPlugin(), "[data-qa=repo-explorer-tree]")
   {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
-    private readonly RepoExplorerPlugin RepoExplorerPlugin = new();
-    private readonly IRenderedComponent<CascadingValue<DevToolsPluginContext>> RenderedComponent;
-    private readonly NavigationManager NavigationManager;
-
-    private RoutedPage(BunitContext bunitContext, string subPath)
-    {
-      NavigationManager = bunitContext.Services.GetRequiredService<NavigationManager>();
-      NavigationManager.NavigateTo(Link(subPath));
-      RenderedComponent = bunitContext.Render<CascadingValue<DevToolsPluginContext>>
-      (
-        componentParameterCollectionBuilder => componentParameterCollectionBuilder
-          .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
-          .AddChildContent<RepoExplorerPage>()
-      );
-      RenderedComponent.WaitForAssertion(() => RenderedComponent.Find("[data-qa=repo-explorer-tree]").ShouldNotBeNull(), Wait);
-    }
-
     public static RoutedPage Render(BunitContext bunitContext, string subPath) => new(bunitContext, subPath);
 
-    public IElement Find(string selector) => RenderedComponent.Find(selector);
-
-    public IReadOnlyList<IElement> FindAll(string selector) => RenderedComponent.FindAll(selector);
-
-    public void WaitForAssertion(Action assertion) => RenderedComponent.WaitForAssertion(assertion, Wait);
+    public IRenderedComponent<RepoExplorerDetail> DetailRenderedComponent => RenderedComponent.FindComponent<RepoExplorerDetail>();
 
     public void WaitForPane(string pane) =>
       WaitForAssertion(() => Find("[data-qa=repo-explorer-pane]").GetAttribute("data-pane").ShouldBe(pane, Find("[data-qa=repo-explorer-detail]").TextContent));
@@ -368,31 +382,6 @@ namespace RepoExplorerRelatedLinks_
 
     public string[] Failures(string group) =>
       [.. FindAll($"[data-qa=repo-explorer-related][data-group=\"{group}\"] [data-qa=repo-explorer-related-failure]").Select(element => element.TextContent)];
-
-    public Task FollowAsync() =>
-      RenderedComponent.InvokeAsync
-      (
-        () =>
-        {
-          string relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-          string path = relative.Split('#', '?')[0];
-          string subPath = path.Length > RepoExplorerPlugin.Id.Length ? path[(RepoExplorerPlugin.Id.Length + 1)..] : "";
-          RenderedComponent.Render
-          (
-            componentParameterCollectionBuilder => componentParameterCollectionBuilder
-              .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
-              .AddChildContent<RepoExplorerPage>()
-          );
-        }
-      );
-
-    public async Task NavigateAsync(string subPath)
-    {
-      NavigationManager.NavigateTo(Link(subPath));
-      await FollowAsync();
-    }
-
-    private string Link(string subPath) => new DevToolsPluginContext(RepoExplorerPlugin, subPath).Link(subPath);
   }
 
   file static class RelatedLinksHost
@@ -413,19 +402,7 @@ namespace RepoExplorerRelatedLinks_
       hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
   }
 

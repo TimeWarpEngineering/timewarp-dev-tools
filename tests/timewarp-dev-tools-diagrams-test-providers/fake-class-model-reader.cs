@@ -15,8 +15,6 @@ public sealed class FakeClassModelReader : IDiagramModelReader
 {
   public static readonly DiagramKind ClassModelDiagramKind = new("class-model", "Class Models", 20);
 
-  public DiagramKind DiagramKind => ClassModelDiagramKind;
-
   public string Marker => "ClassModel.Named";
 
   public IEnumerable<ModelReading> Read(SourceFile sourceFile)

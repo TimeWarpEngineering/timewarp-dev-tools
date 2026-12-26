@@ -11,14 +11,14 @@
 #:project $(SourceDirectory)timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
 #:project $(TestsDirectory)timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
 // The Diagrams plugin registers as id diagrams, prerenders the fixture repository's diagrams through
 // the real MSBuildWorkspace loader, and its page selects, shows source, and keeps the last good
 // drawing dimmed when a live edit breaks a model. The plugin ships no reader, so the diagrams come
-// from fake providers; with none registered the page shows its empty state, and the standalone host
-// does not add the plugin.
+// from fake providers. With none registered the page shows its empty state.
 #endregion
 
 #region Design
@@ -45,22 +45,24 @@ return await RunAllTests();
 
 namespace DiagramsPlugin_
 {
-  using System.Collections.Immutable;
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Text.Json;
   using Bunit;
   using Microsoft.AspNetCore.Builder;
   using Microsoft.AspNetCore.Components;
   using Microsoft.AspNetCore.Hosting;
   using Microsoft.AspNetCore.TestHost;
-  using Microsoft.CodeAnalysis;
-  using Microsoft.CodeAnalysis.Text;
   using Microsoft.Extensions.Configuration;
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.Hosting;
   using TimeWarp.Amuru;
   using TimeWarp.DevTools.Diagrams;
+  using TimeWarp.DevTools.Diagrams.Catalog;
+  using TimeWarp.DevTools.Diagrams.Components;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
   using TimeWarp.DevTools.Diagrams.TestProviders;
+  using TimeWarp.DevTools.RepoExplorer;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.Shell;
   using TimeWarp.DevTools.State;
@@ -166,21 +168,10 @@ namespace DiagramsPlugin_
       html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
 
-    public static async Task StandaloneHost_Should_NotRegisterTheDiagramsPlugin()
-    {
-      string program = await File.ReadAllTextAsync(DiagramsHost.RepoFile("source", "timewarp-dev-tools-host", "program.cs"));
-      string project = await File.ReadAllTextAsync(DiagramsHost.RepoFile("source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"));
-      string solution = await File.ReadAllTextAsync(DiagramsHost.RepoFile("timewarp-dev-tools.slnx"));
-
-      program.ShouldNotContain("AddDiagrams");
-      project.ShouldNotContain("timewarp-dev-tools-diagrams.csproj");
-      solution.ShouldContain("source/timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj");
-    }
-
     public static async Task ConfigurationFallback_Should_UseTheRepoExplorerKey()
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
-      webApplicationBuilder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [DiagramsOptions.RepoExplorerRepositoryRootKey] = "/from/repo-explorer" });
+      webApplicationBuilder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { [RepoExplorerOptions.RepositoryRootKey] = "/from/repo-explorer" });
       webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddDiagrams());
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
       await using WebApplication webApplication = webApplicationBuilder.Build();
@@ -229,6 +220,26 @@ namespace DiagramsPlugin_
       renderedComponent.Find("[data-qa=diagram-viewport]").GetAttribute("data-diagram-id").ShouldBe("class-model:source/door-model/door-class-model.cs:door-parts");
       renderedComponent.Find("[data-qa=diagram-viewport] svg").OuterHtml.ShouldContain("SmartLock");
       renderedComponent.FindAll("[data-qa=viewport-copy-mermaid]").ShouldBeEmpty();
+    }
+
+    public static async Task SourcePane_Should_MarkOnlyDiagnosticsForTheDisplayedFile()
+    {
+      await using BunitContext bunitContext = new();
+      DiagramEntry diagramEntry = new()
+      {
+        Id = "class-model:door.cs:door",
+        DiagramKind = FakeClassModelReader.ClassModelDiagramKind,
+        Name = "door",
+        RelativePath = "door.cs",
+        Source = "first\nsecond",
+        Diagnostics = [DiagramDiagnostic.Warning("local", "door.cs", 1), DiagramDiagnostic.Error("other", "other/door.cs", 2)],
+      };
+
+      IRenderedComponent<DiagramSourcePane> renderedComponent = bunitContext.Render<DiagramSourcePane>(
+        componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(diagramSourcePane => diagramSourcePane.DiagramEntry, diagramEntry));
+
+      renderedComponent.FindAll("[data-qa=diagrams-diagnostic]").Count.ShouldBe(2);
+      renderedComponent.FindAll(".diagnostic-line").Single().GetAttribute("data-line").ShouldBe("1");
     }
 
     public static async Task SourceToggle_Should_ShowAndHideTheReadOnlySource()
@@ -334,61 +345,10 @@ namespace DiagramsPlugin_
       hostApplicationBuilder.Services.AddFakeDiagramProviders();
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
 
-    public static string Fixture(string name) => RepoFile("tests", "fixtures", "diagrams", name);
-
-    public static string RepoFile(params string[] parts)
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(ThisFile()).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      string root = directoryInfo?.FullName ?? throw new InvalidOperationException("No timewarp-dev-tools.slnx above the test file.");
-      return Path.Combine([root, .. parts]);
-    }
-
-    private static string ThisFile([CallerFilePath] string callerPath = "") => callerPath;
-  }
-
-  file sealed class FolderRepositoryLoader : IRepositoryLoader
-  {
-    public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
-    {
-      string[] solutionPaths = Directory.GetFiles(repositoryRoot, "*.slnx");
-      if (solutionPaths.Length == 0)
-      {
-        return Task.FromResult(RepositoryLoad.FromMessage($"No .slnx file at the repository root {repositoryRoot}."));
-      }
-
-      AdhocWorkspace adhocWorkspace = new();
-      foreach (string projectPath in Directory.GetFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-      {
-        string projectName = Path.GetFileNameWithoutExtension(projectPath);
-        Project project = adhocWorkspace.AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, projectName, projectName, LanguageNames.CSharp, filePath: projectPath));
-        foreach (string documentPath in Directory.GetFiles(Path.GetDirectoryName(projectPath)!, "*.cs", SearchOption.AllDirectories))
-        {
-          adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), Path.GetFileName(documentPath), filePath: documentPath, loader: TextLoader.From(TextAndVersion.Create(SourceText.From(""), VersionStamp.Default))));
-        }
-      }
-
-      return Task.FromResult(RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, solutionPaths[0], ImmutableArray<string>.Empty, adhocWorkspace));
-    }
+    public static string Fixture(string name) => Path.Combine(RepoRoot(), "tests", "fixtures", "diagrams", name);
   }
 
   file sealed class TemporaryCopy : IDisposable

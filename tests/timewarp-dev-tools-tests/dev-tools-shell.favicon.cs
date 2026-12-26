@@ -6,6 +6,7 @@
 #:package TimeWarp.Mediator
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -33,6 +34,7 @@ return await RunAllTests();
 
 namespace DevToolsShellFavicon_
 {
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Net;
   using System.Text.RegularExpressions;
   using Microsoft.AspNetCore.Builder;
@@ -117,17 +119,6 @@ namespace DevToolsShellFavicon_
 
     private static string FaviconPath() =>
       Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-shell", "wwwroot", "favicon.png");
-
-    private static string RepoRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      return directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
-    }
 
     [GeneratedRegex("<link rel=\"icon\" type=\"image/png\" href=\"(?<href>[^\"]+)\"")]
     private static partial Regex IconLinkRegex();

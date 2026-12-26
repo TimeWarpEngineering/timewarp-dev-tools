@@ -1,9 +1,8 @@
 #!/usr/bin/env -S dotnet --
 #:package TimeWarp.Jaribu
 #:package Shouldly
-#:package TimeWarp.Amuru
-#:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -37,12 +36,12 @@ return await RunAllTests();
 
 namespace RepoExplorerLargeTree_
 {
-  using System.Net;
-  using System.Net.Sockets;
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Text;
   using System.Text.Json;
   using Microsoft.Playwright;
-  using TimeWarp.Amuru;
+  using static TimeWarp.DevTools.TestSupport.BrowserWaits;
 
   [TestTag("ClosedBox")]
   [Timeout(900_000)]
@@ -52,11 +51,7 @@ namespace RepoExplorerLargeTree_
     private const int TypesPerSlice = 40;
     private const string ProjectKey = "project:source/big-app/big-app.csproj";
     private static string RepositoryRoot = "";
-    private static CancellationTokenSource? HostCancellationTokenSource;
-    private static Task<CommandOutput>? HostRun;
-    private static Uri? BaseUri;
-    private static IPlaywright? Playwright;
-    private static IBrowser? Browser;
+    private static BrowserHost BrowserHost = null!;
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Browser_Given_>();
@@ -65,74 +60,22 @@ namespace RepoExplorerLargeTree_
     {
       RepositoryRoot = Path.Combine(Path.GetTempPath(), "repo-explorer-large-tree-" + Guid.NewGuid().ToString("N"));
       WriteLargeRepository(RepositoryRoot);
-      CommandOutput restoreCommandOutput = await DotNet.Restore()
-        .WithProject(Path.Combine(RepositoryRoot, "big-repository.slnx"))
-        .WithNoValidation()
-        .CaptureAsync();
-      restoreCommandOutput.Success.ShouldBeTrue(restoreCommandOutput.Combined);
-
-      string hostDirectory = Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host");
-      string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-host.csproj");
-      CommandOutput commandOutput = await DotNet.Build()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoValidation()
-        .CaptureAsync();
-      commandOutput.Success.ShouldBeTrue(commandOutput.Combined);
-
-      int port = FreePort();
-      BaseUri = new Uri($"http://127.0.0.1:{port}/");
-      HostCancellationTokenSource = new CancellationTokenSource();
-      HostRun = DotNet.Run()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoBuild()
-        .WithNoLaunchProfile()
-        .WithArguments("--urls", BaseUri.ToString().TrimEnd('/'))
-        .WithWorkingDirectory(hostDirectory)
-        .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
-        .WithEnvironmentVariable("RepoExplorer__RepositoryRoot", RepositoryRoot)
-        .WithNoValidation()
-        .CaptureAsync(HostCancellationTokenSource.Token);
-
-      await WaitForHostAsync();
-
-      int install = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-      install.ShouldBe(0, "playwright install chromium failed");
-      Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-      Browser = await Playwright.Chromium.LaunchAsync
+      BrowserHost = new BrowserHost();
+      await BrowserHost.StartAsync
       (
-        new BrowserTypeLaunchOptions { Headless = true, IgnoreDefaultArgs = ["--hide-scrollbars"] }
+        Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"),
+        RepositoryRoot,
+        new Dictionary<string, string>
+        {
+          ["RepoExplorer__RepositoryRoot"] = RepositoryRoot
+        },
+        showScrollbars: true
       );
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Browser is not null)
-      {
-        await Browser.DisposeAsync();
-        Browser = null;
-      }
-
-      Playwright?.Dispose();
-      Playwright = null;
-      if (HostCancellationTokenSource is not null)
-      {
-        await HostCancellationTokenSource.CancelAsync();
-        try
-        {
-          if (HostRun is not null)
-          {
-            await HostRun;
-          }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
-        HostCancellationTokenSource.Dispose();
-        HostCancellationTokenSource = null;
-      }
+      await BrowserHost.DisposeAsync();
 
       try
       {
@@ -171,7 +114,16 @@ namespace RepoExplorerLargeTree_
           afterEscape.GetProperty("tabStop").GetBoolean().ShouldBeTrue();
           afterEscape.GetProperty("focusVisible").GetBoolean().ShouldBeTrue();
 
-          await page.Keyboard.PressAsync("End");
+          await page.EvaluateAsync
+          (
+            """
+            () => {
+              for (const key of ['End', 'ArrowDown', 'ArrowDown']) {
+                document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+              }
+            }
+            """
+          );
           await WaitForAsync(page, $"() => document.activeElement?.closest('[data-row-index]')?.dataset.rowIndex === '{rowCount - 1}'");
           await WaitForRevealedAsync(page);
           JsonElement atEnd = await ActiveAsync(page);
@@ -205,7 +157,7 @@ namespace RepoExplorerLargeTree_
           );
           clickedKey.ShouldStartWith("type:");
           await page.Locator($"[data-row-key=\"{clickedKey}\"]").ClickAsync();
-          await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/repo-explorer/types/", StringComparison.Ordinal), new PageWaitForURLOptions { Timeout = 30_000 });
+          await WaitForPathPrefixAsync(page, "/repo-explorer/types/");
           await page.Locator($"[data-qa=repo-explorer-node][aria-current=true][data-row-key=\"{clickedKey}\"]").WaitForAsync();
           await page.WaitForTimeoutAsync(500);
           (await page.EvaluateAsync<double>("() => document.querySelector('[data-qa=repo-explorer-sidebar]').scrollTop")).ShouldBe(scrollTop, 1, "A tree click moved the sidebar.");
@@ -319,12 +271,12 @@ namespace RepoExplorerLargeTree_
 
     private static async Task<IPage> OpenAsync(string subPath, ColorScheme colorScheme)
     {
-      IBrowserContext browserContext = await Browser!.NewContextAsync
+      IBrowserContext browserContext = await BrowserHost.Browser.NewContextAsync
       (
         new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = 1280, Height = 720 }, ColorScheme = colorScheme }
       );
       IPage page = await browserContext.NewPageAsync();
-      IResponse? response = await page.GotoAsync(new Uri(BaseUri!, "repo-explorer" + (subPath.Length > 0 ? "/" + subPath : "")).ToString());
+      IResponse? response = await page.GotoAsync(new Uri(BrowserHost.BaseUri, "repo-explorer" + (subPath.Length > 0 ? "/" + subPath : "")).ToString());
       response.ShouldNotBeNull();
       response.Status.ShouldBe(200);
       await page.Locator("[data-qa=repo-explorer][data-interactive=true]").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
@@ -362,56 +314,6 @@ namespace RepoExplorerLargeTree_
         stringBuilder.Append("public sealed class GetItemsHandler : IRequestHandler<GetItems.Query, int>\n{\n  public Task<int> Handle(GetItems.Query request, CancellationToken cancellationToken) => Task.FromResult(0);\n}\n");
         File.WriteAllText(Path.Combine(projectFolder, $"{area.ToLowerInvariant()}.cs"), stringBuilder.ToString());
       }
-    }
-
-    private static async Task WaitForHostAsync()
-    {
-      using HttpClient httpClient = new() { BaseAddress = BaseUri, Timeout = TimeSpan.FromSeconds(5) };
-      for (int attempt = 0; attempt < 120; attempt++)
-      {
-        if (HostRun!.IsCompleted)
-        {
-          CommandOutput commandOutput = await HostRun;
-          throw new InvalidOperationException($"The standalone host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
-        }
-
-        try
-        {
-          using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(new Uri("_devtools/plugins", UriKind.Relative));
-          if (httpResponseMessage.StatusCode == HttpStatusCode.OK)
-          {
-            return;
-          }
-        }
-        catch (HttpRequestException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-
-        await Task.Delay(500);
-      }
-
-      throw new TimeoutException($"The standalone host did not answer on {BaseUri} within 60 seconds.");
-    }
-
-    private static int FreePort()
-    {
-      using TcpListener tcpListener = new(IPAddress.Loopback, 0);
-      tcpListener.Start();
-      return ((IPEndPoint)tcpListener.LocalEndpoint).Port;
-    }
-
-    private static string RepoRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      return directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
     }
   }
 }

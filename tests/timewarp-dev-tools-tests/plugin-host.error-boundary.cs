@@ -6,6 +6,7 @@
 #:package TimeWarp.Mediator
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -27,6 +28,7 @@ return await RunAllTests();
 
 namespace PluginHost_
 {
+  using TimeWarp.DevTools.TestSupport;
   using Bunit;
   using Microsoft.AspNetCore.Components;
   using Microsoft.AspNetCore.Components.Rendering;
@@ -55,6 +57,20 @@ namespace PluginHost_
       renderedComponent.Find("[data-qa=plugin-error-message]").TextContent.ShouldBe("InvalidOperationException: boom failed");
       renderedComponent.Find(".plugin-host[data-plugin-id=boom] [data-qa=plugin-error]").ShouldNotBeNull();
       renderedComponent.FindAll("[data-qa=plugin-nav] a").Select(linkElement => linkElement.GetAttribute("href")).ShouldBe(["calm", "boom", "about"]);
+    }
+
+    public static async Task NewSubPath_Should_RecoverWithinSamePlugin()
+    {
+      await using BunitContext bunitContext = NewContext();
+      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "boom"));
+      renderedComponent.Find("[data-qa=plugin-error]").ShouldNotBeNull();
+      PluginHost pluginHost = renderedComponent.FindComponent<PluginHost>().Instance;
+
+      renderedComponent.Render(componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "boom").Add(devToolsPage => devToolsPage.SubPath, "working"));
+
+      renderedComponent.FindAll("[data-qa=plugin-error]").ShouldBeEmpty();
+      renderedComponent.FindComponent<BoomPage>().Instance.DevToolsPluginContext.SubPath.ShouldBe("working");
+      renderedComponent.FindComponent<PluginHost>().Instance.ShouldBeSameAs(pluginHost);
     }
 
     public static async Task OtherPlugin_Should_RenderAfterTheThrowingOne()
@@ -86,19 +102,7 @@ namespace PluginHost_
       hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin<CalmPlugin>().AddPlugin<BoomPlugin>());
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
   }
 
@@ -116,10 +120,15 @@ namespace PluginHost_
 
   public sealed class BoomPage : ComponentBase
   {
+    [CascadingParameter] public DevToolsPluginContext DevToolsPluginContext { get; set; } = null!;
+
     protected override void OnInitialized()
     {
       base.OnInitialized();
-      throw new InvalidOperationException("boom failed");
+      if (DevToolsPluginContext.SubPath != "working")
+      {
+        throw new InvalidOperationException("boom failed");
+      }
     }
   }
 

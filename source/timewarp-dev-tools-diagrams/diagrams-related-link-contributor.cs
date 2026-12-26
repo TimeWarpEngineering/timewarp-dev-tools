@@ -15,11 +15,8 @@
 // repository on screen that brought only a message (it threw, its loader failed, it has no .slnx)
 // throws with that message, so the Repo Explorer shows the group's failure note instead of
 // silently dropping the group. Roots compare as DiagramTypeLink compares them.
-// LinksChanged fires when the workspace's live reload replaces the catalog (CatalogChanged), and
-// when a load this contributor awaited finishes after it was asked: the Repo Explorer gives up on a
-// slow answer after its time-out and shows a note, so the finished load makes it ask again. Both run
-// on worker threads; the Repo Explorer page marshals them onto its circuit. Dispose unsubscribes;
-// the container disposes this singleton at shutdown.
+// The workspace announces every load and live edit, including a load that outlasted a link request.
+// Only the current snapshot can change the links.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams;
@@ -27,8 +24,6 @@ namespace TimeWarp.DevTools.Diagrams;
 public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, IDisposable
 {
   public const string GroupName = "Diagrams";
-
-  private static readonly StringComparer RootStringComparer = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
 
   private readonly DiagramWorkspace DiagramWorkspace;
   private readonly TimeWarp.DevTools.RepoExplorer.RepositoryExplorer RepositoryExplorer;
@@ -44,34 +39,40 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
 
   public string Group => GroupName;
 
+  public string? RepositoryRoot => RepositoryRoots.Resolve(DiagramWorkspace.RepositoryRoot);
+
   public async Task<IReadOnlyList<RelatedLink>> GetLinksAsync(RelatedLinkRequest relatedLinkRequest, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(relatedLinkRequest);
     Task<DiagramCatalogResult> latest = DiagramWorkspace.LatestAsync(DiagramWorkspace.GetAsync());
-    if (!latest.IsCompleted)
-    {
-      _ = latest.ContinueWith(_ => LinksChanged?.Invoke(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-    }
-
     DiagramCatalogResult diagramCatalogResult = await latest.WaitAsync(cancellationToken).ConfigureAwait(false);
     if (diagramCatalogResult.DiagramCatalog is not DiagramCatalog diagramCatalog)
     {
-      return diagramCatalogResult.RepositoryRoot is string failedRoot && SameRoot(relatedLinkRequest.RepositoryRoot, failedRoot)
+      return diagramCatalogResult.RepositoryRoot is string failedRoot && RepositoryRoots.AreEqual(relatedLinkRequest.RepositoryRoot, failedRoot)
         ? throw new InvalidOperationException(diagramCatalogResult.Message ?? $"Diagrams could not load {failedRoot}.")
         : [];
     }
 
-    if (!SameRoot(relatedLinkRequest.RepositoryRoot, diagramCatalog.RepositoryRoot))
+    if (!RepositoryRoots.AreEqual(relatedLinkRequest.RepositoryRoot, diagramCatalog.RepositoryRoot))
     {
       return [];
     }
 
-    if (relatedLinkRequest.RelatedNodeKind == RelatedNodeKind.Folder)
+    return relatedLinkRequest switch
     {
-      return DiagramRelatedLinks.ForFolders(diagramCatalog, relatedLinkRequest.Folders);
-    }
+      RelatedLinkRequest.FoldersRequest foldersRequest => DiagramRelatedLinks.ForFolders(diagramCatalog, foldersRequest.Folders),
+      RelatedLinkRequest.TypeRequest typeRequest => await GetTypeLinksAsync(diagramCatalog, typeRequest, cancellationToken).ConfigureAwait(false)
+    };
+  }
 
-    if (relatedLinkRequest.TypeFullName is not string typeFullName)
+  private async Task<IReadOnlyList<RelatedLink>> GetTypeLinksAsync
+  (
+    DiagramCatalog diagramCatalog,
+    RelatedLinkRequest.TypeRequest typeRequest,
+    CancellationToken cancellationToken
+  )
+  {
+    if (!RepositoryRoots.AreEqual(diagramCatalog.RepositoryRoot, RepositoryRoots.Resolve(RepositoryExplorer.RepositoryRoot)))
     {
       return [];
     }
@@ -79,14 +80,17 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
     RepositoryExplorerResult repositoryExplorerResult = await RepositoryExplorer.LatestAsync(RepositoryExplorer.GetAsync()).WaitAsync(cancellationToken).ConfigureAwait(false);
     RepositoryMap? repositoryMap = repositoryExplorerResult.RepositoryMap;
     return repositoryMap is not null && DiagramTypeLink.IsSameRepository(repositoryMap, diagramCatalog)
-      ? DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, typeFullName, relatedLinkRequest.DeclaringFile)
+      ? DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, typeRequest.TypeFullName, typeRequest.DeclaringFile)
       : [];
   }
 
   public void Dispose() => DiagramWorkspace.CatalogChanged -= OnCatalogChanged;
 
-  private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult) => LinksChanged?.Invoke();
-
-  private static bool SameRoot(string left, string right) =>
-    RootStringComparer.Equals(Path.TrimEndingDirectorySeparator(left), Path.TrimEndingDirectorySeparator(right));
+  private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult)
+  {
+    if (ReferenceEquals(diagramCatalogResult, DiagramWorkspace.LatestDiagramCatalogResult))
+    {
+      LinksChanged?.Invoke();
+    }
+  }
 }

@@ -49,17 +49,17 @@ public sealed record DiagramEntry
 
   public ImmutableDictionary<string, string> Elements { get; init; } = ImmutableDictionary<string, string>.Empty;
 
+  internal ImmutableArray<string> DependencyPaths { get; init; } = [];
+
+  internal string? ReaderName { get; init; }
+
   public bool HasErrors => Diagnostics.Any(diagramDiagnostic => diagramDiagnostic.IsError);
 
   public string Reference => DiagramReferences.Format(RelativePath, Line, Name);
 
   public bool IsTestModel => IsTestPath(RelativePath);
 
-  public static bool IsTestPath(string? relativePath)
-  {
-    string path = (relativePath ?? "").Replace('\\', '/');
-    return path.StartsWith("tests/", StringComparison.OrdinalIgnoreCase) || path.Contains("/tests/", StringComparison.OrdinalIgnoreCase);
-  }
+  public static bool IsTestPath(string? relativePath) => TestProjectRule.IsInTestsFolder(relativePath);
 
   public static string IdFor(DiagramKind diagramKind, string? relativePath, string name)
   {

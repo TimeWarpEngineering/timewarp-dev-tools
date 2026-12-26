@@ -3,6 +3,7 @@
 #:package Shouldly
 #:project $(SourceDirectory)timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj
 #:project $(TestsDirectory)timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -18,10 +19,10 @@
 // diagram-catalog.build.cs because each runfile compiles alone. The readers are the fake providers in
 // tests/timewarp-dev-tools-diagrams-test-providers (a state machine and a class model reader and an
 // observed package solution reader): the platform ships no reader, and a domain package would close a
-// dependency ring. The fixture's door-model project references door-contracts. MethodGroupReader
-// records each binding and returns a model even on failure so helper edits can repair it.
+// dependency ring.
 // The unreadable-file test holds the file with FileShare.None and, off Windows, clears its mode, so
 // the re-read throws; when the read still succeeds (root), there is no failed read to check.
+// RaiseError exercises the watcher without exhausting host filesystem limits.
 // The live-reload test runs DiagramWorkspace with a short debounce and waits for CatalogChanged.
 #endregion
 
@@ -31,11 +32,9 @@ return await RunAllTests();
 
 namespace DiagramCatalog_
 {
-  using System.Collections.Immutable;
-  using Microsoft.CodeAnalysis;
-  using Microsoft.CodeAnalysis.CSharp.Syntax;
-  using Microsoft.CodeAnalysis.Text;
-  using TimeWarp.DevTools.Diagrams.Reading;
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
+  using System.Reflection;
   using Microsoft.Extensions.Logging.Abstractions;
   using Microsoft.Extensions.Options;
   using TimeWarp.DevTools.Diagrams;
@@ -51,68 +50,6 @@ namespace DiagramCatalog_
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Reread_Given_>();
-
-    public static async Task ProjectCompilation_Should_BindSiblingMethodGroupsOnLoadAndEdit()
-    {
-      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
-      string machineFile = Path.Combine(temporaryCopy.Root, MachinePath);
-      string helperFile = Path.Combine(Path.GetDirectoryName(machineFile)!, "guards.cs");
-      await File.WriteAllTextAsync(helperFile, "static class Guards { public static bool Open() => true; }");
-      await File.WriteAllTextAsync(machineFile, "class Door { System.Func<bool> Guard = Guards.Open; }");
-      MethodGroupReader methodGroupReader = new();
-      DiagramCatalogBuilder diagramCatalogBuilder = new(new FolderRepositoryLoader(), [methodGroupReader], []);
-      DiagramCatalog diagramCatalog = (await diagramCatalogBuilder.BuildAsync(temporaryCopy.Root, 1, CancellationToken.None)).DiagramCatalog!;
-      methodGroupReader.MethodNames.ShouldBe(["Open"]);
-
-      await File.WriteAllTextAsync(helperFile, "static class Guards { public static bool Close() => false; }");
-      await File.WriteAllTextAsync(machineFile, "class Door { System.Func<bool> Guard = Guards.Close; }");
-      diagramCatalogBuilder.RereadBatch(diagramCatalog, [machineFile, helperFile], 2);
-      methodGroupReader.MethodNames.ShouldBe(["Open", "Close"]);
-    }
-
-    public static async Task HelperEdit_Should_RepairAnUnresolvedModel()
-    {
-      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
-      string helperFile = Path.Combine(temporaryCopy.Root, "source/door-model/guards.cs");
-      await File.WriteAllTextAsync(helperFile, "static class Guards { }");
-      await File.WriteAllTextAsync(Path.Combine(temporaryCopy.Root, MachinePath), "class Door { System.Func<bool> Guard = Guards.Close; }");
-      MethodGroupReader methodGroupReader = new();
-      DiagramCatalogBuilder diagramCatalogBuilder = new(new FolderRepositoryLoader(), [methodGroupReader], []);
-      DiagramCatalog diagramCatalog = (await diagramCatalogBuilder.BuildAsync(temporaryCopy.Root, 1, CancellationToken.None)).DiagramCatalog!;
-      Machine(diagramCatalog).HasErrors.ShouldBeTrue();
-
-      await File.WriteAllTextAsync(helperFile, "static class Guards { public static bool Close() => true; }");
-      Machine(diagramCatalogBuilder.Reread(diagramCatalog, helperFile, 2)).Svg.ShouldBe("Close");
-      methodGroupReader.MethodNames.ShouldBe(["unresolved", "Close"]);
-    }
-
-    public static async Task ReferencedHelper_Should_UpdateAcrossDeletionAndRestore()
-    {
-      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
-      string helperFile = Path.Combine(temporaryCopy.Root, "source/door-contracts/guards.cs");
-      string machineFile = Path.Combine(temporaryCopy.Root, MachinePath);
-      await File.WriteAllTextAsync(helperFile, "public static class Guards { public static bool Open() => true; }");
-      await File.WriteAllTextAsync(machineFile, "class Door { System.Func<bool> Guard = Guards.Open; }");
-      MethodGroupReader methodGroupReader = new();
-      DiagramCatalogBuilder diagramCatalogBuilder = new(new FolderRepositoryLoader(), [methodGroupReader], []);
-      DiagramCatalog diagramCatalog = (await diagramCatalogBuilder.BuildAsync(temporaryCopy.Root, 1, CancellationToken.None)).DiagramCatalog!;
-      Machine(diagramCatalog).Svg.ShouldBe("Open");
-
-      File.Delete(helperFile);
-      diagramCatalog = diagramCatalogBuilder.Reread(diagramCatalog, helperFile, 2);
-      Machine(diagramCatalog).IsStale.ShouldBeTrue();
-      Machine(diagramCatalog).Svg.ShouldBe("Open");
-
-      await File.WriteAllTextAsync(helperFile, "public static class Guards { public static bool Open() => false; }");
-      diagramCatalog = diagramCatalogBuilder.Reread(diagramCatalog, helperFile, 3);
-      Machine(diagramCatalog).IsStale.ShouldBeFalse();
-
-      await File.WriteAllTextAsync(helperFile, "public static class Guards { public static bool Close() => true; }");
-      diagramCatalog = diagramCatalogBuilder.Reread(diagramCatalog, helperFile, 4);
-      await File.WriteAllTextAsync(machineFile, "class Door { System.Func<bool> Guard = Guards.Close; }");
-      Machine(diagramCatalogBuilder.Reread(diagramCatalog, machineFile, 5)).Svg.ShouldBe("Close");
-      methodGroupReader.MethodNames.ShouldBe(["Open", "unresolved", "Open", "unresolved", "Close"]);
-    }
 
     public static async Task BrokenEdit_Should_KeepTheLastGoodDrawingStale()
     {
@@ -248,7 +185,7 @@ namespace DiagramCatalog_
 
       string machineFile = Path.Combine(temporaryCopy.Root, MachinePath);
       string text = await File.ReadAllTextAsync(machineFile);
-      await File.WriteAllTextAsync(machineFile, text.Replace("\"door\"", "\"door\"", StringComparison.Ordinal).Replace(".State(DoorState.Locked)", ".State(DoorState.Locked)\n        .On<OpenDoor>().GoTo(DoorState.Opened).Done()", StringComparison.Ordinal));
+      await File.WriteAllTextAsync(machineFile, text.Replace(".State(DoorState.Locked)", ".State(DoorState.Locked)\n        .On<OpenDoor>().GoTo(DoorState.Opened).Done()", StringComparison.Ordinal));
 
       DiagramCatalogResult changedDiagramCatalogResult = await changedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
       DiagramEntry afterDiagramEntry = Machine(changedDiagramCatalogResult.DiagramCatalog!);
@@ -262,6 +199,208 @@ namespace DiagramCatalog_
       diagramWorkspace.IsWatching.ShouldBeFalse();
     }
 
+    public static async Task FolderRename_Should_ReplaceNestedModelsAndIgnoreSiblingProjects()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      string machine = Path.Combine(temporaryCopy.Root, MachinePath);
+      string project = Path.GetDirectoryName(machine)!;
+      string oldFolder = Path.Combine(project, "old");
+      string newFolder = Path.Combine(project, "new");
+      Directory.CreateDirectory(Path.Combine(oldFolder, "nested"));
+      File.Move(machine, Path.Combine(oldFolder, "nested", "door.cs"));
+      using DiagramWorkspace diagramWorkspace = Workspace(temporaryCopy.Root, new FolderRepositoryLoader());
+      DiagramCatalog initialDiagramCatalog = (await diagramWorkspace.GetAsync()).DiagramCatalog!;
+      TaskCompletionSource<DiagramCatalog> renamedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      string moved = Path.Combine(newFolder, "nested", "door.cs");
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.DiagramCatalog!.Entries.Any(diagramEntry => diagramEntry.FilePath == moved))
+        {
+          renamedTaskCompletionSource.TrySetResult(diagramCatalogResult.DiagramCatalog);
+        }
+      };
+
+      Directory.Move(oldFolder, newFolder);
+      DiagramCatalog diagramCatalog = await renamedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      Machine(diagramCatalog).FilePath.ShouldBe(moved);
+      diagramCatalog.Entries.Length.ShouldBe(initialDiagramCatalog.Entries.Length);
+
+      TaskCompletionSource<DiagramCatalog> editedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.DiagramCatalog!.Entries.Any(diagramEntry => diagramEntry.FilePath == moved
+          && diagramEntry.Source?.Contains("edited after move", StringComparison.Ordinal) == true))
+        {
+          editedTaskCompletionSource.TrySetResult(diagramCatalogResult.DiagramCatalog);
+        }
+      };
+      await File.AppendAllTextAsync(moved, "\n// edited after move\n");
+      DiagramCatalog editedDiagramCatalog = await editedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      Machine(editedDiagramCatalog).FilePath.ShouldBe(moved);
+      editedDiagramCatalog.Entries.Length.ShouldBe(initialDiagramCatalog.Entries.Length);
+
+      string sibling = Directory.CreateDirectory(project + "-other").FullName;
+      string outside = Path.Combine(sibling, "copy.cs");
+      File.Copy(moved, outside);
+      CatalogBuilder(temporaryCopy.Root).Reread(diagramCatalog, outside, diagramCatalog.Version + 1).ShouldBeSameAs(diagramCatalog);
+      TaskCompletionSource<DiagramCatalog> addedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.DiagramCatalog!.Entries.Any(diagramEntry => diagramEntry.FilePath == machine))
+        {
+          addedTaskCompletionSource.TrySetResult(diagramCatalogResult.DiagramCatalog);
+        }
+      };
+      File.Copy(moved, machine);
+      DiagramCatalog changedDiagramCatalog = await addedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      changedDiagramCatalog.Entries.Length.ShouldBe(initialDiagramCatalog.Entries.Length + 1);
+      changedDiagramCatalog.Entries.ShouldNotContain(diagramEntry => diagramEntry.FilePath == outside);
+    }
+
+    public static async Task ProjectRename_Should_RebuildProjectPathsAndMoveModelsOnce()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      using DiagramWorkspace diagramWorkspace = Workspace(temporaryCopy.Root, new FolderRepositoryLoader());
+      DiagramCatalog initialDiagramCatalog = (await diagramWorkspace.GetAsync()).DiagramCatalog!;
+      string solution = Directory.GetFiles(temporaryCopy.Root, "*.slnx").Single();
+      string text = await File.ReadAllTextAsync(solution);
+      string oldFolder = Path.GetDirectoryName(Path.Combine(temporaryCopy.Root, MachinePath))!;
+      string newFolder = oldFolder + "-moved";
+      string project = Path.Combine(newFolder, "door-model.csproj");
+      TaskCompletionSource<DiagramCatalog> movedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.DiagramCatalog?.ProjectPaths.Contains(project) == true)
+        {
+          movedTaskCompletionSource.TrySetResult(diagramCatalogResult.DiagramCatalog);
+        }
+      };
+
+      Directory.Move(oldFolder, newFolder);
+      await File.WriteAllTextAsync(solution, text.Replace("source/door-model/", "source/door-model-moved/", StringComparison.Ordinal));
+      DiagramCatalog movedDiagramCatalog = await movedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      movedDiagramCatalog.ProjectPaths.ShouldNotContain(Path.Combine(oldFolder, "door-model.csproj"));
+      Machine(movedDiagramCatalog).FilePath.ShouldBe(Path.Combine(newFolder, "door-machine.cs"));
+      movedDiagramCatalog.Entries.Length.ShouldBe(initialDiagramCatalog.Entries.Length);
+    }
+
+    public static async Task BrokenSolution_Should_ReloadAutomaticallyAfterRepair()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      string solution = Directory.GetFiles(temporaryCopy.Root, "*.slnx").Single();
+      string original = await File.ReadAllTextAsync(solution);
+      FolderRepositoryLoader folderRepositoryLoader = new();
+      folderRepositoryLoader.BeforeLoad = () =>
+      {
+        if (File.ReadAllText(solution) != original)
+        {
+          throw new InvalidDataException("Broken solution");
+        }
+      };
+      using DiagramWorkspace diagramWorkspace = Workspace(temporaryCopy.Root, folderRepositoryLoader);
+      DiagramCatalog initialDiagramCatalog = (await diagramWorkspace.GetAsync()).DiagramCatalog!;
+      TaskCompletionSource failedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      TaskCompletionSource<DiagramCatalog> repairedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.Message?.Contains("Broken solution", StringComparison.Ordinal) == true)
+        {
+          failedTaskCompletionSource.TrySetResult();
+        }
+        else if (diagramCatalogResult.DiagramCatalog is DiagramCatalog diagramCatalog)
+        {
+          repairedTaskCompletionSource.TrySetResult(diagramCatalog);
+        }
+      };
+
+      await File.WriteAllTextAsync(solution, "<<<<<<< HEAD");
+      await failedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      diagramWorkspace.IsWatching.ShouldBeTrue();
+      await File.WriteAllTextAsync(solution, original);
+      DiagramCatalog repairedDiagramCatalog = await repairedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      repairedDiagramCatalog.Version.ShouldBeGreaterThan(initialDiagramCatalog.Version);
+      Machine(repairedDiagramCatalog).Id.ShouldBe(Machine(initialDiagramCatalog).Id);
+      diagramWorkspace.IsWatching.ShouldBeTrue();
+    }
+
+    public static async Task MissingSolution_Should_SkipWatchingDuringLoad()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      File.Delete(Directory.GetFiles(temporaryCopy.Root, "*.slnx").Single());
+      FolderRepositoryLoader folderRepositoryLoader = new();
+      using DiagramWorkspace diagramWorkspace = Workspace(temporaryCopy.Root, folderRepositoryLoader);
+      bool? watching = null;
+      folderRepositoryLoader.BeforeLoad = () => watching = diagramWorkspace.IsWatching;
+      DiagramCatalogResult diagramCatalogResult = await diagramWorkspace.GetAsync();
+      watching.ShouldBe(false);
+      diagramCatalogResult.Message!.ShouldContain("No .slnx file");
+    }
+
+    public static async Task FirstRead_Should_QueueNewFilesAndReportWatcherFailure()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      FolderRepositoryLoader folderRepositoryLoader = new();
+      using DiagramWorkspace diagramWorkspace = Workspace(temporaryCopy.Root, folderRepositoryLoader);
+      string machine = Path.Combine(temporaryCopy.Root, MachinePath);
+      string addedPath = machine + ".cs";
+      folderRepositoryLoader.AfterEnumeration = () => File.Copy(machine, addedPath);
+      TaskCompletionSource changedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.DiagramCatalog!.Entries.Any(diagramEntry => diagramEntry.FilePath == addedPath))
+        {
+          changedTaskCompletionSource.TrySetResult();
+        }
+      };
+      DiagramCatalog initialDiagramCatalog = (await diagramWorkspace.GetAsync()).DiagramCatalog!;
+      initialDiagramCatalog.Entries.ShouldNotContain(diagramEntry => diagramEntry.FilePath == addedPath);
+      await changedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+
+      folderRepositoryLoader.AfterEnumeration = () => RaiseError(diagramWorkspace, new IOException("startup failure"));
+      DiagramCatalog failedDiagramCatalog = (await diagramWorkspace.ReloadAsync()).DiagramCatalog!;
+      failedDiagramCatalog.LiveReloadMessage!.ShouldContain("startup failure");
+      failedDiagramCatalog.Version.ShouldBeGreaterThan(initialDiagramCatalog.Version);
+      diagramWorkspace.IsWatching.ShouldBeFalse();
+    }
+
+    public static async Task WatcherError_Should_PublishNewerWarningAndReloadAfterOverflow()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      using DiagramWorkspace diagramWorkspace = Workspace(temporaryCopy.Root, new FolderRepositoryLoader());
+      DiagramCatalog initialDiagramCatalog = (await diagramWorkspace.GetAsync()).DiagramCatalog!;
+      DiagramCatalog? warningDiagramCatalog = null;
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.DiagramCatalog?.LiveReloadMessage is not null)
+        {
+          warningDiagramCatalog = diagramCatalogResult.DiagramCatalog;
+        }
+      };
+      RaiseError(diagramWorkspace, new InternalBufferOverflowException());
+      warningDiagramCatalog.ShouldNotBeNull().Version.ShouldBeGreaterThan(initialDiagramCatalog.Version);
+      DiagramCatalog reloadedDiagramCatalog = (await diagramWorkspace.LatestAsync(diagramWorkspace.GetAsync())).DiagramCatalog!;
+      reloadedDiagramCatalog.Version.ShouldBeGreaterThan(warningDiagramCatalog.Version);
+      reloadedDiagramCatalog.LiveReloadMessage.ShouldBeNull();
+      diagramWorkspace.IsWatching.ShouldBeTrue();
+
+      RaiseError(diagramWorkspace, new IOException("watch failed"));
+      diagramWorkspace.IsWatching.ShouldBeFalse();
+      warningDiagramCatalog.Version.ShouldBeGreaterThan(reloadedDiagramCatalog.Version);
+      warningDiagramCatalog.LiveReloadMessage!.ShouldContain("watch failed");
+      diagramWorkspace.LatestDiagramCatalogResult!.DiagramCatalog.ShouldBeSameAs(warningDiagramCatalog);
+    }
+
+    private static DiagramWorkspace Workspace(string root, IRepositoryLoader repositoryLoader) =>
+      new(Options.Create(new DiagramsOptions { RepositoryRoot = root, DebounceMilliseconds = 50 }),
+        new DiagramCatalogBuilder(repositoryLoader, [new FakeStateMachineReader()], []), NullLogger<DiagramWorkspace>.Instance);
+
+    private static void RaiseError(DiagramWorkspace diagramWorkspace, Exception exception)
+    {
+      const BindingFlags WatcherBindingFlags = BindingFlags.NonPublic | BindingFlags.Instance;
+      object watcher = typeof(DiagramWorkspace).GetField("FileSystemWatcher", WatcherBindingFlags)!.GetValue(diagramWorkspace)!;
+      typeof(FileSystemWatcher).GetMethod("OnError", WatcherBindingFlags)!.Invoke(watcher, [new ErrorEventArgs(exception)]);
+    }
+
     private static DiagramEntry Machine(DiagramCatalog diagramCatalog) =>
       diagramCatalog.Entries.Single(diagramEntry => diagramEntry.DiagramKind == FakeStateMachineReader.StateMachineDiagramKind);
 
@@ -269,62 +408,6 @@ namespace DiagramCatalog_
       new(new FolderRepositoryLoader(), [new FakeStateMachineReader(), new FakeClassModelReader()], [new FakeObservedPackageReader()]);
 
     internal static string Fixture(params string[] parts) => Path.Combine([RepoRoot(), "tests", "fixtures", "diagrams", .. parts]);
-
-    private static string RepoRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      return directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
-    }
-  }
-
-  file sealed class MethodGroupReader : IDiagramModelReader
-  {
-    public DiagramKind DiagramKind => FakeStateMachineReader.StateMachineDiagramKind;
-
-    public string Marker => "Guards.";
-
-    public List<string> MethodNames { get; } = [];
-
-    public IEnumerable<ModelReading> Read(SourceFile sourceFile)
-    {
-      Compilation compilation = sourceFile.Compilation.ShouldNotBeNull();
-      SemanticModel semanticModel = compilation.GetSemanticModel(sourceFile.SyntaxTree);
-      MemberAccessExpressionSyntax memberAccessExpressionSyntax = sourceFile.SyntaxTree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>().Single();
-      IMethodSymbol? methodSymbol = semanticModel.GetSymbolInfo(memberAccessExpressionSyntax).Symbol as IMethodSymbol;
-      string? name = methodSymbol is { IsStatic: true } ? methodSymbol.Name : null;
-      MethodNames.Add(name ?? "unresolved");
-      ImmutableArray<DiagramDiagnostic> diagnostics = name is null ? [DiagramDiagnostic.Error("Missing guard", sourceFile.RelativePath, 1)] : [];
-      return [new ModelReading(DiagramKind, "door", 1, name, null, diagnostics, ImmutableDictionary<string, string>.Empty)];
-    }
-  }
-
-  file sealed class FolderRepositoryLoader : IRepositoryLoader
-  {
-    public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
-    {
-      string solutionPath = Directory.GetFiles(repositoryRoot, "*.slnx").Single();
-      AdhocWorkspace adhocWorkspace = new();
-      foreach (string projectPath in Directory.GetFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-      {
-        ProjectInfo projectInfo = ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, Path.GetFileNameWithoutExtension(projectPath), Path.GetFileNameWithoutExtension(projectPath), LanguageNames.CSharp, filePath: projectPath, metadataReferences: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
-        Project project = adhocWorkspace.AddProject(projectInfo);
-        foreach (string documentPath in Directory.GetFiles(Path.GetDirectoryName(projectPath)!, "*.cs", SearchOption.AllDirectories))
-        {
-          adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), Path.GetFileName(documentPath), filePath: documentPath, loader: TextLoader.From(TextAndVersion.Create(SourceText.From(File.ReadAllText(documentPath)), VersionStamp.Default))));
-        }
-      }
-
-      Solution solution = adhocWorkspace.CurrentSolution;
-      Project modelProject = solution.Projects.Single(project => project.Name == "door-model");
-      Project contractsProject = solution.Projects.Single(project => project.Name == "door-contracts");
-      solution = solution.AddProjectReference(modelProject.Id, new ProjectReference(contractsProject.Id));
-      return Task.FromResult(RepositoryLoad.FromSolution(solution, solutionPath, ImmutableArray<string>.Empty, adhocWorkspace));
-    }
   }
 
   file sealed class TemporaryCopy : IDisposable

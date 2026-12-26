@@ -15,9 +15,8 @@
 // document path, then syntax order, as before task 030), then the generated-only types. So a
 // generated-only type never takes the bare anchor a handwritten type had. Handlers follow the same
 // order, so a handwritten handler keeps its route when a generated type handles the same request.
-// Links follow the same order (RouteSlugSet): a type takes the slug of its full name unless it is
-// generated-only and an earlier type already took that slug; then it gets {slug}-generated (then
-// -generated-2, ...), skipping any slug some type's full name has, as its TypeMap.RouteSlug.
+// RouteSlugSet reserves every full-name slug. Later handwritten namesakes get -2, -3, ...
+// and generated-only namesakes get -generated, -generated-2, ... (task 050).
 // A generated declaration's header is the file's first comment line after the auto-generated
 // marker comment that opens it (the self-closing tag, or the opening tag of the block form), the
 // line a generator writes to say where the file came from. Roslyn treats a file whose leading
@@ -33,6 +32,9 @@
 // SliceRoot comes from build_property.TimeWarpSliceRoot (a CompilerVisibleProperty) when the
 // project's analyzer config carries it, else {RootNamespace}.Features. SliceRootMatched is read off
 // the slices SliceRule produced: any slice that is not Outside. It is never set without one (task 026).
+// Scan at most four projects at once to bound concurrent Roslyn compilations (task 069).
+// Each scan owns its array slot and generated sources. Merge in path order so completion order
+// cannot affect diagnostics, anchors, slugs or handler selection. Only progress reports serialize.
 // Progress (task 024): MappingProjects reports 0 of N before the first project and n of N after each
 // project is compiled and scanned, so N of N is the stage's completion. Reading the generated
 // documents is part of a project's scan: the generators already ran in its compilation, so it costs
@@ -66,17 +68,31 @@ public static class RepositoryMapBuilder
         .OrderBy(project => RelativePath(repositoryRoot, project.FilePath ?? project.Name), StringComparer.Ordinal),
     ];
 
-    List<ProjectScan> projectScans = [];
+    ProjectScan[] projectScans = new ProjectScan[projects.Length];
     Dictionary<string, string> generatedSources = new(StringComparer.Ordinal);
     ImmutableArray<string>.Builder diagnosticsBuilder = ImmutableArray.CreateBuilder<string>();
     diagnosticsBuilder.AddRange(repositoryLoad.Diagnostics);
     progress?.Report(new RepositoryLoadProgress(RepositoryLoadStage.MappingProjects, 0, projects.Length));
-    foreach (Project project in projects)
+    int completed = 0;
+    Lock progressLock = new();
+    ParallelOptions parallelOptions = new() { MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount), CancellationToken = cancellationToken };
+    await Parallel.ForEachAsync(Enumerable.Range(0, projects.Length), parallelOptions, async (index, scanCancellationToken) =>
     {
-      cancellationToken.ThrowIfCancellationRequested();
-      diagnosticsBuilder.AddRange(UnresolvedAnalyzerDiagnostics(project));
-      projectScans.Add(await ScanProjectAsync(repositoryRoot, project, generatedSources, cancellationToken).ConfigureAwait(false));
-      progress?.Report(new RepositoryLoadProgress(RepositoryLoadStage.MappingProjects, projectScans.Count, projects.Length));
+      projectScans[index] = await ScanProjectAsync(repositoryRoot, projects[index], scanCancellationToken).ConfigureAwait(false);
+      lock (progressLock)
+      {
+        completed++;
+        progress?.Report(new RepositoryLoadProgress(RepositoryLoadStage.MappingProjects, completed, projects.Length));
+      }
+    }).ConfigureAwait(false);
+
+    for (int index = 0; index < projects.Length; index++)
+    {
+      diagnosticsBuilder.AddRange(UnresolvedAnalyzerDiagnostics(projects[index]));
+      foreach ((string key, string text) in projectScans[index].GeneratedSources)
+      {
+        generatedSources[key] = text;
+      }
     }
 
     TypeEntry[] typeEntries =
@@ -185,7 +201,8 @@ public static class RepositoryMapBuilder
           .SelectMany(typeEntry => typeEntry.Routes.Select(pendingRoute => new RouteMap(pendingRoute.Verb, pendingRoute.Template, typeEntry.TypeMap!, handlers.GetValueOrDefault(pendingRoute.RequestKey))))
           .OrderBy(routeMap => routeMap.Template, StringComparer.Ordinal)
           .ThenBy(routeMap => routeMap.Verb, StringComparer.Ordinal),
-      ]
+      ],
+      projectScan.TestProjectVerdict
     );
   }
 
@@ -193,16 +210,24 @@ public static class RepositoryMapBuilder
   (
     string repositoryRoot,
     Project project,
-    Dictionary<string, string> generatedSources,
     CancellationToken cancellationToken
   )
   {
+    Dictionary<string, string> generatedSources = new(StringComparer.Ordinal);
     string sliceRoot = SliceRootOf(project);
+    string projectName = Path.GetFileNameWithoutExtension(project.FilePath) ?? project.Name;
     string relativeProjectPath = RelativePath(repositoryRoot, project.FilePath ?? project.Name);
+    ImmutableArray<string> frameworks = TestProjectRule.FrameworksOf
+    (
+      project.MetadataReferences.OfType<PortableExecutableReference>()
+        .Select(portableExecutableReference => portableExecutableReference.FilePath)
+        .OfType<string>()
+    );
+    TestProjectVerdict testProjectVerdict = TestProjectRule.Classify(relativeProjectPath, projectName, frameworks);
     Compilation? compilation = await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
     if (compilation is null)
     {
-      return new ProjectScan(project.Name, relativeProjectPath, sliceRoot, []);
+      return new ProjectScan(projectName, relativeProjectPath, sliceRoot, testProjectVerdict, [], generatedSources);
     }
 
     Dictionary<INamedTypeSymbol, TypeEntry> typeEntryBySymbol = new(SymbolEqualityComparer.Default);
@@ -248,7 +273,7 @@ public static class RepositoryMapBuilder
       }
     }
 
-    return new ProjectScan(project.Name, relativeProjectPath, sliceRoot, typeEntries);
+    return new ProjectScan(projectName, relativeProjectPath, sliceRoot, testProjectVerdict, typeEntries, generatedSources);
   }
 
   private static async Task<ImmutableArray<(INamedTypeSymbol NamedTypeSymbol, int Line)>> DeclarationsAsync(Compilation compilation, SyntaxTree syntaxTree, CancellationToken cancellationToken)
@@ -258,7 +283,7 @@ public static class RepositoryMapBuilder
     ImmutableArray<(INamedTypeSymbol NamedTypeSymbol, int Line)>.Builder declarationsBuilder = ImmutableArray.CreateBuilder<(INamedTypeSymbol NamedTypeSymbol, int Line)>();
     IEnumerable<SyntaxNode> declarationSyntaxNodes = rootSyntaxNode
       .DescendantNodes(syntaxNode => syntaxNode is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax)
-      .Where(syntaxNode => syntaxNode is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax);
+      .Where(syntaxNode => syntaxNode is (BaseTypeDeclarationSyntax and not ExtensionBlockDeclarationSyntax) or DelegateDeclarationSyntax);
     foreach (SyntaxNode declarationSyntaxNode in declarationSyntaxNodes)
     {
       if (semanticModel.GetDeclaredSymbol(declarationSyntaxNode, cancellationToken) is INamedTypeSymbol namedTypeSymbol)
@@ -334,7 +359,7 @@ public static class RepositoryMapBuilder
 
   private sealed record PendingRoute(string Verb, string Template, string RequestKey);
 
-  private sealed record ProjectScan(string Name, string RelativePath, string SliceRoot, List<TypeEntry> TypeEntries);
+  private sealed record ProjectScan(string Name, string RelativePath, string SliceRoot, TestProjectVerdict TestProjectVerdict, List<TypeEntry> TypeEntries, Dictionary<string, string> GeneratedSources);
 
   private sealed class TypeEntry(string fullName, string name, string kind, string? @namespace)
   {
@@ -389,16 +414,16 @@ public static class RepositoryMapBuilder
     public string? Claim(string fullName, bool hasHandwrittenDeclaration)
     {
       string slug = NodeRoute.Slug(fullName);
-      if (Claimed.Add(slug) || hasHandwrittenDeclaration)
+      if (Claimed.Add(slug))
       {
         return null;
       }
 
-      string generatedSlug = slug + "-generated";
-      string candidate = generatedSlug;
+      string stem = hasHandwrittenDeclaration ? slug : slug + "-generated";
+      string candidate = stem;
       for (int suffix = 2; FullNameSlugs.Contains(candidate) || !Claimed.Add(candidate); suffix++)
       {
-        candidate = generatedSlug + "-" + suffix.ToString(CultureInfo.InvariantCulture);
+        candidate = stem + "-" + suffix.ToString(CultureInfo.InvariantCulture);
       }
 
       return candidate;

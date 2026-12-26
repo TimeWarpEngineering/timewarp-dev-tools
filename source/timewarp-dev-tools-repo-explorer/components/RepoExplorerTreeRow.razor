@@ -23,7 +23,6 @@
   [Parameter] public EventCallback<SidebarRowKey> OnKeyDown { get; set; }
   [Parameter] public EventCallback<SidebarRow> OnFocus { get; set; }
 
-  private static string Bool(bool value) => value ? "true" : "false";
 }
 
 <div class="tree-line" role="none" data-row-index="@SidebarRow.Index">
@@ -52,9 +51,9 @@
       AreaNode areaNode = areaRow.AreaNode;
       int missingHandlerCount = areaNode.MissingHandlerCount;
       <div class="tree-node area-node" role="none" data-qa="repo-explorer-area" data-key="@areaRow.Key" data-area="@areaNode.Area" data-count="@areaNode.Routes.Length"
-           data-missing="@missingHandlerCount" data-open="@Bool(areaRow.IsOpen)">
+           data-missing="@missingHandlerCount" data-open="@DisplayText.Bool(areaRow.IsOpen)">
         <button type="button" class="tree-row level-1" data-qa="repo-explorer-area-row" data-area-key="@areaNode.Key" data-row-key="@areaRow.Key"
-                role="treeitem" aria-level="1" aria-posinset="@areaRow.PositionInSet" aria-setsize="@areaRow.SetSize" aria-expanded="@Bool(areaRow.IsOpen)"
+                role="treeitem" aria-level="1" aria-posinset="@areaRow.PositionInSet" aria-setsize="@areaRow.SetSize" aria-expanded="@DisplayText.Bool(areaRow.IsOpen)"
                 tabindex="@(areaRow.Key == TabStopKey ? 0 : -1)" title="Routes in the @areaNode.Area area"
                 @onclick="() => OnActivate.InvokeAsync(areaRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(areaRow, keyboardEventArgs))"
                 @onfocus="() => OnFocus.InvokeAsync(areaRow)">
@@ -72,9 +71,9 @@
       RouteMap routeMap = routeRow.RouteNode.RouteMap;
       string verb = RoutePath.VerbOf(routeMap);
       bool routeSelected = routeRow.Key == SelectedNodeKey;
-      <div class="tree-node route-node" role="none" data-qa="repo-explorer-route" data-key="@routeRow.Key" data-route="@RoutePath.Label(routeMap)" data-handler="@Bool(routeMap.HandlerTypeMap is not null)">
+      <div class="tree-node route-node" role="none" data-qa="repo-explorer-route" data-key="@routeRow.Key" data-route="@RoutePath.Label(routeMap)" data-handler="@DisplayText.Bool(routeMap.HandlerTypeMap is not null)">
         <button type="button" class="tree-row route-row level-2 @(routeSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@routeRow.Key" data-row-key="@routeRow.Key"
-                role="treeitem" aria-level="2" aria-posinset="@routeRow.PositionInSet" aria-setsize="@routeRow.SetSize" aria-selected="@Bool(routeSelected)" aria-current="@Bool(routeSelected)"
+                role="treeitem" aria-level="2" aria-posinset="@routeRow.PositionInSet" aria-setsize="@routeRow.SetSize" aria-selected="@DisplayText.Bool(routeSelected)" aria-current="@DisplayText.Bool(routeSelected)"
                 tabindex="@(routeRow.Key == TabStopKey ? 0 : -1)" title="@RoutePath.Label(routeMap) → @(routeMap.HandlerTypeMap?.FullName ?? "no handler")"
                 @onclick="() => OnActivate.InvokeAsync(routeRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(routeRow, keyboardEventArgs))"
                 @onfocus="() => OnFocus.InvokeAsync(routeRow)">
@@ -91,20 +90,20 @@
       ProjectNode projectNode = projectRow.ProjectNode;
       bool projectSelected = projectRow.Key == SelectedNodeKey;
       <div class="tree-node project-node" role="none" data-qa="repo-explorer-project" data-key="@projectRow.Key" data-project="@projectNode.ProjectMap.Name"
-           data-open="@Bool(projectRow.IsOpen)" data-test="@Bool(projectNode.TestProjectVerdict.IsTestProject)"
-           data-slice-root-matched="@Bool(projectNode.ProjectMap.SliceRootMatched)">
+           data-open="@DisplayText.Bool(projectRow.IsOpen)" data-test="@DisplayText.Bool(projectNode.ProjectMap.TestProjectVerdict.IsTestProject)"
+           data-slice-root-matched="@DisplayText.Bool(projectNode.ProjectMap.SliceRootMatched)">
         <button type="button" class="tree-row level-1 @(projectSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@projectRow.Key" data-row-key="@projectRow.Key"
                 role="treeitem" aria-level="1" aria-posinset="@projectRow.PositionInSet" aria-setsize="@projectRow.SetSize"
-                aria-expanded="@Bool(projectRow.IsOpen)" aria-selected="@Bool(projectSelected)" aria-current="@Bool(projectSelected)"
+                aria-expanded="@DisplayText.Bool(projectRow.IsOpen)" aria-selected="@DisplayText.Bool(projectSelected)" aria-current="@DisplayText.Bool(projectSelected)"
                 tabindex="@(projectRow.Key == TabStopKey ? 0 : -1)"
                 title="@(projectNode.ProjectMap.SliceRootMatched ? projectNode.ProjectMap.RelativePath : projectNode.ProjectMap.RelativePath + " — " + DisplayText.SliceRootHint(projectNode.ProjectMap))"
                 @onclick="() => OnActivate.InvokeAsync(projectRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(projectRow, keyboardEventArgs))"
                 @onfocus="() => OnFocus.InvokeAsync(projectRow)">
           <span class="twisty" aria-hidden="true"></span>
           <span class="node-name">@projectNode.ProjectMap.Name</span>
-          @if (projectNode.TestProjectVerdict.IsTestProject)
+          @if (projectNode.ProjectMap.TestProjectVerdict.IsTestProject)
           {
-            <span class="test-mark" title="Test project: @projectNode.TestProjectVerdict.Reason">test</span>
+            <span class="test-mark" title="Test project: @projectNode.ProjectMap.TestProjectVerdict.Reason">test</span>
           }
           @if (!projectNode.ProjectMap.SliceRootMatched)
           {
@@ -118,10 +117,10 @@
       SliceNode sliceNode = sliceRow.SliceNode;
       bool sliceSelected = sliceRow.Key == SelectedNodeKey;
       <div class="tree-node slice-node" role="none" data-qa="repo-explorer-slice" data-key="@sliceRow.Key" data-slice="@sliceNode.SliceMap.Label" data-tier="@sliceNode.SliceMap.SliceTier"
-           data-open="@Bool(sliceRow.IsOpen)">
+           data-open="@DisplayText.Bool(sliceRow.IsOpen)">
         <button type="button" class="tree-row level-2 @(sliceSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@sliceRow.Key" data-row-key="@sliceRow.Key"
                 role="treeitem" aria-level="2" aria-posinset="@sliceRow.PositionInSet" aria-setsize="@sliceRow.SetSize"
-                aria-expanded="@Bool(sliceRow.IsOpen)" aria-selected="@Bool(sliceSelected)" aria-current="@Bool(sliceSelected)"
+                aria-expanded="@DisplayText.Bool(sliceRow.IsOpen)" aria-selected="@DisplayText.Bool(sliceSelected)" aria-current="@DisplayText.Bool(sliceSelected)"
                 tabindex="@(sliceRow.Key == TabStopKey ? 0 : -1)"
                 @onclick="() => OnActivate.InvokeAsync(sliceRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(sliceRow, keyboardEventArgs))"
                 @onfocus="() => OnFocus.InvokeAsync(sliceRow)">
@@ -135,9 +134,9 @@
     case TypeRow typeRow:
       TypeMap typeMap = typeRow.TypeNode.TypeMap;
       bool typeSelected = typeRow.Key == SelectedNodeKey;
-      <div class="tree-node type-node" role="none" data-qa="repo-explorer-type" data-key="@typeRow.Key" data-type="@typeMap.FullName" data-generated="@Bool(typeMap.GeneratedOnly)">
+      <div class="tree-node type-node" role="none" data-qa="repo-explorer-type" data-key="@typeRow.Key" data-type="@typeMap.FullName" data-generated="@DisplayText.Bool(typeMap.GeneratedOnly)">
         <button type="button" class="tree-row type-row level-3 @(typeSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@typeRow.Key" data-row-key="@typeRow.Key"
-                role="treeitem" aria-level="3" aria-posinset="@typeRow.PositionInSet" aria-setsize="@typeRow.SetSize" aria-selected="@Bool(typeSelected)" aria-current="@Bool(typeSelected)"
+                role="treeitem" aria-level="3" aria-posinset="@typeRow.PositionInSet" aria-setsize="@typeRow.SetSize" aria-selected="@DisplayText.Bool(typeSelected)" aria-current="@DisplayText.Bool(typeSelected)"
                 tabindex="@(typeRow.Key == TabStopKey ? 0 : -1)" title="@typeMap.FullName"
                 @onclick="() => OnActivate.InvokeAsync(typeRow)" @onkeydown="keyboardEventArgs => OnKeyDown.InvokeAsync(new SidebarRowKey(typeRow, keyboardEventArgs))"
                 @onfocus="() => OnFocus.InvokeAsync(typeRow)">

@@ -1,9 +1,8 @@
 #!/usr/bin/env -S dotnet --
 #:package TimeWarp.Jaribu
 #:package Shouldly
-#:package TimeWarp.Amuru
-#:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -36,10 +35,10 @@ return await RunAllTests();
 
 namespace RepoExplorerRelatedLinksBrowser_
 {
-  using System.Net;
-  using System.Net.Sockets;
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using Microsoft.Playwright;
-  using TimeWarp.Amuru;
+  using static TimeWarp.DevTools.TestSupport.BrowserWaits;
 
   [TestTag("ClosedBox")]
   [Timeout(900_000)]
@@ -52,11 +51,7 @@ namespace RepoExplorerRelatedLinksBrowser_
     private const string LockType = "types/door-parts-lock";
     private const string DoorModelSlice = "projects/door-model/slices/outside-slices";
     private const float LinkTimeout = 240_000;
-    private static CancellationTokenSource? HostCancellationTokenSource;
-    private static Task<CommandOutput>? HostRun;
-    private static Uri? BaseUri;
-    private static IPlaywright? Playwright;
-    private static IBrowser? Browser;
+    private static BrowserHost BrowserHost = null!;
     private static string FixtureCopy = "";
 
     [ModuleInitializer]
@@ -64,82 +59,24 @@ namespace RepoExplorerRelatedLinksBrowser_
 
     public static async Task SetupOnce()
     {
-      FixtureCopy = Path.Combine(Path.GetTempPath(), "repo-explorer-related-links-" + Guid.NewGuid().ToString("N"));
-      string fixture = Path.Combine(RepoRoot(), "tests", "fixtures", "diagrams", "sample-repository");
-      foreach (string file in Directory.GetFiles(fixture, "*", SearchOption.AllDirectories).Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
-      {
-        string target = Path.Combine(FixtureCopy, Path.GetRelativePath(fixture, file));
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.Copy(file, target);
-      }
-
-      CommandOutput restoreCommandOutput = await DotNet.Restore()
-        .WithProject(Path.Combine(FixtureCopy, "sample-repository.slnx"))
-        .WithNoValidation()
-        .CaptureAsync();
-      restoreCommandOutput.Success.ShouldBeTrue(restoreCommandOutput.Combined);
-
-      string hostDirectory = Path.Combine(RepoRoot(), "tests", "timewarp-dev-tools-diagrams-test-host");
-      string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-diagrams-test-host.csproj");
-      CommandOutput commandOutput = await DotNet.Build()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoValidation()
-        .CaptureAsync();
-      commandOutput.Success.ShouldBeTrue(commandOutput.Combined);
-
-      int port = FreePort();
-      BaseUri = new Uri($"http://127.0.0.1:{port}/");
-      HostCancellationTokenSource = new CancellationTokenSource();
-      HostRun = DotNet.Run()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoBuild()
-        .WithNoLaunchProfile()
-        .WithArguments("--urls", BaseUri.ToString().TrimEnd('/'))
-        .WithWorkingDirectory(hostDirectory)
-        .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
-        .WithEnvironmentVariable("RepoExplorer__RepositoryRoot", FixtureCopy)
-        .WithEnvironmentVariable("Diagrams__RepositoryRoot", FixtureCopy)
-        .WithEnvironmentVariable("Diagrams__DebounceMilliseconds", "100")
-        .WithNoValidation()
-        .CaptureAsync(HostCancellationTokenSource.Token);
-
-      await WaitForHostAsync();
-
-      int install = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-      install.ShouldBe(0, "playwright install chromium failed");
-      Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-      Browser = await Playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+      FixtureCopy = BrowserHost.CopyFixture("sample-repository");
+      BrowserHost = new BrowserHost();
+      await BrowserHost.StartAsync
+      (
+        Path.Combine(RepoRoot(), "tests", "timewarp-dev-tools-diagrams-test-host", "timewarp-dev-tools-diagrams-test-host.csproj"),
+        FixtureCopy,
+        new Dictionary<string, string>
+        {
+          ["RepoExplorer__RepositoryRoot"] = FixtureCopy,
+          ["Diagrams__RepositoryRoot"] = FixtureCopy,
+          ["Diagrams__DebounceMilliseconds"] = "100"
+        }
+      );
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Browser is not null)
-      {
-        await Browser.DisposeAsync();
-        Browser = null;
-      }
-
-      Playwright?.Dispose();
-      Playwright = null;
-      if (HostCancellationTokenSource is not null)
-      {
-        await HostCancellationTokenSource.CancelAsync();
-        try
-        {
-          if (HostRun is not null)
-          {
-            await HostRun;
-          }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
-        HostCancellationTokenSource.Dispose();
-        HostCancellationTokenSource = null;
-      }
+      await BrowserHost.DisposeAsync();
 
       try
       {
@@ -167,7 +104,7 @@ namespace RepoExplorerRelatedLinksBrowser_
           await SaveEvidenceAsync(page, $"repo-explorer-{LockType.Replace('/', '-')}{suffix}.png");
 
           await linkLocator.ClickAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel + "/elements/lock").ToString());
+          await WaitForPathAsync(page, "/diagrams/" + ClassModel + "/elements/lock");
           await WaitForSelectedAsync(page, "door-parts");
           await page.Locator("[data-qa=diagram-viewport][data-highlighted=Lock]").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
           await page.Locator("[data-qa=viewport-stage] [data-id=Lock][data-selected=true]").WaitForAsync();
@@ -175,16 +112,14 @@ namespace RepoExplorerRelatedLinksBrowser_
           ILocator openLocator = page.Locator("[data-qa=diagrams-open-in-repo-explorer]");
           await openLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = LinkTimeout });
           await openLocator.ClickAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "repo-explorer/" + LockType).ToString());
+          await WaitForPathAsync(page, "/repo-explorer/" + LockType);
           await WaitForTypePaneAsync(page);
           await DiagramsLinks(page).First.WaitForAsync(new LocatorWaitForOptions { Timeout = LinkTimeout });
 
-          await page.GoBackAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel + "/elements/lock").ToString());
+          await GoBackToAsync(page, "/diagrams/" + ClassModel + "/elements/lock");
           await page.Locator("[data-qa=diagram-viewport][data-highlighted=Lock]").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
 
-          await page.GoBackAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "repo-explorer/" + LockType).ToString());
+          await GoBackToAsync(page, "/repo-explorer/" + LockType);
           await WaitForTypePaneAsync(page);
           await DiagramsLinks(page).First.WaitForAsync(new LocatorWaitForOptions { Timeout = LinkTimeout });
           (await page.Locator("[data-qa=plugin-error]").CountAsync()).ShouldBe(0);
@@ -213,7 +148,7 @@ namespace RepoExplorerRelatedLinksBrowser_
           await SaveEvidenceAsync(page, $"repo-explorer-{DoorModelSlice.Replace('/', '-')}{suffix}.png");
 
           await linkLocator.Nth(0).ClickAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + Machine).ToString());
+          await WaitForPathAsync(page, "/diagrams/" + Machine);
           await WaitForSelectedAsync(page, "door");
         }
         finally
@@ -256,9 +191,6 @@ namespace RepoExplorerRelatedLinksBrowser_
       (await page.Locator("[data-qa=repo-explorer-pane]").TextContentAsync() ?? "").ShouldContain("Door.Parts.Lock");
     }
 
-    private static async Task WaitForSelectedAsync(IPage page, string name) =>
-      await page.Locator("[data-qa=diagrams-selected-name]").Filter(new LocatorFilterOptions { HasText = name }).WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
-
     private static async Task SaveEvidenceAsync(IPage page, string fileName)
     {
       string? evidenceDirectory = Environment.GetEnvironmentVariable("RELATED_LINKS_EVIDENCE_DIRECTORY");
@@ -273,66 +205,16 @@ namespace RepoExplorerRelatedLinksBrowser_
 
     private static async Task<IPage> OpenAsync(ColorScheme colorScheme, string subPath)
     {
-      IBrowserContext browserContext = await Browser!.NewContextAsync
+      IBrowserContext browserContext = await BrowserHost.Browser.NewContextAsync
       (
         new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = ViewportWidth, Height = ViewportHeight }, ColorScheme = colorScheme }
       );
       IPage page = await browserContext.NewPageAsync();
-      IResponse? response = await page.GotoAsync(new Uri(BaseUri!, "repo-explorer/" + subPath).ToString());
+      IResponse? response = await page.GotoAsync(new Uri(BrowserHost.BaseUri, "repo-explorer/" + subPath).ToString());
       response.ShouldNotBeNull();
       response.Status.ShouldBe(200);
       await page.Locator("[data-qa=repo-explorer][data-interactive=true]").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
       return page;
-    }
-
-    private static async Task WaitForHostAsync()
-    {
-      using HttpClient httpClient = new() { BaseAddress = BaseUri, Timeout = TimeSpan.FromSeconds(5) };
-      for (int attempt = 0; attempt < 120; attempt++)
-      {
-        if (HostRun!.IsCompleted)
-        {
-          CommandOutput commandOutput = await HostRun;
-          throw new InvalidOperationException($"The Diagrams test host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
-        }
-
-        try
-        {
-          using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(new Uri("_devtools/plugins", UriKind.Relative));
-          if (httpResponseMessage.StatusCode == HttpStatusCode.OK)
-          {
-            return;
-          }
-        }
-        catch (HttpRequestException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-
-        await Task.Delay(500);
-      }
-
-      throw new TimeoutException($"The Diagrams test host did not answer on {BaseUri} within 60 seconds.");
-    }
-
-    private static int FreePort()
-    {
-      using TcpListener tcpListener = new(IPAddress.Loopback, 0);
-      tcpListener.Start();
-      return ((IPEndPoint)tcpListener.LocalEndpoint).Port;
-    }
-
-    private static string RepoRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      return directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
     }
   }
 }

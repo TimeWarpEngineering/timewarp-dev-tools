@@ -5,8 +5,7 @@
   [Parameter, EditorRequired] public bool Paused { get; set; }
   [Parameter, EditorRequired] public int Count { get; set; }
 
-  private Task OnFilter(ChangeEventArgs changeEventArgs) =>
-    InspectorState.SetFilter(changeEventArgs.Value?.ToString() ?? "");
+  private Task OnFilter(string? filter) => InspectorState.SetFilter(filter ?? "");
 
   private Task TogglePause() => InspectorState.TogglePause();
 
@@ -18,8 +17,9 @@
     <span>Filter</span>
     <input
       type="search"
-      value="@InspectorState.Filter"
-      @oninput="OnFilter"
+      @bind:get="InspectorState.Filter"
+      @bind:set="OnFilter"
+      @bind:event="oninput"
       placeholder="Action, state, or store"
       data-qa="filter" />
   </label>

@@ -22,15 +22,13 @@
   }
 }
 
-<CascadingValue Value="this" IsFixed="true">
-  <div class="devtools-shell">
-    <header class="devtools-header">
-      <a class="devtools-brand" href="" data-qa="product-name">@DevToolsShellInfo.ProductName</a>
-      <ThemeSwitch />
-    </header>
-    <PluginNav Plugins="Registry.Plugins" ActivePluginId="@ActivePluginId" />
-    <main class="devtools-content">
-      @ChildContent
-    </main>
-  </div>
-</CascadingValue>
+<div class="devtools-shell">
+  <header class="devtools-header">
+    <a class="devtools-brand" href="" data-qa="product-name">@DevToolsShellInfo.ProductName</a>
+    <ThemeSwitch />
+  </header>
+  <PluginNav Plugins="Registry.Plugins" ActivePluginId="@ActivePluginId" />
+  <main class="devtools-content">
+    @ChildContent
+  </main>
+</div>

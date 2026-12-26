@@ -1,0 +1,7 @@
+- evidence/repo-explorer-page.png route /repo-explorer principal local developer look at the sample repository overview and collapsed tree covers RepoExplorerPage, RepoExplorerOverview, RepoExplorerDetail, RepoExplorerTree
+- evidence/repo-explorer-node.png route /repo-explorer/types/sample-features-todos-application-gettodohandler principal local developer look at the expanded tree, selected handler, breadcrumbs and declaration covers RepoExplorerNode, RepoExplorerTreeRow, RepoExplorerDetail
+- evidence/repo-explorer-matrix.png route /repo-explorer/matrix principal local developer look at the retained tree selection beside the project counts covers RepoExplorerMatrix
+- evidence/repo-explorer-label.png route /repo-explorer/labels/todos principal local developer look at the Todos slices in both projects covers RepoExplorerLabel
+- evidence/repo-explorer-route.png route /repo-explorer/routes/get/api-todos-todoid principal local developer look at the expanded area and the GET request and handler chain covers RepoExplorerRoute
+- evidence/repo-explorer-jump-box.png route /repo-explorer/routes/get/api-todos-todoid principal local developer look at the active GetTodo search result covers RepoExplorerJumpBox
+- evidence/repo-explorer-unknown.png route /repo-explorer/types/no-such-type principal local developer look at the missing type message and link back to the overview covers RepoExplorerUnknown

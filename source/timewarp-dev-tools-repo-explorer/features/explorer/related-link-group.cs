@@ -6,9 +6,8 @@
 #region Design
 // Task 029. Contributors that share a Group name share one heading, in registration order. Failures
 // holds a short note per contributor that threw or did not answer in time; the pane shows the
-// heading when it has a link or a note, and no heading otherwise. A plain positional record with no
-// constructor checks: TimeWarp.State's generated clone of RepoExplorerState builds it with default
-// arguments and then copies the values in.
+// heading when it has a link or a note, and no heading otherwise. The state clone shares the
+// array of groups because each group and its links and failures are immutable.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;

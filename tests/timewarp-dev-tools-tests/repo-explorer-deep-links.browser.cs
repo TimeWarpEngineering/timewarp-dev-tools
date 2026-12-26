@@ -1,9 +1,8 @@
 #!/usr/bin/env -S dotnet --
 #:package TimeWarp.Jaribu
 #:package Shouldly
-#:package TimeWarp.Amuru
-#:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -32,10 +31,10 @@ return await RunAllTests();
 
 namespace RepoExplorerDeepLinks_
 {
-  using System.Net;
-  using System.Net.Sockets;
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using Microsoft.Playwright;
-  using TimeWarp.Amuru;
+  using static TimeWarp.DevTools.TestSupport.BrowserWaits;
 
   [TestTag("ClosedBox")]
   [Timeout(900_000)]
@@ -46,85 +45,29 @@ namespace RepoExplorerDeepLinks_
     private const string TodosSlice = "projects/sample-application/slices/todos";
     private const string GetTodoRoute = "routes/get/api-todos-todoid";
     private const string DeleteTodoRoute = "routes/delete/api-todos-todoid";
-    private static CancellationTokenSource? HostCancellationTokenSource;
-    private static Task<CommandOutput>? HostRun;
-    private static Uri? BaseUri;
-    private static IPlaywright? Playwright;
-    private static IBrowser? Browser;
+    private static BrowserHost BrowserHost = null!;
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Browser_Given_>();
 
     public static async Task SetupOnce()
     {
-      CommandOutput restoreCommandOutput = await DotNet.Restore()
-        .WithProject(Path.Combine(FixturesRoot(), "sample-repository", "sample-repository.slnx"))
-        .WithNoValidation()
-        .CaptureAsync();
-      restoreCommandOutput.Success.ShouldBeTrue(restoreCommandOutput.Combined);
-
-      string hostDirectory = Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host");
-      string hostProject = Path.Combine(hostDirectory, "timewarp-dev-tools-host.csproj");
-      CommandOutput commandOutput = await DotNet.Build()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoValidation()
-        .CaptureAsync();
-      commandOutput.Success.ShouldBeTrue(commandOutput.Combined);
-
-      int port = FreePort();
-      BaseUri = new Uri($"http://127.0.0.1:{port}/");
-      HostCancellationTokenSource = new CancellationTokenSource();
-      HostRun = DotNet.Run()
-        .WithProject(hostProject)
-        .WithConfiguration("Release")
-        .WithNoBuild()
-        .WithNoLaunchProfile()
-        .WithArguments("--urls", BaseUri.ToString().TrimEnd('/'))
-        .WithWorkingDirectory(hostDirectory)
-        .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
-        .WithEnvironmentVariable("RepoExplorer__RepositoryRoot", Path.Combine(FixturesRoot(), "sample-repository"))
-        .WithNoValidation()
-        .CaptureAsync(HostCancellationTokenSource.Token);
-
-      await WaitForHostAsync();
-
-      int install = Microsoft.Playwright.Program.Main(["install", "chromium"]);
-      install.ShouldBe(0, "playwright install chromium failed");
-      Playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-      Browser = await Playwright.Chromium.LaunchAsync
+      BrowserHost = new BrowserHost();
+      await BrowserHost.StartAsync
       (
-        new BrowserTypeLaunchOptions { Headless = true, IgnoreDefaultArgs = ["--hide-scrollbars"] }
+        Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"),
+        Path.Combine(FixturesRoot(), "sample-repository"),
+        new Dictionary<string, string>
+        {
+          ["RepoExplorer__RepositoryRoot"] = Path.Combine(FixturesRoot(), "sample-repository")
+        },
+        showScrollbars: true
       );
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Browser is not null)
-      {
-        await Browser.DisposeAsync();
-        Browser = null;
-      }
-
-      Playwright?.Dispose();
-      Playwright = null;
-      if (HostCancellationTokenSource is not null)
-      {
-        await HostCancellationTokenSource.CancelAsync();
-        try
-        {
-          if (HostRun is not null)
-          {
-            await HostRun;
-          }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
-        HostCancellationTokenSource.Dispose();
-        HostCancellationTokenSource = null;
-      }
+      await BrowserHost.DisposeAsync();
     }
 
     public static async Task ColdTypeLink_Should_ShowItsPaneOpenTheTreeAndSurviveAReload()
@@ -191,30 +134,27 @@ namespace RepoExplorerDeepLinks_
         await page.EvaluateAsync("() => { window.repoExplorerMarker = 'kept'; }");
 
         await page.Locator("[data-qa=repo-explorer-node][data-node-key=\"project:source/sample-application/sample-application.csproj\"]").ClickAsync();
-        await WaitForPathAsync(page, ApplicationProject);
+        await WaitForPathAsync(page, "/repo-explorer/" + ApplicationProject);
         await WaitForPaneAsync(page, "project");
         await page.Locator("[data-qa=repo-explorer-node][data-node-key=\"project:source/sample-application/sample-application.csproj|slice:Product:Todos\"]").ClickAsync();
-        await WaitForPathAsync(page, TodosSlice);
+        await WaitForPathAsync(page, "/repo-explorer/" + TodosSlice);
         await WaitForPaneAsync(page, "slice");
         await page.Locator("[data-qa=repo-explorer-node][data-node-key=\"type:type-sample-features-todos-application-gettodohandler\"]").ClickAsync();
-        await WaitForPathAsync(page, HandlerType);
+        await WaitForPathAsync(page, "/repo-explorer/" + HandlerType);
         await WaitForPaneAsync(page, "type");
         (await page.EvaluateAsync<string?>("() => window.repoExplorerMarker")).ShouldBe("kept", "A tree click reloaded the page.");
 
-        await page.GoBackAsync();
-        await WaitForPathAsync(page, TodosSlice);
+        await GoBackToAsync(page, "/repo-explorer/" + TodosSlice);
         await WaitForPaneAsync(page, "slice");
-        await page.GoBackAsync();
-        await WaitForPathAsync(page, ApplicationProject);
+        await GoBackToAsync(page, "/repo-explorer/" + ApplicationProject);
         await WaitForPaneAsync(page, "project");
-        await page.GoForwardAsync();
-        await WaitForPathAsync(page, TodosSlice);
+        await GoForwardToAsync(page, "/repo-explorer/" + TodosSlice);
         await WaitForPaneAsync(page, "slice");
         (await page.Locator("[data-qa=repo-explorer-node][aria-current=true]").GetAttributeAsync("data-node-key"))
           .ShouldBe("project:source/sample-application/sample-application.csproj|slice:Product:Todos");
 
         await page.Locator("[data-qa=repo-explorer-crumb][data-crumb=repository]").ClickAsync();
-        await WaitForPathAsync(page, "");
+        await WaitForPathAsync(page, "/repo-explorer");
         await WaitForPaneAsync(page, "overview");
         (await page.Locator("[data-qa=repo-explorer-node][aria-current=true]").CountAsync()).ShouldBe(0);
         (await page.EvaluateAsync<string?>("() => window.repoExplorerMarker")).ShouldBe("kept", "Back, Forward or a breadcrumb reloaded the page.");
@@ -241,7 +181,7 @@ namespace RepoExplorerDeepLinks_
         await page.EvaluateAsync("() => { window.repoExplorerMarker = 'kept'; }");
 
         await page.Locator("[data-qa=repo-explorer-route-other-verbs] a").ClickAsync();
-        await WaitForPathAsync(page, DeleteTodoRoute);
+        await WaitForPathAsync(page, "/repo-explorer/" + DeleteTodoRoute);
         await page.Locator("[data-qa=repo-explorer-route-pane][data-route=\"DELETE api/todos/{TodoId}\"]").WaitForAsync();
         (await page.Locator("[data-qa=repo-explorer-chain]").GetAttributeAsync("data-handler")).ShouldBe("false");
         (await page.Locator("[data-qa=repo-explorer-chain-no-handler]").CountAsync()).ShouldBe(1);
@@ -249,8 +189,7 @@ namespace RepoExplorerDeepLinks_
         (await page.Locator("[data-qa=repo-explorer-route][data-route=\"DELETE api/todos/{TodoId}\"] [data-qa=repo-explorer-route-no-handler]").CountAsync()).ShouldBe(1);
         (await page.Locator("[data-qa=repo-explorer-node][aria-current=true]").GetAttributeAsync("data-node-key") ?? "").ShouldStartWith("route:DELETE api/todos/{TodoId}|");
 
-        await page.GoBackAsync();
-        await WaitForPathAsync(page, GetTodoRoute);
+        await GoBackToAsync(page, "/repo-explorer/" + GetTodoRoute);
         await page.Locator("[data-qa=repo-explorer-route-pane][data-route=\"GET api/todos/{TodoId}\"]").WaitForAsync();
 
         await page.Locator("[data-qa=repo-explorer-area][data-area=admin] > [data-qa=repo-explorer-area-row]").ClickAsync();
@@ -259,7 +198,7 @@ namespace RepoExplorerDeepLinks_
         (await page.Locator("[data-qa=repo-explorer-pane]").GetAttributeAsync("data-pane")).ShouldBe("route");
 
         await page.Locator("[data-qa=repo-explorer-chain-request-link]").ClickAsync();
-        await WaitForPathAsync(page, "types/sample-features-todos-gettodo-query");
+        await WaitForPathAsync(page, "/repo-explorer/types/sample-features-todos-gettodo-query");
         await WaitForPaneAsync(page, "type");
         (await page.EvaluateAsync<string?>("() => window.repoExplorerMarker")).ShouldBe("kept", "A route link reloaded the page.");
       }
@@ -300,7 +239,7 @@ namespace RepoExplorerDeepLinks_
         (await page.Locator("[data-qa=plugin-error]").CountAsync()).ShouldBe(0);
 
         await page.Locator("[data-qa=repo-explorer-node][data-node-key=\"project:source/sample-contracts/sample-contracts.csproj\"]").ClickAsync();
-        await WaitForPathAsync(page, "projects/sample-contracts");
+        await WaitForPathAsync(page, "/repo-explorer/projects/sample-contracts");
         await WaitForPaneAsync(page, "project");
         (await page.Locator("[data-qa=repo-explorer-project][data-project=sample-contracts]").GetAttributeAsync("data-open")).ShouldBe("true");
       }
@@ -341,12 +280,12 @@ namespace RepoExplorerDeepLinks_
 
     private static async Task<IPage> OpenAsync(string subPath, ColorScheme colorScheme)
     {
-      IBrowserContext browserContext = await Browser!.NewContextAsync
+      IBrowserContext browserContext = await BrowserHost.Browser.NewContextAsync
       (
         new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = 1886, Height = 1030 }, ColorScheme = colorScheme }
       );
       IPage page = await browserContext.NewPageAsync();
-      IResponse? response = await page.GotoAsync(new Uri(BaseUri!, "repo-explorer" + (subPath.Length > 0 ? "/" + subPath : "")).ToString());
+      IResponse? response = await page.GotoAsync(new Uri(BrowserHost.BaseUri, "repo-explorer" + (subPath.Length > 0 ? "/" + subPath : "")).ToString());
       response.ShouldNotBeNull();
       response.Status.ShouldBe(200);
       await page.Locator("[data-qa=repo-explorer][data-interactive=true]").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
@@ -357,64 +296,11 @@ namespace RepoExplorerDeepLinks_
     private static Task WaitForPaneAsync(IPage page, string pane) =>
       page.Locator($"[data-qa=repo-explorer-pane][data-pane={pane}]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
 
-    private static Task WaitForPathAsync(IPage page, string subPath) =>
-      page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/repo-explorer" + (subPath.Length > 0 ? "/" + subPath : ""), new PageWaitForURLOptions { Timeout = 30_000 });
-
     private static Task WaitForMapAsync(IPage page, string repositoryName) =>
       page.Locator("[data-qa=repo-explorer-crumb][data-crumb=repository]")
         .Filter(new LocatorFilterOptions { HasText = repositoryName })
         .WaitForAsync(new LocatorWaitForOptions { Timeout = 300_000 });
 
     private static string FixturesRoot() => Path.Combine(RepoRoot(), "tests", "fixtures", "repo-explorer");
-
-    private static async Task WaitForHostAsync()
-    {
-      using HttpClient httpClient = new() { BaseAddress = BaseUri, Timeout = TimeSpan.FromSeconds(5) };
-      for (int attempt = 0; attempt < 120; attempt++)
-      {
-        if (HostRun!.IsCompleted)
-        {
-          CommandOutput commandOutput = await HostRun;
-          throw new InvalidOperationException($"The standalone host exited early ({commandOutput.ExitCode}):\n{commandOutput.Combined}");
-        }
-
-        try
-        {
-          using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(new Uri("_devtools/plugins", UriKind.Relative));
-          if (httpResponseMessage.StatusCode == HttpStatusCode.OK)
-          {
-            return;
-          }
-        }
-        catch (HttpRequestException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-
-        await Task.Delay(500);
-      }
-
-      throw new TimeoutException($"The standalone host did not answer on {BaseUri} within 60 seconds.");
-    }
-
-    private static int FreePort()
-    {
-      using TcpListener tcpListener = new(IPAddress.Loopback, 0);
-      tcpListener.Start();
-      return ((IPEndPoint)tcpListener.LocalEndpoint).Port;
-    }
-
-    private static string RepoRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      return directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
-    }
   }
 }

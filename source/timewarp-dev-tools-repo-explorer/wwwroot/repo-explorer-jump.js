@@ -14,9 +14,9 @@
 // Once both listeners are on, the root carries data-shortcut="ready" (detach takes it off), so a
 // browser test waits for the shortcut instead of pressing Ctrl+K before the first render's module
 // import has attached it (a CI flake).
-// focusInput(root) runs after the render that opened the box: it remembers the element that had
-// focus (outside the box) and focuses the query. restoreFocus(root) runs after the render that
-// closed it and focuses that element again when it is still on the page.
+// focusInput remembers the opener and selects the query on open. After a scope click it
+// returns focus without selecting text so typing continues at the caret. On close,
+// restoreFocus returns focus to the opener if it is still on the page.
 // showActive(root) scrolls the highlighted result into the list's view (nearest edge).
 // #endregion
 
@@ -93,7 +93,7 @@ export function detach(root) {
   }
 }
 
-export function focusInput(root) {
+export function focusInput(root, selectQuery) {
   const state = root ? states.get(root) : undefined;
   if (state) {
     rememberFocus(root, state);
@@ -102,7 +102,9 @@ export function focusInput(root) {
   const input = root?.querySelector('[data-qa=repo-explorer-jump-input]');
   if (input) {
     input.focus();
-    input.select();
+    if (selectQuery) {
+      input.select();
+    }
   }
 }
 

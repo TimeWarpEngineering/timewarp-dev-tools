@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 027 (task 018 Option C, T9). Pure: built from the map, the result's test frameworks and two
+// Task 027 (task 018 Option C, T9). Pure: built from the map and two
 // RepoExplorerState choices each render, like RepositoryTreeView.
 // Columns are the projects that declare at least one type, in RepositoryMap order; a project with
 // no type would be an empty column, so it is left out and EmptyProjectCount says how many. Hide
@@ -43,13 +43,11 @@ public sealed record FeatureMatrix
   public static FeatureMatrix Of
   (
     RepositoryMap repositoryMap,
-    ImmutableDictionary<string, ImmutableArray<string>> testFrameworks,
     string? filter,
     bool hideTests
   )
   {
     ArgumentNullException.ThrowIfNull(repositoryMap);
-    ArgumentNullException.ThrowIfNull(testFrameworks);
     string trimmedFilter = (filter ?? "").Trim();
     ImmutableArray<MatrixColumn>.Builder columnsBuilder = ImmutableArray.CreateBuilder<MatrixColumn>();
     int hiddenTestCount = 0;
@@ -62,7 +60,7 @@ public sealed record FeatureMatrix
         continue;
       }
 
-      bool isTestProject = TestProjectRule.Classify(projectMap, testFrameworks).IsTestProject;
+      bool isTestProject = projectMap.TestProjectVerdict.IsTestProject;
       if (hideTests && isTestProject)
       {
         hiddenTestCount++;

@@ -1,0 +1,1 @@
+- evidence/repo-explorer-page.png route /repo-explorer principal anonymous local visitor look at the loading line below the repository chooser covers RepoExplorerPage

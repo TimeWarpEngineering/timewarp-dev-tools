@@ -9,7 +9,8 @@
 // the catalog the host holds now (the URL never names a repository, and following it loads nothing).
 // The empty sub-path selects the default diagram. An unknown diagram clears the selection, so the
 // diagram column shows only the note and no diagram claims to be the one the URL names; the sidebar
-// keeps working. Adopt applies the same match to every later catalog (DiagramsState Design).
+// keeps working. Adopt also matches the link on live reload. If it no longer names a diagram,
+// Adopt follows the selected id to find a renamed model.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Features.Diagrams;
@@ -36,7 +37,7 @@ partial class DiagramsState
       {
         if (DiagramsState.DiagramCatalogResult?.DiagramCatalog is DiagramCatalog diagramCatalog)
         {
-          DiagramsState.ApplyRoute(diagramCatalog, action.SubPath);
+          DiagramsState.ApplyRoute(diagramCatalog, DiagramRoute.Match(diagramCatalog, action.SubPath));
         }
 
         return default;

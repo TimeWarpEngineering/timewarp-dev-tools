@@ -13,8 +13,8 @@
 //   2. a type of the model file's project (the project whose folder holds the file, deepest first),
 //   3. any type in the repository.
 // One candidate in that tier is the type; two or more is no type, so the page never guesses between
-// namesakes, even when a lower tier would hold one. A model with no file (a solution diagram) skips
-// tiers 1 and 2.
+// namesakes, even when a lower tier would hold one. Solution diagrams use the .slnx path for the same
+// folder and project checks. Only a missing or empty path skips tiers 1 and 2.
 // ForFile is the source pane's heading: the type declared first (by line) by a handwritten
 // declaration in that file, or none. Every type in the file is in that file, so taking the first is
 // not a guess between candidates.
@@ -28,12 +28,10 @@ namespace TimeWarp.DevTools.Diagrams.Catalog;
 
 public static class DiagramTypeLink
 {
-  private static StringComparer RootStringComparer { get; } = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
-
   public static bool IsSameRepository(RepositoryMap? repositoryMap, DiagramCatalog? diagramCatalog) =>
     repositoryMap is not null
     && diagramCatalog is not null
-    && RootStringComparer.Equals(Path.TrimEndingDirectorySeparator(repositoryMap.RepositoryRoot), Path.TrimEndingDirectorySeparator(diagramCatalog.RepositoryRoot));
+    && RepositoryRoots.AreEqual(repositoryMap.RepositoryRoot, diagramCatalog.RepositoryRoot);
 
   public static string Href(TypeMap typeMap)
   {

@@ -7,7 +7,9 @@
 #region Design
 // Per circuit. Which repository the host draws is DiagramWorkspace's (a singleton), so every circuit
 // and a browser reload see the same choice; this state holds what this page shows of it.
-// SelectedId survives a live reload because entry ids are stable. Adopt picks a selection when the
+// DiagramCatalogResult and CollapsedKinds are immutable snapshots. Handlers replace them on
+// a load or a fold, so [CloneShared] lets page actions reuse both without copying their entries.
+// Entry ids can be reused on live reload. Adopt picks a selection when the
 // current one is gone: the first model outside test code, else the first model, else the first
 // solution diagram (DiagramEntry.IsSolutionDiagram).
 // FolderListing is null while the browse control is closed.
@@ -16,9 +18,9 @@
 // repository's list. ListHidden collapses the whole sidebar.
 // Deep links (task 028): RouteSubPath is the plugin sub-path last followed (null before the first
 // FollowRoute), RouteMessage the not-found note for it, SelectedElement the drawn element it names.
-// With a non-empty RouteSubPath, Adopt matches it again on every new catalog (DiagramRoute), so a
-// live reload or Reload keeps the diagram the URL names, and a URL whose diagram is gone shows the
-// note instead of another diagram. The empty sub-path is the default selection Adopt picks.
+// Adopt matches the open link first because another model can take the old id. Only when the link
+// no longer names a diagram does Adopt follow the retained id and match the element again.
+// The empty sub-path is the default selection Adopt picks.
 // Following the empty sub-path keeps a selection that is still in the catalog when the route before
 // it was empty too (null on a cold load): the first FollowRoute of a cold load of /diagrams runs after
 // the catalog is on screen, and a sidebar click can land before it (CI run 50584378522). Coming back
@@ -33,7 +35,12 @@ namespace TimeWarp.DevTools.Diagrams.Features.Diagrams;
 
 public sealed partial class DiagramsState : State<DiagramsState>
 {
+  [CloneShared]
   public DiagramCatalogResult? DiagramCatalogResult { get; private set; }
+
+  public string? LastDrawnRoot { get; private set; }
+
+  public DiagramCatalogResult? FailedDiagramCatalogResult { get; private set; }
 
   public bool Loading { get; private set; }
 
@@ -47,6 +54,7 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   public bool HideTestModels { get; private set; } = true;
 
+  [CloneShared]
   public ImmutableHashSet<DiagramKind> CollapsedKinds { get; private set; } = [];
 
   public bool ListHidden { get; private set; }
@@ -65,6 +73,8 @@ public sealed partial class DiagramsState : State<DiagramsState>
   public override void Initialize()
   {
     DiagramCatalogResult = null;
+    LastDrawnRoot = null;
+    FailedDiagramCatalogResult = null;
     Loading = false;
     FolderListing = null;
     SelectedId = null;
@@ -79,8 +89,17 @@ public sealed partial class DiagramsState : State<DiagramsState>
     RepositoryMap = null;
   }
 
+  private void ClearSelection()
+  {
+    RouteSubPath = "";
+    SelectedId = null;
+    RouteMessage = null;
+    SelectedElement = null;
+  }
+
   private void Adopt(DiagramCatalogResult diagramCatalogResult)
   {
+    FailedDiagramCatalogResult = null;
     DiagramCatalogResult = diagramCatalogResult;
     DiagramCatalog? diagramCatalog = diagramCatalogResult.DiagramCatalog;
     if (diagramCatalog is null)
@@ -88,9 +107,28 @@ public sealed partial class DiagramsState : State<DiagramsState>
       return;
     }
 
+    if (LastDrawnRoot is not null && !RepositoryRoots.AreEqual(LastDrawnRoot, diagramCatalog.RepositoryRoot))
+    {
+      ClearSelection();
+    }
+
+    LastDrawnRoot = diagramCatalog.RepositoryRoot;
     if (!string.IsNullOrEmpty(RouteSubPath))
     {
-      ApplyRoute(diagramCatalog, RouteSubPath);
+      DiagramRouteMatch diagramRouteMatch = DiagramRoute.Match(diagramCatalog, RouteSubPath);
+      if (diagramRouteMatch.DiagramEntry is null && diagramCatalog.Find(SelectedId) is DiagramEntry currentDiagramEntry)
+      {
+        string[] segments = RouteSubPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        string subPath = DiagramRoute.SubPath(currentDiagramEntry);
+        if (segments.Length == 4)
+        {
+          subPath += "/" + DiagramRoute.ElementsSegment + "/" + segments[3];
+        }
+
+        diagramRouteMatch = DiagramRoute.Match(diagramCatalog, subPath);
+      }
+
+      ApplyRoute(diagramCatalog, diagramRouteMatch);
       return;
     }
 
@@ -100,9 +138,8 @@ public sealed partial class DiagramsState : State<DiagramsState>
     }
   }
 
-  private void ApplyRoute(DiagramCatalog diagramCatalog, string subPath)
+  private void ApplyRoute(DiagramCatalog diagramCatalog, DiagramRouteMatch diagramRouteMatch)
   {
-    DiagramRouteMatch diagramRouteMatch = DiagramRoute.Match(diagramCatalog, subPath);
     bool keepsSelection = diagramRouteMatch.IsDefault && string.IsNullOrEmpty(RouteSubPath) && diagramCatalog.Find(SelectedId) is not null;
     RouteSubPath = diagramRouteMatch.SubPath;
     RouteMessage = diagramRouteMatch.Message;

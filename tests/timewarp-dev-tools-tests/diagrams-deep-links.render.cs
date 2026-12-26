@@ -10,6 +10,7 @@
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
 #:project $(TestsDirectory)timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -46,16 +47,16 @@ return await RunAllTests();
 
 namespace DiagramsDeepLinks_
 {
-  using System.Collections.Immutable;
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using AngleSharp.Dom;
   using Bunit;
   using Microsoft.AspNetCore.Components;
-  using Microsoft.CodeAnalysis;
-  using Microsoft.CodeAnalysis.Text;
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools;
   using TimeWarp.DevTools.Diagrams;
+  using TimeWarp.DevTools.Diagrams.Catalog;
   using TimeWarp.DevTools.Diagrams.Components;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
   using TimeWarp.DevTools.Diagrams.TestProviders;
@@ -163,6 +164,22 @@ namespace DiagramsDeepLinks_
       routedPage.FindAll("[data-qa=diagrams-toggle-list]").ShouldBeEmpty();
     }
 
+    public static async Task AnotherTabOpeningADifferentRepository_Should_ClearTheDiagramLink()
+    {
+      await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: false);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, ClassModel + "/elements/lock");
+      routedPage.WaitForSelected("door-parts");
+
+      DiagramWorkspace diagramWorkspace = bunitContext.Services.GetRequiredService<DiagramWorkspace>();
+      await diagramWorkspace.OpenAsync(DeepLinksHost.Fixture("many-repository"));
+
+      routedPage.WaitForAssertion(() => routedPage.Url.ShouldBe("/diagrams"));
+      await routedPage.FollowAsync();
+      routedPage.WaitForSelected("credit-hold");
+      routedPage.FindAll("[data-qa=diagrams-element]").ShouldBeEmpty();
+      routedPage.FindAll("[data-qa=diagrams-not-found]").ShouldBeEmpty();
+    }
+
     public static async Task OpenFromANonDefaultSelection_Should_ShowTheBareUrlAndTheDefaultDiagram()
     {
       await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: false);
@@ -176,6 +193,52 @@ namespace DiagramsDeepLinks_
       routedPage.Url.ShouldBe("/diagrams");
       routedPage.Find("[data-qa=diagrams-item][aria-current=true]").GetAttribute("data-name").ShouldBe("door");
       routedPage.FindAll("[data-qa=diagrams-not-found]").ShouldBeEmpty();
+    }
+
+    public static async Task ChangingExplorerRoot_Should_RefreshAnOpenDiagramWithoutMappingAnotherRepository()
+    {
+      string otherRoot = DeepLinksHost.Fixture("plain-repository");
+      await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: true, explorerRoot: otherRoot);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, ClassModel + "/elements/lock");
+      routedPage.WaitForSelected("door-parts");
+      RepositoryExplorer repositoryExplorer = bunitContext.Services.GetRequiredService<RepositoryExplorer>();
+      await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-repository-mismatch]").TextContent.ShouldContain(otherRoot));
+      routedPage.FindAll("[data-qa=diagrams-open-in-repo-explorer]").ShouldBeEmpty();
+      repositoryExplorer.RepositoryLoadStatus.ShouldBeNull();
+      repositoryExplorer.RecentRepositories.ShouldBeEmpty();
+
+      await repositoryExplorer.OpenAsync(DeepLinksHost.Fixture("sample-repository"));
+      await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-open-in-repo-explorer]").GetAttribute("href").ShouldBe("/repo-explorer/types/door-parts-lock"));
+      routedPage.FindAll("[data-qa=diagrams-repository-mismatch]").ShouldBeEmpty();
+
+      await repositoryExplorer.OpenAsync(otherRoot);
+      await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-repository-mismatch]").TextContent.ShouldContain(otherRoot));
+      routedPage.FindAll("[data-qa=diagrams-open-in-repo-explorer]").ShouldBeEmpty();
+    }
+
+    public static async Task LoadingAnotherExplorerRoot_Should_HideBothLinksOnRender()
+    {
+      await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: true);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, ClassModel + "/elements/lock");
+      await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-open-in-repo-explorer]").ShouldNotBeNull());
+      string otherRoot = DeepLinksHost.Fixture("plain-repository");
+      TaskCompletionSource<RepositoryLoad> taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      ((FileRepositoryLoader)bunitContext.Services.GetRequiredService<IRepositoryLoader>()).PendingLoad = taskCompletionSource.Task;
+      Task<RepositoryExplorerResult> opening = bunitContext.Services.GetRequiredService<RepositoryExplorer>().OpenAsync(otherRoot);
+      try
+      {
+        await routedPage.ClickAsync("[data-qa=diagrams-toggle-source]");
+        await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-source-pane]").ShouldNotBeNull());
+        opening.IsCompleted.ShouldBeFalse();
+        routedPage.Find("[data-qa=diagrams-repository-mismatch]").TextContent.ShouldContain(otherRoot);
+        routedPage.FindAll("[data-qa=diagrams-open-in-repo-explorer]").ShouldBeEmpty();
+        routedPage.FindAll("a[data-qa=diagrams-source-path]").ShouldBeEmpty();
+      }
+      finally
+      {
+        taskCompletionSource.SetResult(RepositoryLoad.FromMessage("Test load finished."));
+        await opening;
+      }
     }
 
     public static async Task ElementLink_Should_ShowTheElementWithItsRepoExplorerLink()
@@ -267,41 +330,10 @@ namespace DiagramsDeepLinks_
     }
   }
 
-  file sealed class RoutedPage
+  file sealed class RoutedPage(BunitContext bunitContext, string subPath)
+    : RoutedPage<DiagramsPage>(bunitContext, subPath, new DiagramsPlugin(), "[data-qa=diagrams-summary]")
   {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
-    private readonly DiagramsPlugin DiagramsPlugin = new();
-    private readonly IRenderedComponent<CascadingValue<DevToolsPluginContext>> RenderedComponent;
-    private readonly NavigationManager NavigationManager;
-
-    private RoutedPage(BunitContext bunitContext, string subPath)
-    {
-      NavigationManager = bunitContext.Services.GetRequiredService<NavigationManager>();
-      NavigationManager.NavigateTo(Link(subPath));
-      RenderedComponent = bunitContext.Render<CascadingValue<DevToolsPluginContext>>
-      (
-        componentParameterCollectionBuilder => componentParameterCollectionBuilder
-          .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(DiagramsPlugin, subPath))
-          .AddChildContent<DiagramsPage>()
-      );
-      RenderedComponent.WaitForAssertion(() => RenderedComponent.Find("[data-qa=diagrams-summary]").ShouldNotBeNull(), Wait);
-    }
-
-    public string Url => "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-
-    public int HistoryCount => BunitNavigationManager.History.Count;
-
-    public bool LastNavigationReplaced => BunitNavigationManager.History.First().Options.ReplaceHistoryEntry;
-
-    private Bunit.TestDoubles.BunitNavigationManager BunitNavigationManager => (Bunit.TestDoubles.BunitNavigationManager)NavigationManager;
-
     public static RoutedPage Render(BunitContext bunitContext, string subPath) => new(bunitContext, subPath);
-
-    public IElement Find(string selector) => RenderedComponent.Find(selector);
-
-    public IReadOnlyList<IElement> FindAll(string selector) => RenderedComponent.FindAll(selector);
-
-    public void WaitForAssertion(Action assertion) => RenderedComponent.WaitForAssertion(assertion, Wait);
 
     public void WaitForSelected(string name) =>
       WaitForAssertion(() => Find("[data-qa=diagrams-selected-name]").TextContent.ShouldBe(name));
@@ -312,43 +344,11 @@ namespace DiagramsDeepLinks_
 
     public Task SelectElementAsync(string elementName) =>
       RenderedComponent.InvokeAsync(() => RenderedComponent.FindComponent<DiagramViewport>().Instance.SelectElement(elementName));
-
-    public Task FollowAsync() =>
-      RenderedComponent.InvokeAsync
-      (
-        () =>
-        {
-          string relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-          string path = relative.Split('#', '?')[0];
-          string subPath = path.Length > DiagramsPlugin.Id.Length ? path[(DiagramsPlugin.Id.Length + 1)..] : "";
-          RenderedComponent.Render
-          (
-            componentParameterCollectionBuilder => componentParameterCollectionBuilder
-              .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(DiagramsPlugin, subPath))
-              .AddChildContent<DiagramsPage>()
-          );
-        }
-      );
-
-    public async Task NavigateAsync(string subPath)
-    {
-      NavigationManager.NavigateTo(Link(subPath));
-      await FollowAsync();
-    }
-
-    public async Task BackAsync()
-    {
-      string previous = BunitNavigationManager.History.Skip(1).First().Uri;
-      NavigationManager.NavigateTo(previous);
-      await FollowAsync();
-    }
-
-    private string Link(string subPath) => new DevToolsPluginContext(DiagramsPlugin, subPath).Link(subPath);
   }
 
   file static class DeepLinksHost
   {
-    public static BunitContext NewContext(bool withRepoExplorer)
+    public static BunitContext NewContext(bool withRepoExplorer, string? explorerRoot = null)
     {
       string repositoryRoot = Fixture("sample-repository");
       HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
@@ -360,7 +360,7 @@ namespace DiagramsDeepLinks_
         {
           if (withRepoExplorer)
           {
-            devToolsBuilder.AddRepoExplorer(repositoryRoot);
+            devToolsBuilder.AddRepoExplorer(explorerRoot ?? repositoryRoot);
           }
 
           devToolsBuilder.AddDiagrams(repositoryRoot);
@@ -369,62 +369,12 @@ namespace DiagramsDeepLinks_
       hostApplicationBuilder.Services.AddFakeDiagramProviders();
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
 
     public static string Fixture(string name)
     {
-      DirectoryInfo? directoryInfo = new FileInfo(ThisFile()).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      string root = directoryInfo?.FullName ?? throw new InvalidOperationException("No timewarp-dev-tools.slnx above the test file.");
-      return Path.Combine(root, "tests", "fixtures", "diagrams", name);
-    }
-
-    private static string ThisFile([CallerFilePath] string callerPath = "") => callerPath;
-  }
-
-  file sealed class FileRepositoryLoader : IRepositoryLoader
-  {
-    public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
-    {
-      string[] solutionPaths = Directory.GetFiles(repositoryRoot, "*.slnx");
-      if (solutionPaths.Length == 0)
-      {
-        return Task.FromResult(RepositoryLoad.FromMessage($"No .slnx file at the repository root {repositoryRoot}."));
-      }
-
-      AdhocWorkspace adhocWorkspace = new();
-      foreach (string projectPath in Directory.GetFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-      {
-        string projectName = Path.GetFileNameWithoutExtension(projectPath);
-        Project project = adhocWorkspace.AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, projectName, projectName, LanguageNames.CSharp, filePath: projectPath));
-        IEnumerable<string> documentPaths = Directory.GetFiles(Path.GetDirectoryName(projectPath)!, "*.cs", SearchOption.AllDirectories)
-          .Where(documentPath => !documentPath.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) && !documentPath.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-          .Order(StringComparer.Ordinal);
-        foreach (string documentPath in documentPaths)
-        {
-          SourceText sourceText = SourceText.From(File.ReadAllText(documentPath));
-          adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), Path.GetFileName(documentPath), filePath: documentPath, loader: TextLoader.From(TextAndVersion.Create(sourceText, VersionStamp.Default))));
-        }
-      }
-
-      return Task.FromResult(RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, solutionPaths[0], ImmutableArray<string>.Empty, adhocWorkspace));
+      return Path.Combine(RepoRoot(), "tests", "fixtures", "diagrams", name);
     }
   }
 }

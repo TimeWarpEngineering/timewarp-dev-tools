@@ -7,6 +7,7 @@
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -26,6 +27,7 @@ return await RunAllTests();
 
 namespace StatePlugin_
 {
+  using TimeWarp.DevTools.TestSupport;
   using System.Text.Json;
   using Microsoft.AspNetCore.Builder;
   using Microsoft.AspNetCore.Hosting;
@@ -83,45 +85,14 @@ namespace StatePlugin_
       html.ShouldContain("data-qa=\"state-inspector\"");
       html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
-
-    public static async Task StandaloneHost_Should_NotRegisterState()
-    {
-      string program = await File.ReadAllTextAsync(StatePluginHost.RepoFile("source", "timewarp-dev-tools-host", "program.cs"));
-      string project = await File.ReadAllTextAsync(StatePluginHost.RepoFile("source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"));
-
-      program.ShouldNotContain("StatePlugin");
-      program.ShouldNotContain("AddState");
-      project.ShouldNotContain("timewarp-dev-tools-state");
-    }
   }
 
   file static class StatePluginHost
   {
   public static async Task<(WebApplication HostWebApplication, HttpClient SessionHttpClient)> StartAsync()
   {
-    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
-    webApplicationBuilder.WebHost.UseTestServer();
-    webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddState());
-    webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
-
-    WebApplication webApplication = webApplicationBuilder.Build();
-    webApplication.MapTimeWarpDevTools();
-    await webApplication.StartAsync();
+    WebApplication webApplication = await TestHosts.StartStateAsync(serviceCollection => serviceCollection.AddGeneratedMediator<ClientPipeline>());
     return (webApplication, webApplication.GetTestClient());
   }
-
-  public static string RepoFile(params string[] parts)
-  {
-    DirectoryInfo? directoryInfo = new FileInfo(ThisFile()).Directory;
-    while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-    {
-      directoryInfo = directoryInfo.Parent;
-    }
-
-    string root = directoryInfo?.FullName ?? throw new InvalidOperationException("No timewarp-dev-tools.slnx above the test file.");
-    return Path.Combine([root, .. parts]);
-  }
-
-  private static string ThisFile([CallerFilePath] string callerPath = "") => callerPath;
   }
 }

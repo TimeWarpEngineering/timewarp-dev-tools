@@ -9,6 +9,7 @@
 #:project $(SourceDirectory)timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
 #:project $(TestsDirectory)timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -35,15 +36,17 @@ return await RunAllTests();
 
 namespace DiagramsSidebar_
 {
-  using System.Collections.Immutable;
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
+  using System.Reflection;
   using Bunit;
   using Microsoft.AspNetCore.Components;
-  using Microsoft.CodeAnalysis;
-  using Microsoft.CodeAnalysis.Text;
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools.Diagrams;
+  using TimeWarp.DevTools.Diagrams.Catalog;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
+  using TimeWarp.DevTools.Diagrams.Features.Diagrams;
   using TimeWarp.DevTools.Diagrams.TestProviders;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.Shell;
@@ -58,6 +61,48 @@ namespace DiagramsSidebar_
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Sidebar_Given_>();
+
+    public static async Task WatcherFailure_Should_ReplaceLiveWithTheReason()
+    {
+      await using BunitContext bunitContext = SidebarHost.NewContext(SidebarHost.Fixture("sample-repository"));
+      DiagramWorkspace diagramWorkspace = bunitContext.Services.GetRequiredService<DiagramWorkspace>();
+      IRenderedComponent<DiagramsPage> renderedComponent = await RenderAsync(bunitContext);
+      renderedComponent.Find("[data-qa=diagrams-live]").TextContent.ShouldBe("Live");
+
+      const BindingFlags WatcherBindingFlags = BindingFlags.NonPublic | BindingFlags.Instance;
+      object watcher = typeof(DiagramWorkspace).GetField("FileSystemWatcher", WatcherBindingFlags)!.GetValue(diagramWorkspace)!;
+      typeof(FileSystemWatcher).GetMethod("OnError", WatcherBindingFlags)!.Invoke(watcher, [new ErrorEventArgs(new IOException("watch failed"))]);
+
+      renderedComponent.WaitForAssertion(() =>
+      {
+        renderedComponent.FindAll("[data-qa=diagrams-live]").ShouldBeEmpty();
+        renderedComponent.Find("[data-qa=diagrams-live-message]").TextContent.ShouldContain("watch failed");
+      }, Wait);
+    }
+
+    public static async Task IdlePage_Should_KeepItsViewOnFailureAndFollowTheNextOpen()
+    {
+      await using BunitContext bunitContext = SidebarHost.NewContext(SidebarHost.Fixture("sample-repository"));
+      DiagramWorkspace diagramWorkspace = bunitContext.Services.GetRequiredService<DiagramWorkspace>();
+      IRenderedComponent<DiagramsPage> renderedComponent = await RenderAsync(bunitContext);
+      string selection = renderedComponent.Find("[data-qa=diagrams-selected-name]").TextContent;
+
+      await diagramWorkspace.OpenAsync(SidebarHost.Fixture("missing"));
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=diagrams-out-of-date]").TextContent.ShouldContain(SidebarHost.Fixture("missing")), Wait);
+      renderedComponent.Find("[data-qa=diagrams-out-of-date]").TextContent.ShouldContain("Diagrams could not load");
+      renderedComponent.Find("[data-qa=diagrams-selected-name]").TextContent.ShouldBe(selection);
+      (await diagramWorkspace.ReloadAsync()).RepositoryRoot.ShouldBe(SidebarHost.Fixture("missing"));
+
+      await diagramWorkspace.OpenAsync("");
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=diagrams-out-of-date]").TextContent.ShouldContain("empty path"), Wait);
+      renderedComponent.Find("[data-qa=diagrams-selected-name]").TextContent.ShouldBe(selection);
+      renderedComponent.FindAll("[data-qa=diagrams-live]").ShouldBeEmpty();
+
+      string laterRoot = SidebarHost.Fixture("many-repository");
+      await diagramWorkspace.OpenAsync(laterRoot);
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=diagrams-root]").TextContent.ShouldBe(laterRoot), Wait);
+      renderedComponent.FindAll("[data-qa=diagrams-out-of-date]").ShouldBeEmpty();
+    }
 
     public static async Task ManyRepository_Should_HideTestModelsByDefaultAndCountThem()
     {
@@ -89,9 +134,15 @@ namespace DiagramsSidebar_
       await using BunitContext bunitContext = SidebarHost.NewContext(SidebarHost.Fixture("many-repository"));
       IRenderedComponent<DiagramsPage> renderedComponent = await RenderAsync(bunitContext);
 
+      IStore store = bunitContext.Services.GetRequiredService<IStore>();
+      DiagramsState beforeDiagramsState = store.GetState<DiagramsState>();
+      beforeDiagramsState.DiagramCatalogResult.ShouldNotBeNull();
       await renderedComponent.InvokeAsync(() => renderedComponent.Find("[data-qa=diagrams-filter]").InputAsync(new ChangeEventArgs { Value = "INVOICE" }));
 
       renderedComponent.WaitForAssertion(() => ItemNames(renderedComponent).ShouldBe(["invoice-approval"]), Wait);
+      DiagramsState afterDiagramsState = store.GetState<DiagramsState>();
+      afterDiagramsState.DiagramCatalogResult.ShouldBeSameAs(beforeDiagramsState.DiagramCatalogResult);
+      afterDiagramsState.CollapsedKinds.ShouldBeSameAs(beforeDiagramsState.CollapsedKinds);
       renderedComponent.Find("[data-qa=diagrams-match-count]").TextContent.Trim().ShouldBe("1 of 45");
       renderedComponent.Find("[data-qa=diagrams-hidden-tests]").TextContent.ShouldBe("1 test model hidden");
       KindCounts(renderedComponent).ShouldBe(["state-machine=1"]);
@@ -192,60 +243,9 @@ namespace DiagramsSidebar_
       hostApplicationBuilder.Services.AddFakeDiagramProviders();
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
 
-    public static string Fixture(string name) => RepoFile("tests", "fixtures", "diagrams", name);
-
-    public static string RepoFile(params string[] parts)
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(ThisFile()).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      string root = directoryInfo?.FullName ?? throw new InvalidOperationException("No timewarp-dev-tools.slnx above the test file.");
-      return Path.Combine([root, .. parts]);
-    }
-
-    private static string ThisFile([CallerFilePath] string callerPath = "") => callerPath;
-  }
-
-  file sealed class FolderRepositoryLoader : IRepositoryLoader
-  {
-    public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
-    {
-      string[] solutionPaths = Directory.GetFiles(repositoryRoot, "*.slnx");
-      if (solutionPaths.Length == 0)
-      {
-        return Task.FromResult(RepositoryLoad.FromMessage($"No .slnx file at the repository root {repositoryRoot}."));
-      }
-
-      AdhocWorkspace adhocWorkspace = new();
-      foreach (string projectPath in Directory.GetFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-      {
-        string projectName = Path.GetFileNameWithoutExtension(projectPath);
-        Project project = adhocWorkspace.AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, projectName, projectName, LanguageNames.CSharp, filePath: projectPath));
-        foreach (string documentPath in Directory.GetFiles(Path.GetDirectoryName(projectPath)!, "*.cs", SearchOption.AllDirectories))
-        {
-          adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), Path.GetFileName(documentPath), filePath: documentPath, loader: TextLoader.From(TextAndVersion.Create(SourceText.From(""), VersionStamp.Default))));
-        }
-      }
-
-      return Task.FromResult(RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, solutionPaths[0], ImmutableArray<string>.Empty, adhocWorkspace));
-    }
+    public static string Fixture(string name) => Path.Combine(RepoRoot(), "tests", "fixtures", "diagrams", name);
   }
 }

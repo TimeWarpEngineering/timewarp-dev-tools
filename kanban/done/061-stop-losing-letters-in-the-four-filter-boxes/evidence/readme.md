@@ -1,0 +1,4 @@
+- evidence/repo-explorer-tree.png route /repo-explorer principal local developer look at Todos in the tree filter covers RepoExplorerTree
+- evidence/repo-explorer-matrix.png route /repo-explorer/matrix principal local developer look at Admin.Roles in the matrix filter covers RepoExplorerMatrix
+- evidence/diagrams-page.png route /diagrams principal local developer look at door and the two matching diagrams covers DiagramsPage
+- evidence/inspector-toolbar.png route /state principal local developer look at SetFilter in the inspector toolbar covers InspectorToolbar

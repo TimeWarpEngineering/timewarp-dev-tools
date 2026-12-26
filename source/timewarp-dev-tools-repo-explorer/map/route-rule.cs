@@ -6,7 +6,7 @@
 // Route: a type carrying [ApiRoute("api/...", HttpVerb.X)] (tw-web-api-contracts). The attribute
 // is matched by name, ApiRoute or ApiRouteAttribute, so a route is found even when the contracts
 // generator that emits the attribute did not run in the workspace. The template is the first
-// argument's constantOptional value and the verb is the second argument's member name.
+// argument's constant value and the verb is the second argument's member name.
 // Handler: a type that implements IRequestHandler<TRequest, TResponse> (TimeWarp.Mediator). Its
 // TRequest is the route's request type. Request keys pair the assembly name with the fully
 // qualified type name, because a handler often lives in a different project from its contract.

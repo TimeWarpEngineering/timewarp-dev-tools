@@ -3,7 +3,8 @@
 #endregion
 
 #region Design
-// Live reload covers edits to existing files; Reload is for a project added to the solution or a watcher that could not start.
+// Live reload follows new files, folder moves and project changes. After a failed load, a solution or
+// project edit retries the load. Use Reload to restart a watcher that stopped or could not start.
 // The awaited result is read into a local before DiagramsState is read: the store state can be
 // replaced by another action (a clone) during the await, and a receiver read before it would write
 // into the replaced instance.

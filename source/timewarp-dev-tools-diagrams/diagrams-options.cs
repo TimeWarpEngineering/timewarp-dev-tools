@@ -18,8 +18,6 @@ public sealed class DiagramsOptions
 
   public const string RepositoryRootKey = SectionName + ":RepositoryRoot";
 
-  public const string RepoExplorerRepositoryRootKey = "RepoExplorer:RepositoryRoot";
-
   public const int DefaultDebounceMilliseconds = 300;
 
   public string? RepositoryRoot { get; set; }

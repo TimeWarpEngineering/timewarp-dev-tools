@@ -2,6 +2,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -12,6 +13,7 @@
 #region Design
 // Reads the fixture folders under tests/fixtures/repo-explorer: sample-repository has a .slnx,
 // browse/without-solution has none, browse/.hidden-folder is hidden, and browse/readme.md is a file.
+// The Unix permission test probes for actual denial because privileged users may still list the folder.
 #endregion
 
 #if !JARIBU_MULTI
@@ -20,6 +22,7 @@ return await RunAllTests();
 
 namespace FolderBrowser_
 {
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using TimeWarp.DevTools.RepoExplorer.Browsing;
 
   [TestTag("RepoExplorer")]
@@ -64,6 +67,37 @@ namespace FolderBrowser_
       await Task.CompletedTask;
     }
 
+    public static async Task UnreadableFolder_Should_BeAMessage()
+    {
+      if (OperatingSystem.IsWindows()) return;
+
+      DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory();
+      try
+      {
+        File.SetUnixFileMode(directoryInfo.FullName, UnixFileMode.UserExecute);
+        try
+        {
+          Directory.GetDirectories(directoryInfo.FullName);
+          return;
+        }
+        catch (UnauthorizedAccessException)
+        {
+          FolderListing folderListing = FolderBrowser.List(directoryInfo.FullName);
+
+          folderListing.Message.ShouldNotBeNull();
+          folderListing.Message.ShouldContain("cannot be read");
+          folderListing.Folders.ShouldBeEmpty();
+          folderListing.ParentPath.ShouldBe(directoryInfo.Parent?.FullName);
+        }
+      }
+      finally
+      {
+        directoryInfo.Delete();
+      }
+
+      await Task.CompletedTask;
+    }
+
     public static async Task MissingFolder_Should_BeAMessage()
     {
       string missing = Path.Combine(Path.GetTempPath(), "folder-browser-missing-" + Guid.NewGuid().ToString("N"));
@@ -88,16 +122,7 @@ namespace FolderBrowser_
       await Task.CompletedTask;
     }
 
-    private static string FixturesRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      string root = directoryInfo?.FullName ?? throw new InvalidOperationException($"No timewarp-dev-tools.slnx above {callerPath}.");
-      return Path.Combine(root, "tests", "fixtures", "repo-explorer");
-    }
+    private static string FixturesRoot() =>
+      Path.Combine(RepoRoot(), "tests", "fixtures", "repo-explorer");
   }
 }

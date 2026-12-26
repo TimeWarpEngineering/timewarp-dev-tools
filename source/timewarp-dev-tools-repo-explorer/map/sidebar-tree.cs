@@ -40,8 +40,6 @@ public sealed record SidebarTree(ImmutableArray<SidebarRow> Rows)
 
   public bool Virtualized => Rows.Length > VirtualizeThreshold;
 
-  public int FocusableCount => Rows.Count(sidebarRow => sidebarRow.Focusable);
-
   public static SidebarTree Of(RouteTreeView routeTreeView, RepositoryTreeView repositoryTreeView, Func<string, bool, bool> isOpen)
   {
     ArgumentNullException.ThrowIfNull(routeTreeView);

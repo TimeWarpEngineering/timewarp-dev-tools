@@ -84,8 +84,7 @@ namespace NodeRouteMatch_
         subPath.ShouldBe(subPath.ToLowerInvariant());
         subPath.Split('/').ShouldAllBe(segment => !segment.Contains('.') && segment.Length > 0, $"A segment of {subPath} has a dot or is empty");
         NodeRouteMatch nodeRouteMatch = NodeRoute.Match(repositoryMap, subPath);
-        nodeRouteMatch.Message.ShouldBeNull(subPath);
-        nodeRouteMatch.NodePath.ShouldNotBeNull(subPath).Key.ShouldBe(nodePath.Key, subPath);
+        nodeRouteMatch.ShouldBeOfType<NodeRouteMatch.Node>(subPath).NodePath.Key.ShouldBe(nodePath.Key, subPath);
         NodePath.Find(repositoryMap, nodePath.Key).ShouldNotBeNull(nodePath.Key).SubPath.ShouldBe(subPath);
       }
 
@@ -102,26 +101,28 @@ namespace NodeRouteMatch_
     {
       RepositoryMap repositoryMap = SampleMap.Create();
 
-      NodeRoute.Match(repositoryMap, "").IsOverview.ShouldBeTrue();
-      NodeRoute.Match(repositoryMap, "/").IsOverview.ShouldBeTrue();
-      NodeRoute.Match(repositoryMap, "projects/app-domain/").NodePath.ShouldNotBeNull().Key.ShouldBe("project:source/app-domain/app-domain.csproj");
-      NodeRoute.Match(repositoryMap, "projects/APP-Domain").NodePath.ShouldNotBeNull().Key.ShouldBe("project:source/app-domain/app-domain.csproj");
-      NodeRoute.Match(repositoryMap, "projects/app-domain/slices/admin-roles").NodePath.ShouldNotBeNull().Key
+      NodeRoute.Match(repositoryMap, "").ShouldBeOfType<NodeRouteMatch.Overview>();
+      NodeRoute.Match(repositoryMap, "/").ShouldBeOfType<NodeRouteMatch.Overview>();
+      NodeRoute.Match(repositoryMap, "projects/app-domain/").ShouldBeOfType<NodeRouteMatch.Node>().NodePath.Key.ShouldBe("project:source/app-domain/app-domain.csproj");
+      NodeRoute.Match(repositoryMap, "projects/APP-Domain").ShouldBeOfType<NodeRouteMatch.Node>().NodePath.Key.ShouldBe("project:source/app-domain/app-domain.csproj");
+      NodeRoute.Match(repositoryMap, "projects/app-domain/slices/admin-roles").ShouldBeOfType<NodeRouteMatch.Node>().NodePath.Key
         .ShouldBe("project:source/app-domain/app-domain.csproj|slice:Product:Admin.Roles");
-      NodeRoute.Match(repositoryMap, "projects/app-domain/slices/Outside%20slices").NodePath.ShouldNotBeNull().SliceMap.ShouldNotBeNull().Label.ShouldBe("Outside slices");
-      NodeRouteMatch typeNodeRouteMatch = NodeRoute.Match(repositoryMap, OrderQuery);
-      typeNodeRouteMatch.NodePath.ShouldNotBeNull().TypeMap.ShouldNotBeNull().FullName.ShouldBe("App.Features.Orders.GetOrder.Query");
-      typeNodeRouteMatch.NodePath.ProjectMap.Name.ShouldBe("app-domain");
-      typeNodeRouteMatch.NodePath.SliceMap.ShouldNotBeNull().Label.ShouldBe("Orders");
+      NodeRoute.Match(repositoryMap, "projects/app-domain/slices/Outside%20slices").ShouldBeOfType<NodeRouteMatch.Node>().NodePath.SliceMap.ShouldNotBeNull().Label.ShouldBe("Outside slices");
+      NodeRouteMatch.Node typeNode = NodeRoute.Match(repositoryMap, OrderQuery).ShouldBeOfType<NodeRouteMatch.Node>();
+      typeNode.NodePath.TypeMap.ShouldNotBeNull().FullName.ShouldBe("App.Features.Orders.GetOrder.Query");
+      typeNode.NodePath.ProjectMap.Name.ShouldBe("app-domain");
+      typeNode.NodePath.SliceMap.ShouldNotBeNull().Label.ShouldBe("Orders");
 
-      NodeRoute.Match(repositoryMap, "projects/nope").Message.ShouldBe("No project “nope” in this repository.");
-      NodeRoute.Match(repositoryMap, "projects/nope/slices/orders").Message.ShouldBe("No project “nope” in this repository.");
-      NodeRoute.Match(repositoryMap, "projects/app-domain/slices/nope").Message.ShouldBe("No slice “nope” in project app-domain.");
-      NodeRoute.Match(repositoryMap, "types/nope").Message.ShouldBe("No type “nope” in this repository.");
-      NodeRoute.Match(repositoryMap, "projects").Message.ShouldBe("The Repo Explorer has no page at “projects”.");
-      NodeRoute.Match(repositoryMap, "routes/get").Message.ShouldBe("The Repo Explorer has no page at “routes/get”.");
-      NodeRoute.Match(repositoryMap, "routes/get/nope").Message.ShouldBe("No GET route “nope” in this repository.");
-      NodeRoute.Match(repositoryMap, "types/nope").NodePath.ShouldBeNull();
+      NodeRoute.Match(repositoryMap, "projects/nope").ShouldBeOfType<NodeRouteMatch.Unknown>().Message.ShouldBe("No project “nope” in this repository.");
+      NodeRoute.Match(repositoryMap, "projects/nope/slices/orders").ShouldBeOfType<NodeRouteMatch.Unknown>().Message.ShouldBe("No project “nope” in this repository.");
+      NodeRoute.Match(repositoryMap, "projects/app-domain/slices/nope").ShouldBeOfType<NodeRouteMatch.Unknown>().Message.ShouldBe("No slice “nope” in project app-domain.");
+      NodeRoute.Match(repositoryMap, "types/nope").ShouldBeOfType<NodeRouteMatch.Unknown>().Message.ShouldBe("No type “nope” in this repository.");
+      NodeRoute.Match(repositoryMap, "projects").ShouldBeOfType<NodeRouteMatch.Unknown>().Message.ShouldBe("The Repo Explorer has no page at “projects”.");
+      NodeRoute.Match(repositoryMap, "routes/get").ShouldBeOfType<NodeRouteMatch.Unknown>().Message.ShouldBe("The Repo Explorer has no page at “routes/get”.");
+      NodeRoute.Match(repositoryMap, "routes/get/nope").ShouldBeOfType<NodeRouteMatch.Unknown>().Message.ShouldBe("No GET route “nope” in this repository.");
+      NodeRoute.Match(repositoryMap, "types/nope").Key.ShouldBeNull();
+      NodeRoute.Match(repositoryMap, "matrix").ShouldBeOfType<NodeRouteMatch.Matrix>();
+      NodeRoute.Match(repositoryMap, "labels/orders").ShouldBeOfType<NodeRouteMatch.Label>().Name.ShouldBe("Orders");
       await Task.CompletedTask;
     }
 
@@ -204,9 +205,7 @@ namespace NodeRouteMatch_
         subPath.Split('/').Length.ShouldBe(3, subPath);
         subPath.ShouldAllBe(character => char.IsAsciiLetterOrDigit(character) || character == '-' || character == '/' || character == '_', subPath);
         NodeRouteMatch nodeRouteMatch = NodeRoute.Match(repositoryMap, subPath);
-        nodeRouteMatch.Message.ShouldBeNull(subPath);
-        nodeRouteMatch.IsOverview.ShouldBeFalse(subPath);
-        nodeRouteMatch.NodePath.ShouldBeNull(subPath);
+        nodeRouteMatch.ShouldBeOfType<NodeRouteMatch.Route>(subPath);
         nodeRouteMatch.Key.ShouldBe(RoutePath.RouteKey(routeMap), subPath);
         RoutePath.Find(repositoryMap, nodeRouteMatch.Key).ShouldNotBeNull(subPath).SubPath.ShouldBe(subPath);
       }
@@ -232,15 +231,15 @@ namespace NodeRouteMatch_
       Label(NodeRoute.Match(repositoryMap, "routes/GET/API-Orders-%7BId%7D")).ShouldBe("GET api/orders/{Id}");
       Label(NodeRoute.Match(repositoryMap, "/routes/delete/api/orders/%7BId%7D/")).ShouldBe("DELETE api/orders/{Id}");
       Label(NodeRoute.Match(repositoryMap, "routes/get/api/admin/roles/{RoleId:int}")).ShouldBe("GET api/admin/roles/{RoleId:int}");
-      NodeRoute.Match(repositoryMap, "routes/patch/api-orders-id").Message.ShouldBe("No PATCH route “api-orders-id” in this repository.");
-      NodeRoute.Match(repositoryMap, "routes/get/api-nope").Message.ShouldBe("No GET route “api-nope” in this repository.");
+      NodeRoute.Match(repositoryMap, "routes/patch/api-orders-id").ShouldBeOfType<NodeRouteMatch.Unknown>().Message.ShouldBe("No PATCH route “api-orders-id” in this repository.");
+      NodeRoute.Match(repositoryMap, "routes/get/api-nope").ShouldBeOfType<NodeRouteMatch.Unknown>().Message.ShouldBe("No GET route “api-nope” in this repository.");
       NodeRoute.Match(repositoryMap, "routes/get/api-nope").Key.ShouldBeNull();
       RoutePath.Find(repositoryMap, "type:type-1").ShouldBeNull();
       RoutePath.Find(repositoryMap, "route:GET nope|type-1").ShouldBeNull();
       NodePath.Find(repositoryMap, NodeRoute.Match(repositoryMap, "routes/get/health").Key).ShouldBeNull();
       await Task.CompletedTask;
 
-      static string Label(NodeRouteMatch nodeRouteMatch) => RoutePath.Label(nodeRouteMatch.RoutePath.ShouldNotBeNull(nodeRouteMatch.Message).RouteMap);
+      static string Label(NodeRouteMatch nodeRouteMatch) => RoutePath.Label(nodeRouteMatch.ShouldBeOfType<NodeRouteMatch.Route>().RoutePath.RouteMap);
     }
 
     public static async Task RoutePane_Should_ListOtherVerbsAndTheRestOfTheArea()
@@ -316,7 +315,8 @@ namespace NodeRouteMatch_
           new SliceMap("", SliceTier.Substrate, [Type("App.Features.BaseComponent", "class", "source/app-domain/substrate.cs:3")]),
           new SliceMap("", SliceTier.Outside, [Type("App.Foundation.List`1", "class", "source/app-domain/foundation.cs:3"), Type("App.Foundation.Outer+Inner", "class", "source/app-domain/foundation.cs:5")]),
         ],
-        [new RouteMap("GET", "api/orders/{Id}", queryTypeMap, handlerTypeMap)]
+        [new RouteMap("GET", "api/orders/{Id}", queryTypeMap, handlerTypeMap)],
+        new TestProjectVerdict([], false)
       );
       TypeMap webHostTypeMap = Type("App.Web.WebHost", "class", "source/app-web/program.cs:3");
       TypeMap Request(string fullName) => Type(fullName, "class", "source/app-web/requests.cs:1");
@@ -334,7 +334,8 @@ namespace NodeRouteMatch_
           new RouteMap("GET", "health", Request("App.Web.Health.Query"), null),
           new RouteMap("GET", "api", Request("App.Web.Root.Query"), null),
           new RouteMap("", "api/ping", Request("App.Web.Ping.Query"), null),
-        ]
+        ],
+        new TestProjectVerdict([], false)
       );
       return new RepositoryMap
       (

@@ -4,9 +4,8 @@
 
 #region Design
 // Type and route rows dispatch this; project and slice rows dispatch ToggleNode, which also selects
-// (an area row dispatches ToggleArea, which does not). The page then dispatches NavigateToNode, so
-// the URL names the selection. Selecting clears a RouteMessage: the pane shows the node, not the
-// message of a link that named no node. The selection never changes the filter or the test toggle;
+// (an area row dispatches FoldNode, which does not). The page then dispatches NavigateToNode, so
+// the URL names the selection. Selecting replaces any unknown pane. The selection never changes the filter or the test toggle;
 // a selected node they hide still has its pane (NodePath.Find and RoutePath.Find read the whole
 // map). Opening the tree down to a node is FollowRoute's work (a link, Back, Forward).
 #endregion
@@ -33,8 +32,7 @@ partial class RepoExplorerState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        RepoExplorerState.SelectedNodeKey = action.NodeKey;
-        RepoExplorerState.RouteMessage = null;
+        RepoExplorerState.SelectTreeNode(action.NodeKey);
         return default;
       }
     }

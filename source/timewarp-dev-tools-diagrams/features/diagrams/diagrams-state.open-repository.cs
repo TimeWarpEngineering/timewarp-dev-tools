@@ -36,10 +36,7 @@ partial class DiagramsState
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         DiagramCatalogResult diagramCatalogResult = await diagramWorkspace.LatestAsync(diagramWorkspace.OpenAsync(action.RepositoryRoot));
-        DiagramsState.RouteSubPath = "";
-        DiagramsState.SelectedId = null;
-        DiagramsState.RouteMessage = null;
-        DiagramsState.SelectedElement = null;
+        DiagramsState.ClearSelection();
         DiagramsState.Adopt(diagramCatalogResult);
         DiagramsState.Loading = false;
         DiagramsState.FolderListing = null;

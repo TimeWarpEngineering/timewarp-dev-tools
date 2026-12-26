@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-01:** CI still builds, tests, and packs with a .NET 11 release candidate.
+- [x] **RR-delivery-01:** CI still builds, tests, and packs with a .NET 11 release candidate.
 - [x] **RR-delivery-02:** A merge that changes only an unlisted path starts no CI run, and the next release is refused.
 
 ## What to do
@@ -42,3 +42,11 @@ Replace the `paths` list with `paths-ignore: ['kanban/**']`. Also remove the pre
 ## Notes
 
 Steven asked on 2026-12-26 to file the recommendations of the finished repository reviews, with the suggested answers, and to start them. This card is recommendation T1 of the repository review in task 036. The evidence is in `repo-review/boundaries/` there, and the final wording in `repo-review/disposition.md`.
+
+## Resume note
+
+2026-12-26
+
+```text
+If the pull request has merge conflicts with master: other tasks of the same set merged first. Merge origin/master into this branch, resolve the conflicts so that both sides keep their intent, run the build and the tests, and commit. Do not rebase. If it stopped for another reason, read the reason in work.md and continue from there.
+```

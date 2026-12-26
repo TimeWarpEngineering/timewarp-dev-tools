@@ -12,8 +12,8 @@
 #region Design
 // Reference paths are NuGet packages-folder paths ({id}/{version}/lib|ref/{tfm}/{file}), the shape
 // a design-time build resolves a package reference to. Microsoft.NET.Test.Sdk ships no assembly, so
-// its testhost dependency stands for it. Classify takes the frameworks TestProjectRule.ReadFrameworks
-// found per relative path; Disagrees marks the projects D4's measurement lists.
+// its testhost dependency stands for it. Classify takes the frameworks found during the project scan.
+// Disagrees marks the projects D4's measurement lists.
 #endregion
 
 #if !JARIBU_MULTI
@@ -88,37 +88,26 @@ namespace TestProjectRule_
 
     public static async Task Classify_Should_TakeEitherHalfAndMarkDisagreement()
     {
-      ImmutableDictionary<string, ImmutableArray<string>> frameworks = ImmutableDictionary.CreateRange
-      (
-        StringComparer.Ordinal,
-        [
-          new KeyValuePair<string, ImmutableArray<string>>("tests/app-tests/app-tests.csproj", ["TimeWarp.Jaribu"]),
-          new KeyValuePair<string, ImmutableArray<string>>("source/app-specs/app-specs.csproj", ["xunit"]),
-        ]
-      );
-
-      TestProjectVerdict bothTestProjectVerdict = TestProjectRule.Classify(Project("app-tests", "tests/app-tests/app-tests.csproj"), frameworks);
+      TestProjectVerdict bothTestProjectVerdict = TestProjectRule.Classify("tests/app-tests/app-tests.csproj", "app-tests", ["TimeWarp.Jaribu"]);
       bothTestProjectVerdict.IsTestProject.ShouldBeTrue();
       bothTestProjectVerdict.Disagrees.ShouldBeFalse();
       bothTestProjectVerdict.Reason.ShouldBe("references TimeWarp.Jaribu");
 
-      TestProjectVerdict referenceOnlyTestProjectVerdict = TestProjectRule.Classify(Project("app-specs", "source/app-specs/app-specs.csproj"), frameworks);
+      TestProjectVerdict referenceOnlyTestProjectVerdict = TestProjectRule.Classify("source/app-specs/app-specs.csproj", "app-specs", ["xunit"]);
       referenceOnlyTestProjectVerdict.IsTestProject.ShouldBeTrue();
       referenceOnlyTestProjectVerdict.ByPath.ShouldBeFalse();
       referenceOnlyTestProjectVerdict.Disagrees.ShouldBeTrue();
 
-      TestProjectVerdict pathOnlyTestProjectVerdict = TestProjectRule.Classify(Project("legacy-checks", "tests/legacy-checks/legacy-checks.csproj"), frameworks);
+      TestProjectVerdict pathOnlyTestProjectVerdict = TestProjectRule.Classify("tests/legacy-checks/legacy-checks.csproj", "legacy-checks", []);
       pathOnlyTestProjectVerdict.IsTestProject.ShouldBeTrue();
       pathOnlyTestProjectVerdict.ByReference.ShouldBeFalse();
       pathOnlyTestProjectVerdict.Disagrees.ShouldBeTrue();
       pathOnlyTestProjectVerdict.Reason.ShouldBe("path or name rule (no test framework reference)");
 
-      TestProjectVerdict neitherTestProjectVerdict = TestProjectRule.Classify(Project("app", "source/app/app.csproj"), frameworks);
+      TestProjectVerdict neitherTestProjectVerdict = TestProjectRule.Classify("source/app/app.csproj", "app", []);
       neitherTestProjectVerdict.IsTestProject.ShouldBeFalse();
       neitherTestProjectVerdict.Disagrees.ShouldBeFalse();
       await Task.CompletedTask;
     }
-
-    private static ProjectMap Project(string name, string relativePath) => new(name, relativePath, "App.Features", false, [], []);
   }
 }

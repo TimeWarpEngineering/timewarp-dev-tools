@@ -11,9 +11,6 @@
 // and download names, so it is lower-case kebab and never changes for a kind. Title is the sidebar
 // heading. Order places the group: lower first, then by Slug. A solution-wide overview (a package
 // diagram) takes a low Order so it leads the list.
-// A plain positional record with no constructor checks: TimeWarp.State's generated clone of
-// DiagramsState builds each DiagramKind with default arguments and then copies the values in, so
-// a constructor that rejects null would throw on every page action.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Catalog;

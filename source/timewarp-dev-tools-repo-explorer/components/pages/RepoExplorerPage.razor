@@ -21,15 +21,16 @@
   // repository (D2, no ?repo=). Reload follows the URL again on the new map; opening another
   // repository goes back to the base URL, the overview.
   // Routes (task 021): a Routes group sits above Projects when the map has routes, its areas
-  // (RouteTreeView) collapsed by default; an area row opens with ToggleArea (no pane, no URL), a
+  // (RouteTreeView) collapsed by default; an area row opens with FoldNode (no pane, no URL), a
   // route row selects with SelectNode and navigates to routes/{verb}/{template}. A route with no
   // handler carries a "no handler" mark, and an area says how many of its routes have none. The tree
   // rows carry no element id: the #type-… anchors went with the overview's routes table.
   // Load progress (task 024): once interactive, the page subscribes to RepositoryExplorer's
   // LoadStatusChanged before it dispatches LoadRepository, marshals each event onto the circuit with
   // InvokeAsync and dispatches RefreshLoadStatus, as the Diagrams page does for CatalogChanged. The
-  // loading line shows the stage, the project count while mapping, and the elapsed time; with no
-  // status yet (prerender, or a load that has not reported) it says "Loading the repository...".
+  // prerender starts the load and uses a finished result if available. Otherwise it shows
+  // "Loading the repository...". The interactive page waits for the load and shows the stage,
+  // the project count while mapping, and the elapsed time as progress arrives.
   // Only the stage text is the live region; the elapsed time changes every second and stays quiet.
   // Recent repositories (task 022): under the path box the chooser lists RepoExplorerState's
   // RecentRepositories, most recent first, one button each, so Tab reaches them. A pick calls the
@@ -42,8 +43,10 @@
   // the tree's actions itself and calls back here after a row click selected a node, so this page
   // keeps the one place that turns the selection into a URL.
   // Jump box (task 025): while a map is on screen the repository bar carries RepoExplorerJumpBox,
-  // whose Ctrl+K / Cmd+K shortcut works anywhere on the page. A result it opens is a deep link
-  // (NavigateToNode), so this page follows it like any other URL.
+  // whose Ctrl+K / Cmd+K shortcut works anywhere on the page. JumpAsync dispatches FollowRoute
+  // to reopen ancestors and increments RevealRequest so the tree scrolls even for the current
+  // selection. It navigates only when the URL changes.
+  // Change repository focuses the path field on open and returns focus to its button on close.
   // Features by projects (task 027): the bar carries a view switch of two links, Detail and Features
   // × projects. The matrix is the URL /repo-explorer/matrix: FollowRoute shows it in the detail area
   // (RepoExplorerMatrix) and keeps the selection, so the tree keeps its row. Detail links back to that
@@ -59,13 +62,18 @@
   // plugin, or a load that finished after the pane's time-out, updates the pane without a refresh.
   // A reload of this plugin brings a new map, which asks again. The pane gets the answers only for
   // the node it shows (RelatedLinkGroupsFor). The prerender asks nothing, so a slow contributor
-  // never delays the first response.
+  // never delays the first response. The mismatch notice names each contributor whose optional
+  // IRelatedLinkContributor.RepositoryRoot differs from the root of the map on screen.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft. A finished load writes its root here only when
   // the box still holds the text it had when that load started, so typing during a load is kept.
   private string PathDraft = "";
   private bool Subscribed;
+  private int RevealRequest;
+  private ElementReference PathInput;
+  private ElementReference ChangeButton;
+  private bool PopoverWasOpen;
   private string? AskedRelatedLinksKey;
   private RepositoryMap? AskedRelatedLinksMap;
 
@@ -83,6 +91,7 @@
     if (RendererInfo.IsInteractive)
     {
       RepositoryExplorer.LoadStatusChanged += OnLoadStatusChanged;
+      RepositoryExplorer.LoadCompleted += OnLoadCompleted;
       foreach (IRelatedLinkContributor relatedLinkContributor in RelatedLinkContributors)
       {
         relatedLinkContributor.LinksChanged += OnRelatedLinksChanged;
@@ -93,7 +102,7 @@
     }
 
     string startingPathDraft = PathDraft;
-    await RepoExplorerState.LoadRepository();
+    await RepoExplorerState.LoadRepository(RendererInfo.IsInteractive);
     SetPathDraftFromResult(startingPathDraft, PathDraft);
   }
 
@@ -102,6 +111,7 @@
     if (Subscribed)
     {
       RepositoryExplorer.LoadStatusChanged -= OnLoadStatusChanged;
+      RepositoryExplorer.LoadCompleted -= OnLoadCompleted;
       foreach (IRelatedLinkContributor relatedLinkContributor in RelatedLinkContributors)
       {
         relatedLinkContributor.LinksChanged -= OnRelatedLinksChanged;
@@ -114,18 +124,58 @@
     GC.SuppressFinalize(this);
   }
 
+  private void OnLoadCompleted() => _ = InvokeAsync(async () =>
+  {
+    if (!Subscribed || IsLoading)
+    {
+      return;
+    }
+
+    string? previousRoot = RepoExplorerState.LastMappedRoot;
+    string previousDraft = RepoExplorerState.RepositoryExplorerResult?.RepositoryRoot ?? "";
+    await RepoExplorerState.RefreshRepository();
+    SetPathDraftFromResult(previousDraft, PathDraft);
+    await SettleRepositoryAsync(previousRoot);
+  });
+
   private void OnLoadStatusChanged() =>
     _ = InvokeAsync(() => RepoExplorerState.RefreshLoadStatus());
 
   private void OnRelatedLinksChanged() =>
     _ = InvokeAsync(() => AskRelatedLinksAsync(force: true));
 
-  private RelatedLinkRequest? ShownRelatedLinkRequest()
+  // The tree, detail pane, matrix link and contributor requests all follow the same selection.
+  // A reload can reuse a key, so invalidate on map identity as well.
+  private RepositoryMap? SelectionMap;
+  private string? SelectionKey;
+  private string? SelectedSubPath;
+  private RelatedLinkRequest? SelectedRequest;
+
+  private void ResolveSelection(RepositoryMap? repositoryMap)
   {
-    RepositoryMap? repositoryMap = IsLoading ? null : RepoExplorerState.RepositoryExplorerResult?.RepositoryMap;
-    bool nodePaneShown = RepoExplorerState.RouteMessage is null && !RepoExplorerState.MatrixShown && RepoExplorerState.SelectedLabel is null;
-    return nodePaneShown ? RelatedNode.RequestFor(repositoryMap, NodePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)) : null;
+    string? key = RepoExplorerState.SelectedNodeKey;
+    if (ReferenceEquals(SelectionMap, repositoryMap) && SelectionKey == key)
+    {
+      return;
+    }
+
+    SelectionMap = repositoryMap;
+    SelectionKey = key;
+    NodePath? nodePath = (RepoExplorerState.CurrentNodeRouteMatch as NodeRouteMatch.Node)?.NodePath;
+    RoutePath? routePath = (RepoExplorerState.CurrentNodeRouteMatch as NodeRouteMatch.Route)?.RoutePath;
+    if (key is not null && nodePath is null && routePath is null)
+    {
+      // The matrix retains a tree selection even after the map reloads.
+      nodePath = NodePath.Find(repositoryMap, key);
+      routePath = nodePath is null ? RoutePath.Find(repositoryMap, key) : null;
+    }
+
+    SelectedSubPath = nodePath?.SubPath ?? routePath?.SubPath;
+    SelectedRequest = RelatedNode.RequestFor(repositoryMap, nodePath);
   }
+
+  private RelatedLinkRequest? ShownRelatedLinkRequest =>
+    RepoExplorerState.CurrentNodeRouteMatch is NodeRouteMatch.Node ? SelectedRequest : null;
 
   private async Task AskRelatedLinksAsync(bool force)
   {
@@ -134,7 +184,8 @@
       return;
     }
 
-    RelatedLinkRequest? relatedLinkRequest = ShownRelatedLinkRequest();
+    ResolveSelection(repositoryMap);
+    RelatedLinkRequest? relatedLinkRequest = ShownRelatedLinkRequest;
     if (!force && AskedRelatedLinksKey == relatedLinkRequest?.Key && ReferenceEquals(AskedRelatedLinksMap, repositoryMap))
     {
       return;
@@ -162,13 +213,14 @@
   // Two follows can overlap: the cold load's follow (after LoadRepository) and the next sub-path's
   // (a navigation that lands meanwhile). The one that finishes last may have applied a stale
   // sub-path, so each caller reads the current sub-path again after its dispatch and follows until
-  // RouteSubPath matches it.
-  private async Task FollowRouteAsync()
+  // CurrentNodeRouteMatch.SubPath matches it.
+  private async Task FollowRouteAsync(bool reapply = false)
   {
     string subPath = SubPath;
-    while (!IsLoading && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is not null && RepoExplorerState.RouteSubPath != subPath)
+    while (!IsLoading && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is not null && (reapply || RepoExplorerState.CurrentNodeRouteMatch?.SubPath != subPath))
     {
       await RepoExplorerState.FollowRoute(subPath);
+      reapply = false;
       subPath = SubPath;
     }
   }
@@ -181,16 +233,23 @@
     }
 
     string startingPathDraft = PathDraft;
+    string? previousRoot = RepoExplorerState.LastMappedRoot;
     await RepoExplorerState.StartLoading();
     await RepoExplorerState.OpenRepository(repositoryRoot);
     SetPathDraftFromResult(startingPathDraft, repositoryRoot);
-    if (SubPath.Length > 0)
+    await SettleRepositoryAsync(previousRoot);
+  }
+
+  private async Task SettleRepositoryAsync(string? previousRoot)
+  {
+    if (previousRoot is not null && SubPath.Length > 0 && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is RepositoryMap repositoryMap
+      && !RepositoryRoots.AreEqual(previousRoot, repositoryMap.RepositoryRoot))
     {
       await RepoExplorerState.NavigateToNode(BasePath);
     }
     else
     {
-      await FollowRouteAsync();
+      await FollowRouteAsync(reapply: true);
       await AskRelatedLinksAsync(force: false);
     }
   }
@@ -220,10 +279,10 @@
       return;
     }
 
+    string? previousRoot = RepoExplorerState.LastMappedRoot;
     await RepoExplorerState.StartLoading();
     await RepoExplorerState.ReloadRepository();
-    await FollowRouteAsync();
-    await AskRelatedLinksAsync(force: false);
+    await SettleRepositoryAsync(previousRoot);
   }
 
   private Task BrowseAsync() =>
@@ -233,39 +292,62 @@
 
   private Task CloseBrowserAsync() => RepoExplorerState.CloseFolderBrowser();
 
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (!RendererInfo.IsInteractive || IsLoading || RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is null)
+    {
+      return;
+    }
+
+    bool open = RepoExplorerState.ChooserOpen;
+    if (open != PopoverWasOpen)
+    {
+      PopoverWasOpen = open;
+      await (open ? PathInput : ChangeButton).FocusAsync(preventScroll: true);
+    }
+  }
+
   private Task ToggleChooserAsync() => RepoExplorerState.SetChooserOpen(!RepoExplorerState.ChooserOpen);
 
   private Task OnChooserKeyDownAsync(KeyboardEventArgs keyboardEventArgs) =>
     keyboardEventArgs.Key == "Escape" ? RepoExplorerState.SetChooserOpen(false) : Task.CompletedTask;
 
+  // A jump reopens folded ancestors even when the URL already names the hit.
+  // Signal the tree after expansion so it can scroll an unchanged selection again.
+  private async Task JumpAsync(string subPath)
+  {
+    await RepoExplorerState.FollowRoute(subPath);
+    RevealRequest++;
+    if (subPath != SubPath)
+    {
+      await RepoExplorerState.NavigateToNode(NodeRoute.Link(BasePath, subPath));
+    }
+  }
+
   // The URL follows the selection after a tree click (RepoExplorerTree's OnSelectionChanged); a
   // click on the node already in the URL adds no history entry.
   private async Task NavigateToSelectionAsync()
   {
-    string? selectedSubPath = SelectedSubPath(RepoExplorerState.RepositoryExplorerResult?.RepositoryMap);
+    ResolveSelection(RepoExplorerState.RepositoryExplorerResult?.RepositoryMap);
+    string? selectedSubPath = SelectedSubPath;
     if (selectedSubPath is not null && selectedSubPath != SubPath)
     {
-      await RepoExplorerState.NavigateToNode(BasePath + "/" + selectedSubPath);
+      await RepoExplorerState.NavigateToNode(NodeRoute.Link(BasePath, selectedSubPath));
     }
-  }
-
-  private string? SelectedSubPath(RepositoryMap? repositoryMap)
-  {
-    string? selectedNodeKey = RepoExplorerState.SelectedNodeKey;
-    return NodePath.Find(repositoryMap, selectedNodeKey)?.SubPath ?? RoutePath.Find(repositoryMap, selectedNodeKey)?.SubPath;
   }
 
   // The Detail link: from the matrix, the selection's URL (or the overview); elsewhere the URL on
   // screen, so it is the current view.
-  private string DetailLink(RepositoryMap repositoryMap)
+  private string DetailLink()
   {
-    string subPath = RepoExplorerState.MatrixShown ? SelectedSubPath(repositoryMap) ?? "" : SubPath;
-    return subPath.Length == 0 ? BasePath : BasePath.TrimEnd('/') + "/" + subPath;
+    string subPath = RepoExplorerState.CurrentNodeRouteMatch is NodeRouteMatch.Matrix ? SelectedSubPath ?? "" : SubPath;
+    return NodeRoute.Link(BasePath, subPath);
   }
 
   private Task ToggleGeneratedSourceAsync(string declarationKey) => RepoExplorerState.ToggleGeneratedSource(declarationKey);
 
-  private string MatrixLink => BasePath.TrimEnd('/') + "/" + NodeRoute.MatrixSegment;
+  private string MatrixLink => NodeRoute.Link(BasePath, NodeRoute.MatrixSegment);
 
   private static string? Current(bool current) => current ? "page" : null;
 }
@@ -275,6 +357,7 @@
     RepositoryExplorerResult? repositoryExplorerResult = RepoExplorerState.RepositoryExplorerResult;
     bool loading = IsLoading;
     RepositoryMap? shownRepositoryMap = loading ? null : repositoryExplorerResult?.RepositoryMap;
+    ResolveSelection(shownRepositoryMap);
     bool chooserInPlace = shownRepositoryMap is null;
     bool chooserShown = chooserInPlace || RepoExplorerState.ChooserOpen;
   }
@@ -287,11 +370,11 @@
         @DisplayText.Count(barRepositoryMap.Projects.Length, "project", "projects") · @DisplayText.Count(barRepositoryMap.TypeCount, "type", "types") · @DisplayText.Count(barRepositoryMap.Routes.Count(), "route", "routes") · loaded in <span data-qa="repo-explorer-load-time">@DisplayText.Milliseconds(barRepositoryMap.LoadTime)</span>
       </span>
     }
-    @if (shownRepositoryMap is RepositoryMap viewRepositoryMap)
+    @if (shownRepositoryMap is not null)
     {
-      bool matrixShown = RepoExplorerState.MatrixShown && RepoExplorerState.RouteMessage is null;
+      bool matrixShown = RepoExplorerState.CurrentNodeRouteMatch is NodeRouteMatch.Matrix;
       <nav class="view-switch" aria-label="Views" data-qa="repo-explorer-views">
-        <a href="@DetailLink(viewRepositoryMap)" data-qa="repo-explorer-view-detail" aria-current="@Current(!matrixShown)">Detail</a>
+        <a href="@DetailLink()" data-qa="repo-explorer-view-detail" aria-current="@Current(!matrixShown)">Detail</a>
         <a href="@MatrixLink" data-qa="repo-explorer-view-matrix" aria-current="@Current(matrixShown)"
            title="Slice labels against projects, with type counts">Features × projects</a>
       </nav>
@@ -299,12 +382,12 @@
     <span class="bar-actions">
       @if (shownRepositoryMap is RepositoryMap jumpRepositoryMap)
       {
-        <RepoExplorerJumpBox RepositoryMap="jumpRepositoryMap" BasePath="@BasePath" />
+        <RepoExplorerJumpBox RepositoryMap="jumpRepositoryMap" OnJump="JumpAsync" />
       }
       <button type="button" class="reload" data-qa="repo-explorer-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
       @if (!chooserInPlace)
       {
-        <button type="button" data-qa="repo-explorer-change" aria-haspopup="dialog" aria-controls="repo-explorer-chooser"
+        <button @ref="ChangeButton" type="button" data-qa="repo-explorer-change" aria-haspopup="dialog" aria-controls="repo-explorer-chooser"
                 aria-expanded="@(RepoExplorerState.ChooserOpen ? "true" : "false")" @onclick="ToggleChooserAsync">Change repository…</button>
       }
     </span>
@@ -315,7 +398,7 @@
            role="@(chooserInPlace ? null : "dialog")" aria-label="Change repository" @onkeydown="OnChooserKeyDownAsync">
         <div class="chooser" data-qa="repo-explorer-chooser">
           <label class="chooser-label" for="repo-explorer-path">Repository</label>
-          <input id="repo-explorer-path" class="chooser-path mono" type="text" spellcheck="false" autocomplete="off"
+          <input @ref="PathInput" id="repo-explorer-path" class="chooser-path mono" type="text" spellcheck="false" autocomplete="off"
                  placeholder="/path/to/repository" data-qa="repo-explorer-path"
                  @bind="PathDraft" @bind:event="oninput" @onkeydown="OnPathKeyDownAsync" />
           <button type="button" data-qa="repo-explorer-open" disabled="@loading" @onclick="OpenTypedPathAsync">Open</button>
@@ -349,48 +432,39 @@
 
         @if (RepoExplorerState.FolderListing is FolderListing folderListing)
         {
-          <div class="browser" data-qa="repo-explorer-browser" data-folder="@folderListing.FolderPath">
-            <div class="browser-bar">
-              <button type="button" data-qa="repo-explorer-browse-up" disabled="@(folderListing.ParentPath is null)"
-                      @onclick="() => BrowseIntoAsync(folderListing.ParentPath ?? folderListing.FolderPath)">Up</button>
-              <span class="browser-path mono" data-qa="repo-explorer-browse-path">@folderListing.FolderPath</span>
-              @if (folderListing.HasSolution)
-              {
-                <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
-              }
-              <button type="button" data-qa="repo-explorer-pick" disabled="@loading" @onclick="() => OpenAsync(folderListing.FolderPath)">Open this folder</button>
-              <button type="button" data-qa="repo-explorer-browse-close" @onclick="CloseBrowserAsync">Close</button>
-            </div>
-            @if (folderListing.Message is not null)
-            {
-              <p class="message" role="status" data-qa="repo-explorer-browse-message">@folderListing.Message</p>
-            }
-            else if (folderListing.Folders.IsEmpty)
-            {
-              <p class="message muted" data-qa="repo-explorer-browse-empty">No folders here.</p>
-            }
-            else
-            {
-              <ul class="folders">
-                @foreach (FolderEntry folderEntry in folderListing.Folders)
-                {
-                  <li class="folder" data-qa="repo-explorer-folder" data-folder="@folderEntry.Name" data-slnx="@(folderEntry.HasSolution ? "true" : "false")">
-                    <button type="button" class="folder-name mono" title="List the folders inside @folderEntry.Name"
-                            @onclick="() => BrowseIntoAsync(folderEntry.FullPath)">@folderEntry.Name/</button>
-                    @if (folderEntry.HasSolution)
-                    {
-                      <span class="slnx-mark" title="This folder has a .slnx at its root">.slnx</span>
-                      <button type="button" data-qa="repo-explorer-pick-folder" disabled="@loading" @onclick="() => OpenAsync(folderEntry.FullPath)">Open</button>
-                    }
-                  </li>
-                }
-              </ul>
-            }
-          </div>
+          <RepositoryFolderBrowser FolderListing="folderListing" Prefix="repo-explorer" Loading="loading"
+                                   Browse="BrowseIntoAsync" Open="OpenAsync" Close="CloseBrowserAsync" />
         }
       </div>
     }
   </header>
+  @if (shownRepositoryMap is not null)
+  {
+    @foreach (IRelatedLinkContributor contributor in RelatedLinkContributors)
+    {
+      @if (contributor.RepositoryRoot is string otherRoot && !RepositoryRoots.AreEqual(otherRoot, shownRepositoryMap.RepositoryRoot))
+      {
+        <p class="message" role="status" data-qa="repo-explorer-repository-mismatch">
+          @contributor.Group is using <span class="mono">@otherRoot</span>. Open the same repository in both plugins to see links.
+        </p>
+      }
+    }
+  }
+  @if (!loading && RepoExplorerState.FailedRepositoryExplorerResult is { } failedRepositoryExplorerResult)
+  {
+    <p class="message" role="status" data-qa="repo-explorer-out-of-date">
+      This view is out of date.
+      @if (failedRepositoryExplorerResult.RepositoryRoot is string failedRoot)
+      {
+        <text>Another tab could not load <strong>@failedRoot</strong>. Reload retries the failed path.</text>
+      }
+      else
+      {
+        <text>Another tab opened an empty path. Click <strong>Change repository…</strong> to enter a repository path.</text>
+      }
+      This view still shows the last repository that loaded.
+    </p>
+  }
 
   @if (loading && RepoExplorerState.RepositoryLoadStatus is RepositoryLoadStatus repositoryLoadStatus)
   {
@@ -412,25 +486,21 @@
   }
   else
   {
-    string? selectedNodeKey = RepoExplorerState.RouteMessage is null
-      ? NodePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)?.Key ?? RoutePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)?.Key
-      : null;
     <div class="explorer-body" data-qa="repo-explorer-body">
-      <RepoExplorerTree RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult!.TestFrameworks" SelectedNodeKey="@selectedNodeKey"
-                        OnSelectionChanged="NavigateToSelectionAsync" />
+      <RepoExplorerTree RepositoryMap="repositoryMap" SelectedNodeKey="@RepoExplorerState.SelectedNodeKey"
+                        RevealRequest="RevealRequest" OnSelectionChanged="NavigateToSelectionAsync" />
 
       <div class="explorer-detail" data-qa="repo-explorer-detail">
-        @if (RepoExplorerState.MatrixShown && RepoExplorerState.RouteMessage is null)
+        @if (RepoExplorerState.CurrentNodeRouteMatch is NodeRouteMatch.Matrix)
         {
-          <RepoExplorerMatrix RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks" BasePath="@BasePath" />
+          <RepoExplorerMatrix RepositoryMap="repositoryMap" BasePath="@BasePath" />
         }
         else
         {
-          <RepoExplorerDetail RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks"
-                              SelectedNodeKey="@RepoExplorerState.SelectedNodeKey" RouteMessage="@RepoExplorerState.RouteMessage"
-                              SelectedLabel="@RepoExplorerState.SelectedLabel" BasePath="@BasePath"
+          <RepoExplorerDetail RepositoryMap="repositoryMap"
+                              CurrentNodeRouteMatch="RepoExplorerState.CurrentNodeRouteMatch" BasePath="@BasePath"
                               OpenSourceDeclaration="@RepoExplorerState.OpenSourceDeclaration" OnToggleSource="ToggleGeneratedSourceAsync"
-                              RelatedLinkGroups="@RepoExplorerState.RelatedLinkGroupsFor(ShownRelatedLinkRequest())" />
+                              RelatedLinkGroups="@RepoExplorerState.RelatedLinkGroupsFor(ShownRelatedLinkRequest)" />
         }
       </div>
     </div>

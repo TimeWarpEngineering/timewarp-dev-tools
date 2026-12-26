@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// A replacement wakes LatestAsync without cancelling the previous load. Completion callbacks read the current snapshot on the circuit.
 // The first repository is the configured one (AddRepoExplorer(path) or RepoExplorer:RepositoryRoot).
 // OpenAsync replaces it with a path the page chose, for the life of the host: the choice is this
 // singleton's field, never a settings file. One load per repository until Reload or Open: every
@@ -15,9 +16,6 @@
 // Loads can overlap (two Opens, or an Open from another circuit), and a slower earlier load can
 // finish last. LatestAsync awaits a started load and then follows Current until the load it awaited
 // is still the current one, so a caller never shows a repository that a later choice replaced.
-// TestFrameworks rides beside the map, not in it: TestProjectRule reads it from the Solution while
-// the load is still open (the map records stay what the map builder makes), keyed by the project's
-// relative path, for the page's Hide tests toggle (task 019, decision D4).
 // Progress (task 024): each started load gets a LoadRun beside its Task (StartLocked, under GateLock,
 // so the run exists before the load's first report). CurrentLoadRun is the run of Current, the load
 // LatestAsync follows, so progress has no second source of truth. A run takes the loader's and the
@@ -49,18 +47,26 @@ public sealed class RepositoryExplorer
 {
   private readonly Lock GateLock = new();
   private readonly IRepositoryLoader RepositoryLoader;
+  private readonly RepositoryLoadOwner? RepositoryLoadOwner;
   private readonly ILogger<RepositoryExplorer> Logger;
   private string? RequestedRoot;
+  private TaskCompletionSource ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private Task<RepositoryExplorerResult>? Current;
   private LoadRun? CurrentLoadRun;
   private ImmutableArray<RecentRoot> RecentRoots = [];
   private long LoadGeneration;
 
   public RepositoryExplorer(IOptions<RepoExplorerOptions> repoExplorerOptions, IRepositoryLoader repositoryLoader, ILogger<RepositoryExplorer> logger)
+    : this(repoExplorerOptions, repositoryLoader, logger, null)
+  {
+  }
+
+  public RepositoryExplorer(IOptions<RepoExplorerOptions> repoExplorerOptions, IRepositoryLoader repositoryLoader, ILogger<RepositoryExplorer> logger, RepositoryLoadOwner? repositoryLoadOwner)
   {
     ArgumentNullException.ThrowIfNull(repoExplorerOptions);
     RepositoryLoader = repositoryLoader ?? throw new ArgumentNullException(nameof(repositoryLoader));
     Logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    RepositoryLoadOwner = repositoryLoadOwner;
     RequestedRoot = repoExplorerOptions.Value.RepositoryRoot;
   }
 
@@ -68,9 +74,20 @@ public sealed class RepositoryExplorer
 
   public static TimeSpan HeartbeatInterval { get; } = TimeSpan.FromSeconds(1);
 
-  private static StringComparer RootStringComparer { get; } = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
-
   public event Action? LoadStatusChanged;
+
+  public event Action? LoadCompleted;
+
+  internal RepositoryExplorerResult? LatestRepositoryExplorerResult
+  {
+    get
+    {
+      lock (GateLock)
+      {
+        return CurrentLoadRun?.RepositoryExplorerResult;
+      }
+    }
+  }
 
   public RepositoryLoadStatus? RepositoryLoadStatus
   {
@@ -109,7 +126,7 @@ public sealed class RepositoryExplorer
   {
     lock (GateLock)
     {
-      return Current ?? StartLocked();
+      return Current ?? StartLocked(replace: false);
     }
   }
 
@@ -133,22 +150,26 @@ public sealed class RepositoryExplorer
   public async Task<RepositoryExplorerResult> LatestAsync(Task<RepositoryExplorerResult> started)
   {
     ArgumentNullException.ThrowIfNull(started);
-    Task<RepositoryExplorerResult> awaited = started;
     while (true)
     {
-      RepositoryExplorerResult repositoryExplorerResult = await awaited.ConfigureAwait(false);
-      Task<RepositoryExplorerResult>? current;
+      Task replaced;
       lock (GateLock)
       {
-        current = Current;
+        started = Current ?? started;
+        replaced = ReplacementTaskCompletionSource.Task;
       }
 
-      if (current is null || ReferenceEquals(current, awaited))
+      if (await Task.WhenAny(started, replaced).ConfigureAwait(false) == started)
       {
-        return repositoryExplorerResult;
+        RepositoryExplorerResult repositoryExplorerResult = await started.ConfigureAwait(false);
+        lock (GateLock)
+        {
+          if (ReferenceEquals(replaced, ReplacementTaskCompletionSource.Task))
+          {
+            return repositoryExplorerResult;
+          }
+        }
       }
-
-      awaited = current;
     }
   }
 
@@ -164,20 +185,24 @@ public sealed class RepositoryExplorer
     return path;
   }
 
-  private Task<RepositoryExplorerResult> StartLocked()
+  private Task<RepositoryExplorerResult> StartLocked(bool replace = true)
   {
+    ReplacementTaskCompletionSource.SetResult();
+    ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     string? requestedRoot = RequestedRoot;
     LoadRun loadRun = new(this, requestedRoot, ++LoadGeneration);
     CurrentLoadRun = loadRun;
-    Current = Task.Run(() => RunAsync(requestedRoot, loadRun));
+    IRepositoryLoader repositoryLoader = RepositoryLoadOwner?.Begin(replace) ?? RepositoryLoader;
+    Current = Task.Run(() => RunAsync(requestedRoot, loadRun, repositoryLoader));
     return Current;
   }
 
-  private async Task<RepositoryExplorerResult> RunAsync(string? requestedRoot, LoadRun loadRun)
+  private async Task<RepositoryExplorerResult> RunAsync(string? requestedRoot, LoadRun loadRun, IRepositoryLoader repositoryLoader)
   {
+    RepositoryExplorerResult? repositoryExplorerResult = null;
     try
     {
-      RepositoryExplorerResult repositoryExplorerResult = await LoadAsync(requestedRoot, loadRun).ConfigureAwait(false);
+      repositoryExplorerResult = (await LoadAsync(requestedRoot, loadRun, repositoryLoader).ConfigureAwait(false)) with { Generation = loadRun.Generation };
       if (repositoryExplorerResult is { RepositoryMap: not null, RepositoryRoot: string mappedRoot })
       {
         Remember(mappedRoot, loadRun);
@@ -187,7 +212,8 @@ public sealed class RepositoryExplorer
     }
     finally
     {
-      loadRun.Finish();
+      loadRun.Finish(repositoryExplorerResult);
+      LoadCompleted?.Invoke();
     }
   }
 
@@ -195,7 +221,7 @@ public sealed class RepositoryExplorer
   {
     lock (GateLock)
     {
-      if (RecentRoots.Any(recentRoot => recentRoot.Generation > loadRun.Generation && RootStringComparer.Equals(recentRoot.Root, mappedRoot)))
+      if (RecentRoots.Any(recentRoot => recentRoot.Generation > loadRun.Generation && RepositoryRoots.AreEqual(recentRoot.Root, mappedRoot)))
       {
         return;
       }
@@ -203,7 +229,7 @@ public sealed class RepositoryExplorer
       RecentRoots =
       [
         .. RecentRoots
-          .Where(recentRoot => !RootStringComparer.Equals(recentRoot.Root, mappedRoot))
+          .Where(recentRoot => !RepositoryRoots.AreEqual(recentRoot.Root, mappedRoot))
           .Append(new RecentRoot(mappedRoot, loadRun.Generation))
           .OrderByDescending(recentRoot => recentRoot.Generation)
           .Take(RecentRepositoryLimit)
@@ -224,7 +250,7 @@ public sealed class RepositoryExplorer
     LoadStatusChanged?.Invoke();
   }
 
-  private async Task<RepositoryExplorerResult> LoadAsync(string? requestedRoot, LoadRun loadRun)
+  private async Task<RepositoryExplorerResult> LoadAsync(string? requestedRoot, LoadRun loadRun, IRepositoryLoader repositoryLoader)
   {
     if (string.IsNullOrWhiteSpace(requestedRoot))
     {
@@ -254,17 +280,16 @@ public sealed class RepositoryExplorer
     Stopwatch stopwatch = Stopwatch.StartNew();
     try
     {
-      using RepositoryLoad repositoryLoad = await RepositoryLoader.LoadAsync(repositoryRoot, loadRun, CancellationToken.None).ConfigureAwait(false);
+      using RepositoryLoad repositoryLoad = await repositoryLoader.LoadAsync(repositoryRoot, loadRun, CancellationToken.None).ConfigureAwait(false);
       if (repositoryLoad.Solution is null)
       {
         return RepositoryExplorerResult.FromMessage(repositoryRoot, repositoryLoad.Message ?? $"Nothing to load at {repositoryRoot}.");
       }
 
       RepositoryMap repositoryMap = await RepositoryMapBuilder.BuildAsync(repositoryRoot, repositoryLoad, loadRun, CancellationToken.None).ConfigureAwait(false);
-      ImmutableDictionary<string, ImmutableArray<string>> testFrameworks = TestProjectRule.ReadFrameworks(repositoryRoot, repositoryLoad.Solution);
       stopwatch.Stop();
       Logger.LogInformation("Repo explorer mapped {RepositoryRoot} in {ElapsedMilliseconds} ms.", repositoryRoot, stopwatch.ElapsedMilliseconds);
-      return new RepositoryExplorerResult(repositoryRoot, null, repositoryMap with { LoadTime = stopwatch.Elapsed }) { TestFrameworks = testFrameworks };
+      return new RepositoryExplorerResult(repositoryRoot, null, repositoryMap with { LoadTime = stopwatch.Elapsed });
     }
     catch (Exception exception)
     {
@@ -324,10 +349,13 @@ public sealed class RepositoryExplorer
       RepositoryExplorer.Publish(this);
     }
 
-    public void Finish()
+    public RepositoryExplorerResult? RepositoryExplorerResult { get; private set; }
+
+    public void Finish(RepositoryExplorerResult? repositoryExplorerResult)
     {
       lock (RepositoryExplorer.GateLock)
       {
+        RepositoryExplorerResult = repositoryExplorerResult;
         Finished = true;
       }
 
@@ -340,7 +368,7 @@ public sealed class RepositoryExplorer
 
 public sealed record RepositoryExplorerResult(string? RepositoryRoot, string? Message, RepositoryMap? RepositoryMap)
 {
-  public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; init; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
+  internal long Generation { get; init; }
 
   public static RepositoryExplorerResult FromMessage(string? repositoryRoot, string message) => new(repositoryRoot, message, null);
 }

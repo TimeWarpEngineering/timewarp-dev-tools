@@ -7,6 +7,7 @@
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -17,22 +18,11 @@
 #endregion
 
 #region Design
-// Renders RepoExplorerPage with bUnit as repo-explorer-tree.render.cs does (the services
-// AddTimeWarpDevTools registers minus the server Razor services, the generated mediator, an
-// interactive renderer, loose JS interop) under a CascadingValue of DevToolsPluginContext, which is
-// what the shell's PluginHost cascades. RoutedPage stands in for the shell's router: Follow reads
-// bUnit's NavigationManager URL and cascades a new context with its sub-path, the way the router
-// does after a navigation (a tree click, a link, Back or Forward); the browser's own history is
-// covered by repo-explorer-deep-links.browser.cs. A step from one type to another waits on the
-// pane's node key (WaitForNode), since the pane kind is already "type" before the follow lands.
-// bUnit's NavigateTo sets Uri in a work item it queues on the renderer's dispatcher, so Follow reads
-// the URL inside its own dispatcher work item, which runs after that one; read from the test thread,
-// the URL can still be the old one and the page is handed the old sub-path.
-// The repository is in memory (an AdhocWorkspace, sources as strings, the runtime's core library as
-// the only reference): app-domain has an Orders slice with a route and its handler, an Admin.Roles
-// slice with a nested and a generic type, the platform slice, substrate and outside types; App.Web
-// has a dotted project name; tests/app-tests is a test project by its path. The load carries two
-// workspace diagnostics, one naming app-domain's project file.
+// RoutedPage stands in for the shell router. FollowAsync reads bUnit's NavigationManager
+// on the renderer dispatcher, after NavigateTo has queued its URI update, and cascades
+// a fresh DevToolsPluginContext. WaitForNode distinguishes two panes of the same kind.
+// The in-memory workspace has Orders and Admin.Roles slices, a dotted project name,
+// a test project and two diagnostics. Browser history is covered in the deep-link tests.
 #endregion
 
 #if !JARIBU_MULTI
@@ -41,6 +31,8 @@ return await RunAllTests();
 
 namespace RepoExplorerRoutes_
 {
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Collections.Immutable;
   using AngleSharp.Dom;
   using Bunit;
@@ -87,6 +79,42 @@ namespace RepoExplorerRoutes_
       }
 
       await Task.CompletedTask;
+    }
+
+    public static async Task ReloadAfterFirstLoadFailed_Should_FollowTheOriginalTypeLink()
+    {
+      string root = Path.Combine(RepositoryRoot, "repaired");
+      await using BunitContext bunitContext = RoutesHost.NewContext(root);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, OrderQuery, expectFailure: true);
+
+      Directory.CreateDirectory(root);
+      await routedPage.ClickAsync("reload");
+
+      routedPage.WaitForPane("type");
+      routedPage.Url.ShouldBe("/repo-explorer/" + OrderQuery);
+      routedPage.Find("[data-qa=repo-explorer-pane-title]").TextContent.ShouldBe("App.Features.Orders.GetOrder.Query");
+    }
+
+    public static async Task ReopeningAfterFailure_Should_KeepTheFilterOpenProjectAndLink()
+    {
+      await using BunitContext bunitContext = RoutesHost.NewContext(RepositoryRoot);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, "");
+      await routedPage.ClickNodeAsync("project:source/app-domain/app-domain.csproj");
+      await routedPage.FollowAsync();
+      await routedPage.InputAsync("filter", "Order");
+      await routedPage.ClickAsync("change");
+      await routedPage.InputAsync("path", Path.Combine(RepositoryRoot, "missing"));
+      await routedPage.ClickAsync("open");
+      routedPage.WaitForAssertion(() => routedPage.Find("[data-qa=repo-explorer-message]").TextContent.ShouldContain("missing"));
+
+      await routedPage.InputAsync("path", RepositoryRoot);
+      await routedPage.ClickAsync("open");
+
+      routedPage.WaitForPane("project");
+      routedPage.Url.ShouldBe("/repo-explorer/projects/app-domain");
+      routedPage.Find("[data-qa=repo-explorer-filter]").GetAttribute("value").ShouldBe("Order");
+      await routedPage.ClickAsync("filter-clear");
+      routedPage.Node("project:source/app-domain/app-domain.csproj").GetAttribute("aria-expanded").ShouldBe("true");
     }
 
     public static async Task ColdTypeLink_Should_ShowTheTypePaneAndOpenTheTreeToIt()
@@ -183,6 +211,22 @@ namespace RepoExplorerRoutes_
       routedPage.Node("project:source/app-domain/app-domain.csproj|slice:Product:Admin.Roles").GetAttribute("aria-current").ShouldBe("true");
     }
 
+    public static async Task FilteredTreeClick_Should_RevealTheSelectedTypeWhenTheFilterClears()
+    {
+      await using BunitContext bunitContext = RoutesHost.NewContext(RepositoryRoot);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, "");
+      routedPage.WaitForPane("overview");
+      const string nodeKey = "type:type-app-features-orders-order";
+
+      await routedPage.InputAsync("filter", "Order");
+      await routedPage.ClickNodeAsync(nodeKey);
+      await routedPage.FollowAsync();
+      await routedPage.ClickAsync("filter-clear");
+
+      routedPage.WaitForNode(nodeKey);
+      routedPage.Node(nodeKey).GetAttribute("aria-current").ShouldBe("true");
+    }
+
     public static async Task TreeClick_Should_PutTheNodeInTheUrlAndTheRouterShouldMoveThePane()
     {
       await using BunitContext bunitContext = RoutesHost.NewContext(RepositoryRoot);
@@ -270,39 +314,12 @@ namespace RepoExplorerRoutes_
     }
   }
 
-  file sealed class RoutedPage
+  file sealed class RoutedPage(BunitContext bunitContext, string subPath, bool expectFailure)
+    : RoutedPage<RepoExplorerPage>(bunitContext, subPath, new RepoExplorerPlugin(), expectFailure ? "[data-qa=repo-explorer-message]" : "[data-qa=repo-explorer-tree]")
   {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
-    private readonly RepoExplorerPlugin RepoExplorerPlugin = new();
-    private readonly IRenderedComponent<CascadingValue<DevToolsPluginContext>> RenderedComponent;
-    private readonly NavigationManager NavigationManager;
-
-    private RoutedPage(BunitContext bunitContext, string subPath)
-    {
-      NavigationManager = bunitContext.Services.GetRequiredService<NavigationManager>();
-      NavigationManager.NavigateTo(Link(subPath));
-      RenderedComponent = bunitContext.Render<CascadingValue<DevToolsPluginContext>>
-      (
-        componentParameterCollectionBuilder => componentParameterCollectionBuilder
-          .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
-          .AddChildContent<RepoExplorerPage>()
-      );
-      RenderedComponent.WaitForAssertion(() => RenderedComponent.Find("[data-qa=repo-explorer-tree]").ShouldNotBeNull(), Wait);
-    }
-
-    public string Url => "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-
-    public int HistoryCount => ((Bunit.TestDoubles.BunitNavigationManager)NavigationManager).History.Count;
-
-    public static RoutedPage Render(BunitContext bunitContext, string subPath) => new(bunitContext, subPath);
-
-    public IElement Find(string selector) => RenderedComponent.Find(selector);
-
-    public IReadOnlyList<IElement> FindAll(string selector) => RenderedComponent.FindAll(selector);
+    public static RoutedPage Render(BunitContext bunitContext, string subPath, bool expectFailure = false) => new(bunitContext, subPath, expectFailure);
 
     public IElement Node(string nodeKey) => Find($"[data-qa=repo-explorer-node][data-node-key=\"{nodeKey}\"]");
-
-    public void WaitForAssertion(Action assertion) => RenderedComponent.WaitForAssertion(assertion, Wait);
 
     public void WaitForPane(string pane) =>
       WaitForAssertion(() => Find("[data-qa=repo-explorer-pane]").GetAttribute("data-pane").ShouldBe(pane, Find("[data-qa=repo-explorer-pane]").TextContent));
@@ -313,32 +330,12 @@ namespace RepoExplorerRoutes_
     public string[] Crumbs() =>
       [.. FindAll("[data-qa=repo-explorer-crumb]").Select(element => $"{element.GetAttribute("data-crumb")}={element.TextContent}={element.GetAttribute("href")}")];
 
+    public Task ClickAsync(string control) => RenderedComponent.InvokeAsync(() => Find($"[data-qa=repo-explorer-{control}]").ClickAsync(new()));
+
+    public Task InputAsync(string control, string value) =>
+      RenderedComponent.InvokeAsync(() => Find($"[data-qa=repo-explorer-{control}]").InputAsync(new ChangeEventArgs { Value = value }));
+
     public Task ClickNodeAsync(string nodeKey) => RenderedComponent.InvokeAsync(() => Node(nodeKey).ClickAsync(new()));
-
-    public Task FollowAsync() =>
-      RenderedComponent.InvokeAsync
-      (
-        () =>
-        {
-          string relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-          string path = relative.Split('#', '?')[0];
-          string subPath = path.Length > RepoExplorerPlugin.Id.Length ? path[(RepoExplorerPlugin.Id.Length + 1)..] : "";
-          RenderedComponent.Render
-          (
-            componentParameterCollectionBuilder => componentParameterCollectionBuilder
-              .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
-              .AddChildContent<RepoExplorerPage>()
-          );
-        }
-      );
-
-    public async Task NavigateAsync(string subPath)
-    {
-      NavigationManager.NavigateTo(Link(subPath));
-      await FollowAsync();
-    }
-
-    private string Link(string subPath) => new DevToolsPluginContext(RepoExplorerPlugin, subPath).Link(subPath);
   }
 
   file static class RoutesHost
@@ -350,19 +347,7 @@ namespace RepoExplorerRoutes_
       hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
   }
 
@@ -414,34 +399,21 @@ namespace RepoExplorerRoutes_
       AdhocWorkspace adhocWorkspace = new();
       AddProject
       (
-        adhocWorkspace, repositoryRoot, "source/app-domain", "app-domain",
+        adhocWorkspace, repositoryRoot, "source/app-domain", "app-domain", typeof(object).Assembly.Location, [],
         ("foundation.cs", Foundation),
         ("orders.cs", Orders),
         ("roles.cs", Roles),
         ("platform.cs", "namespace App.Features.Applications;\n\npublic class ApplicationState;\n"),
         ("substrate.cs", "namespace App.Features;\n\npublic class BaseComponent;\n")
       );
-      AddProject(adhocWorkspace, repositoryRoot, "source/app-web", "App.Web", ("program.cs", "namespace App.Web;\n\npublic class WebHost;\n"));
-      AddProject(adhocWorkspace, repositoryRoot, "tests/app-tests", "app-tests", ("tests.cs", "namespace App.Tests;\n\npublic class OrderTests;\n"));
+      AddProject(adhocWorkspace, repositoryRoot, "source/app-web", "App.Web", typeof(object).Assembly.Location, [], ("program.cs", "namespace App.Web;\n\npublic class WebHost;\n"));
+      AddProject(adhocWorkspace, repositoryRoot, "tests/app-tests", "app-tests", typeof(object).Assembly.Location, [], ("tests.cs", "namespace App.Tests;\n\npublic class OrderTests;\n"));
       ImmutableArray<string> diagnostics =
       [
         $"Msbuild failed when processing the file '{Path.Combine(repositoryRoot, "source/app-domain/app-domain.csproj")}'",
         "Found project reference without a matching metadata reference: shared-library",
       ];
       return Task.FromResult(RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, Path.Combine(repositoryRoot, "tree-repository.slnx"), diagnostics, adhocWorkspace));
-    }
-
-    private static void AddProject(AdhocWorkspace adhocWorkspace, string repositoryRoot, string folder, string name, params (string FileName, string Text)[] documents)
-    {
-      string projectFolder = Path.Combine(repositoryRoot, folder);
-      ProjectInfo projectInfo = ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, name, name, LanguageNames.CSharp, filePath: Path.Combine(projectFolder, name + ".csproj"))
-        .WithDefaultNamespace("App")
-        .WithMetadataReferences([MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
-      Project project = adhocWorkspace.AddProject(projectInfo);
-      foreach ((string fileName, string text) in documents)
-      {
-        adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), fileName, filePath: Path.Combine(projectFolder, fileName), loader: TextLoader.From(TextAndVersion.Create(SourceText.From(text), VersionStamp.Default))));
-      }
     }
   }
 }
