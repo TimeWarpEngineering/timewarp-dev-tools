@@ -79,7 +79,16 @@ namespace RepositoryLoadOwnerShare_
       diagramWorkspace.RepositoryRoot.ShouldBe(other);
     }
 
-    public static async Task FileAddedAfterMap_Should_BeVisibleToFirstCatalogRead()
+    public static Task FileAddedAfterMap_Should_BeVisibleToFirstCatalogRead() =>
+      AssertFreshReadAsync("Added.cs", "class Added {}");
+
+    public static Task ComponentAddedAfterCatalog_Should_BeVisibleToFirstMapRead() =>
+      AssertFreshReadAsync("Added.razor", "<p>Added</p>");
+
+    public static Task ViewAddedAfterCatalog_Should_BeVisibleToFirstMapRead() =>
+      AssertFreshReadAsync("Added.cshtml", "<p>Added</p>");
+
+    private static async Task AssertFreshReadAsync(string fileName, string contents)
     {
       DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory();
       try
@@ -87,12 +96,12 @@ namespace RepositoryLoadOwnerShare_
         string root = directoryInfo.FullName;
         FileRepositoryLoader fileRepositoryLoader = new();
         using RepositoryLoadOwner repositoryLoadOwner = new(fileRepositoryLoader);
-        using RepositoryLoad mapRepositoryLoad = await repositoryLoadOwner.Begin(false).LoadAsync(root, CancellationToken.None);
-        mapRepositoryLoad.Diagnostics.ShouldBeEmpty();
-        string path = Path.Combine(root, "Added.cs");
-        await File.WriteAllTextAsync(path, "class Added {}");
-        using RepositoryLoad catalogRepositoryLoad = await repositoryLoadOwner.Begin(false).LoadAsync(root, CancellationToken.None);
-        catalogRepositoryLoad.Diagnostics.ShouldContain(path);
+        using RepositoryLoad firstRepositoryLoad = await repositoryLoadOwner.Begin(false).LoadAsync(root, CancellationToken.None);
+        firstRepositoryLoad.Diagnostics.ShouldBeEmpty();
+        string path = Path.Combine(root, fileName);
+        await File.WriteAllTextAsync(path, contents);
+        using RepositoryLoad secondRepositoryLoad = await repositoryLoadOwner.Begin(false).LoadAsync(root, CancellationToken.None);
+        secondRepositoryLoad.Diagnostics.ShouldContain(path);
         fileRepositoryLoader.Loads.ShouldBe(2);
       }
       finally
@@ -236,7 +245,7 @@ namespace RepositoryLoadOwnerShare_
       }
 
       progress?.Report(RepositoryLoadProgress.Started(RepositoryLoadStage.DesignTimeBuild));
-      string[] files = Directory.GetFiles(repositoryRoot, "Added.cs");
+      string[] files = Directory.GetFiles(repositoryRoot, "Added.*");
       await (gateTask ?? Task.CompletedTask);
       progress?.Report(RepositoryLoadProgress.Finished(RepositoryLoadStage.DesignTimeBuild));
       AdhocWorkspace adhocWorkspace = new();

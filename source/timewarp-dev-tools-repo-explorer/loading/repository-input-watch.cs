@@ -5,6 +5,7 @@
 #region Design
 // A watcher releases an unused workspace promptly. At handoff compare names, sizes and timestamps
 // as well, because a write can finish before its event arrives. Skip generated and hidden folders.
+// Razor components and views count as inputs because the map lists source-generated types.
 // Treat deletions conservatively because Directory.Exists cannot identify a removed folder.
 // If the tree cannot be observed, the two plugins can still load independently.
 #endregion
@@ -90,7 +91,7 @@ internal sealed class RepositoryInputWatch : IDisposable
     name.StartsWith('.') || name.Equals("bin", StringComparison.OrdinalIgnoreCase) || name.Equals("obj", StringComparison.OrdinalIgnoreCase);
 
   private static bool IsInput(string path) =>
-    Path.GetExtension(path).ToUpperInvariant() is ".CS" or ".CSPROJ" or ".SLNX" or ".PROPS" or ".TARGETS";
+    Path.GetExtension(path).ToUpperInvariant() is ".CS" or ".RAZOR" or ".CSHTML" or ".CSPROJ" or ".SLNX" or ".PROPS" or ".TARGETS";
 
   private static IEnumerable<(string Path, long Length, DateTime Modified)> EnumerateInputs(DirectoryInfo directoryInfo)
   {
