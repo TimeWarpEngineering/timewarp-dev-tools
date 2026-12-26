@@ -138,6 +138,25 @@ namespace RepoExplorerRelatedLinks_
       detailRenderedComponent.RenderCount.ShouldBe(renderCount);
     }
 
+    public static async Task FoldingSelectedSlice_Should_KeepItsAppliedRouteAndSkipRedrawingDetail()
+    {
+      FakeRelatedLinkContributor fakeRelatedLinkContributor = new("Diagrams", FakeRelatedLinkContributor.OrdersAnswer);
+      await using BunitContext bunitContext = RelatedLinksHost.NewContext(RepositoryRoot, fakeRelatedLinkContributor);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, OrdersSlice);
+      routedPage.WaitForAssertion(() => routedPage.Links("Diagrams").Length.ShouldBe(2));
+      IRenderedComponent<RepoExplorerDetail> detailRenderedComponent = routedPage.DetailRenderedComponent;
+      int renderCount = detailRenderedComponent.RenderCount;
+      const string SelectedRow = "[data-qa=repo-explorer-node][aria-selected=true]";
+
+      await detailRenderedComponent.InvokeAsync(() => routedPage.Find(SelectedRow).ClickAsync(new()));
+      routedPage.Find(SelectedRow).GetAttribute("aria-expanded").ShouldBe("true");
+      await detailRenderedComponent.InvokeAsync(() => routedPage.Find(SelectedRow).ClickAsync(new()));
+      routedPage.Find(SelectedRow).GetAttribute("aria-expanded").ShouldBe("false");
+
+      detailRenderedComponent.Instance.CurrentNodeRouteMatch?.SubPath.ShouldBe(OrdersSlice);
+      detailRenderedComponent.RenderCount.ShouldBe(renderCount);
+    }
+
     public static async Task NodeWithNoLinks_Should_ShowNoGroup()
     {
       FakeRelatedLinkContributor fakeRelatedLinkContributor = new("Diagrams", FakeRelatedLinkContributor.OrdersAnswer);

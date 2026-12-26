@@ -1,6 +1,7 @@
 @namespace TimeWarp.DevTools.RepoExplorer.Components
 
 @code {
+  // Purpose: Trace a route through its request to its handler and show missing handlers.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;

@@ -84,6 +84,17 @@ namespace RepoExplorerMatrix_
       await Task.CompletedTask;
     }
 
+    public static async Task ReloadingRepository_Should_NeverReplaceTypeOrMatrixWithOverview()
+    {
+      await using BunitContext bunitContext = MatrixHost.NewContext(RepositoryRoot);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, "types/app-features-orders-orderhandler");
+      RepositoryExplorer repositoryExplorer = bunitContext.Services.GetRequiredService<RepositoryExplorer>();
+      routedPage.WaitForPane("type");
+      await routedPage.ReloadKeepingAsync(repositoryExplorer, "[data-pane=type]");
+      await routedPage.NavigateAsync("matrix");
+      await routedPage.ReloadKeepingAsync(repositoryExplorer, "[data-qa=repo-explorer-matrix]");
+    }
+
     public static async Task Matrix_Should_CountTypesPerLabelAndProjectWithTheOutsideRowLast()
     {
       await using BunitContext bunitContext = MatrixHost.NewContext(RepositoryRoot);
@@ -286,6 +297,34 @@ namespace RepoExplorerMatrix_
     ];
 
     public string[] SelectedNodeKeys() => [.. FindAll("[data-qa=repo-explorer-node][aria-current=true]").Select(element => element.GetAttribute("data-node-key") ?? "")];
+
+    public async Task ReloadKeepingAsync(RepositoryExplorer repositoryExplorer, string selector)
+    {
+      WaitForAssertion(() => Find(selector).ShouldNotBeNull());
+      List<bool> visible = [];
+      void RecordPane(object? sender, EventArgs eventArgs)
+      {
+        if (FindAll("[data-qa=repo-explorer-detail]").Count > 0)
+        {
+          visible.Add(FindAll(selector).Count == 1);
+        }
+      }
+
+      RenderedComponent.OnMarkupUpdated += RecordPane;
+      try
+      {
+        await RenderedComponent.InvokeAsync(() => repositoryExplorer.ReloadAsync());
+        visible.ShouldNotBeEmpty();
+        await ClickAsync("[data-qa=repo-explorer-reload]");
+      }
+      finally
+      {
+        RenderedComponent.OnMarkupUpdated -= RecordPane;
+      }
+
+      visible.ShouldNotBeEmpty();
+      visible.ShouldAllBe(shown => shown);
+    }
 
     public Task ClickAsync(string selector) => RenderedComponent.InvokeAsync(() => Find(selector).ClickAsync(new()));
 

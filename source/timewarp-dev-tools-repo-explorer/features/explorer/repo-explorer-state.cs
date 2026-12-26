@@ -18,8 +18,9 @@
 // clearing the filter shows ExpandedNodes again, untouched. SelectedNodeKey is the node whose
 // summary the detail pane shows; it is a key, so it survives a reload and reads nothing when the
 // node is gone. A load that maps another repository starts the tree over (Adopt).
-// CurrentNodeRouteMatch is the URL resolved against this map. Adopt clears it so a reload follows
-// the same URL again. SelectedNodeKey lives separately so the matrix can retain the selection.
+// Adopt resolves CurrentNodeRouteMatch against a replacement map of the same repository so the
+// pane stays mounted until the page reapplies the URL and opens its ancestors. SelectedNodeKey
+// lives separately so the matrix can retain the selection.
 // Routes (task 021): SelectedNodeKey may name a route (RoutePath.Key), and ExpandedNodes and
 // FilterToggledNodes also hold the Routes group's area keys (FoldNode, FollowRoute).
 // Load progress (task 024): RepositoryLoadStatus is the stage, project count and elapsed time of the
@@ -130,6 +131,11 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   private void SelectTreeNode(string key)
   {
+    if (CurrentNodeRouteMatch?.Key == key)
+    {
+      return;
+    }
+
     RepositoryMap? repositoryMap = RepositoryExplorerResult?.RepositoryMap;
     if (NodePath.Find(repositoryMap, key) is NodePath nodePath)
     {
@@ -173,10 +179,20 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
     ChooserOpen = false;
     FolderListing = null;
-    CurrentNodeRouteMatch = null;
     OpenSourceDeclaration = null;
-    if (!RepositoryRoots.AreEqual(LastMappedRoot, repositoryMap.RepositoryRoot))
+    if (RepositoryRoots.AreEqual(LastMappedRoot, repositoryMap.RepositoryRoot))
     {
+      string? subPath = CurrentNodeRouteMatch switch
+      {
+        NodeRouteMatch.Node node => node.SubPath ?? node.NodePath.SubPath,
+        NodeRouteMatch.Route route => route.SubPath ?? route.RoutePath.SubPath,
+        _ => CurrentNodeRouteMatch?.SubPath,
+      };
+      CurrentNodeRouteMatch = subPath is null ? null : NodeRoute.Match(repositoryMap, subPath);
+    }
+    else
+    {
+      CurrentNodeRouteMatch = null;
       Filter = "";
       ExpandedNodes = [];
       FilterToggledNodes = [];

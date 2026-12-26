@@ -1,6 +1,9 @@
 @namespace TimeWarp.DevTools.RepoExplorer.Components
 
 @code {
+  // Purpose: Show a project, slice or type and its links to other nodes.
+  // Design: The page requests related links and owns the open declaration. Render its
+  // answers here and raise View source to the page so rendering never starts a request.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;

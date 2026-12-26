@@ -213,12 +213,13 @@
   // (a navigation that lands meanwhile). The one that finishes last may have applied a stale
   // sub-path, so each caller reads the current sub-path again after its dispatch and follows until
   // CurrentNodeRouteMatch.SubPath matches it.
-  private async Task FollowRouteAsync()
+  private async Task FollowRouteAsync(bool reapply = false)
   {
     string subPath = SubPath;
-    while (!IsLoading && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is not null && RepoExplorerState.CurrentNodeRouteMatch?.SubPath != subPath)
+    while (!IsLoading && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is not null && (reapply || RepoExplorerState.CurrentNodeRouteMatch?.SubPath != subPath))
     {
       await RepoExplorerState.FollowRoute(subPath);
+      reapply = false;
       subPath = SubPath;
     }
   }
@@ -247,7 +248,7 @@
     }
     else
     {
-      await FollowRouteAsync();
+      await FollowRouteAsync(reapply: true);
       await AskRelatedLinksAsync(force: false);
     }
   }

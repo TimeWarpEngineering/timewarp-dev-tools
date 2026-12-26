@@ -25,15 +25,11 @@ body[data-theme="dark"] .detail {
   color: var(--devtools-ink-muted, gray);
 }
 
-.detail ::deep .message {
-  margin: 0;
-}
-
 .detail ::deep a {
   color: var(--repo-explorer-link);
 }
 
-.detail ::deep .pane-header {
+.pane-header {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -45,7 +41,7 @@ body[data-theme="dark"] .detail {
 }
 
 /* Breadcrumbs: repository › project › slice › type on one line; a long part is cut first. */
-.detail ::deep .breadcrumbs ol {
+.breadcrumbs ol {
   display: flex;
   flex-wrap: nowrap;
   align-items: baseline;
@@ -57,7 +53,7 @@ body[data-theme="dark"] .detail {
   font-size: 0.9em;
 }
 
-.detail ::deep .breadcrumbs li {
+.breadcrumbs li {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -65,17 +61,17 @@ body[data-theme="dark"] .detail {
   white-space: nowrap;
 }
 
-.detail ::deep .breadcrumbs li + li::before {
+.breadcrumbs li + li::before {
   content: "\203A";
   padding-right: var(--devtools-space-xs, 0.25rem);
   color: var(--devtools-ink-muted, gray);
 }
 
-.detail ::deep .breadcrumbs .crumb-text {
+.breadcrumbs .crumb-text {
   color: var(--devtools-ink-muted, gray);
 }
 
-.detail ::deep .breadcrumbs a[aria-current="page"] {
+.breadcrumbs a[aria-current="page"] {
   font-weight: 600;
   text-decoration: none;
   color: var(--devtools-ink, inherit);
@@ -110,27 +106,6 @@ body[data-theme="dark"] .detail {
   padding-left: var(--devtools-space-l, 1.25rem);
 }
 
-.detail ::deep .related-list {
-  margin: 0;
-  padding-left: var(--devtools-space-l, 1.25rem);
-}
-
-.detail ::deep .related-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--devtools-space-s, 0.5rem);
-}
-
-.detail ::deep .related-kind {
-  font-size: 0.85em;
-}
-
-.detail ::deep .related-failure {
-  margin: var(--devtools-space-xs, 0.25rem) 0 0;
-  color: var(--devtools-danger-border, firebrick);
-}
-
 .detail ::deep .route-list li {
   display: flex;
   flex-wrap: wrap;
@@ -142,7 +117,7 @@ body[data-theme="dark"] .detail {
   overflow-wrap: anywhere;
 }
 
-.detail ::deep .selection {
+.selection {
   display: flex;
   flex-wrap: nowrap;
   align-items: baseline;
@@ -154,21 +129,21 @@ body[data-theme="dark"] .detail {
   background: var(--devtools-chrome, Canvas);
 }
 
-.detail ::deep .selection-name,
-.detail ::deep .selection-kind {
+.selection-name,
+.selection-kind {
   flex: 0 0 auto;
   white-space: nowrap;
 }
 
-.detail ::deep .selection-name {
+.selection-name {
   font-weight: 600;
 }
 
-.detail ::deep .selection-kind {
+.selection-kind {
   color: var(--devtools-ink-muted, gray);
 }
 
-.detail ::deep .selection-location {
+.selection-location {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -190,14 +165,6 @@ body[data-theme="dark"] .detail {
 .detail ::deep .facts dd {
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-.detail ::deep .diagnostics > summary {
-  cursor: pointer;
-}
-
-.detail ::deep .diagnostics .diagnostic-list {
-  margin-top: var(--devtools-space-xs, 0.25rem);
 }
 
 .detail ::deep .section-title {
@@ -233,181 +200,4 @@ body[data-theme="dark"] .detail {
 
 .detail ::deep .missing {
   color: var(--devtools-danger-border, firebrick);
-}
-
-/* Routes (task 021). The verb colours match the tree's route rows. */
-.detail ::deep .verb-get {
-  color: #2f8f5b;
-}
-
-.detail ::deep .verb-post {
-  color: #3b6fd4;
-}
-
-.detail ::deep .verb-put,
-.detail ::deep .verb-patch {
-  color: #b7791f;
-}
-
-.detail ::deep .verb-delete {
-  color: #d64545;
-}
-
-body[data-theme="dark"] .detail ::deep .verb-get {
-  color: #5cc28a;
-}
-
-body[data-theme="dark"] .detail ::deep .verb-post {
-  color: #8aa4f0;
-}
-
-body[data-theme="dark"] .detail ::deep .verb-put,
-body[data-theme="dark"] .detail ::deep .verb-patch {
-  color: #e0a84a;
-}
-
-body[data-theme="dark"] .detail ::deep .verb-delete {
-  color: #f07a7a;
-}
-
-/* The chain card: route → request → handler in one row of three cards; under 760 px of pane width
-   the cards stack and the arrows turn down. A missing handler is a danger-tinted card. */
-.detail ::deep .chain {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: var(--devtools-space-s, 0.5rem);
-  align-items: stretch;
-}
-
-.detail ::deep .chain-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
-  border: 1px solid var(--devtools-border, #ccc);
-  border-radius: var(--devtools-radius, 4px);
-  background: var(--devtools-chrome, Canvas);
-}
-
-.detail ::deep .chain-title {
-  margin: 0 0 2px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--devtools-ink-muted, gray);
-}
-
-.detail ::deep .chain-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.detail ::deep .chain-place,
-.detail ::deep .chain-location {
-  font-size: 0.85em;
-  overflow-wrap: anywhere;
-}
-
-.detail ::deep .chain-missing {
-  border-color: var(--devtools-danger-border, firebrick);
-  background: var(--devtools-danger-tint, transparent);
-}
-
-.detail ::deep .chain-arrow {
-  align-self: center;
-  justify-self: center;
-  font-size: 1.2rem;
-  color: var(--devtools-ink-muted, gray);
-}
-
-@container (max-width: 760px) {
-  .detail ::deep .chain {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .detail ::deep .chain-arrow {
-    transform: rotate(90deg);
-  }
-}
-
-/* A project whose slice root matches no namespace (task 026): a fact, not an error, so dashed. */
-.detail ::deep .slice-root-mark {
-  flex: 0 0 auto;
-  padding: 0 var(--devtools-space-xs, 0.25rem);
-  border: 1px dashed var(--devtools-danger-border, firebrick);
-  border-radius: var(--devtools-radius, 4px);
-  font-size: 0.7em;
-  font-weight: normal;
-  color: var(--devtools-ink, inherit);
-  white-space: nowrap;
-  line-height: 1.4;
-  margin-left: var(--devtools-space-xs, 0.25rem);
-}
-
-.detail ::deep .slice-root-hint {
-  display: block;
-  font-size: 0.85em;
-  color: var(--devtools-ink-muted, gray);
-}
-
-.detail ::deep .slice-root-miss {
-  color: var(--devtools-danger-border, firebrick);
-}
-
-.detail ::deep .unmatched-hint {
-  margin-left: var(--devtools-space-xs, 0.25rem);
-}
-
-.detail ::deep .generated-mark {
-  white-space: nowrap;
-}
-
-.detail ::deep .declaration-list {
-  margin: 0;
-  padding-left: 1.5rem;
-}
-
-.detail ::deep .declaration {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--devtools-space-s, 0.5rem);
-  padding: var(--devtools-space-xs, 0.25rem) 0;
-}
-
-.detail ::deep .declaration-location {
-  overflow-wrap: anywhere;
-}
-
-.detail ::deep .declaration-header {
-  flex-basis: 100%;
-  font-style: italic;
-}
-
-.detail ::deep .source-toggle {
-  font-size: 0.85em;
-}
-
-.detail ::deep .generated-source {
-  margin: var(--devtools-space-s, 0.5rem) 0 0;
-}
-
-.detail ::deep .generated-source figcaption {
-  margin-bottom: var(--devtools-space-xs, 0.25rem);
-  font-size: 0.85em;
-}
-
-.detail ::deep .generated-source .source {
-  max-height: 32rem;
-  margin: 0;
-  overflow: auto;
-  padding: var(--devtools-space-s, 0.5rem);
-  border: 1px solid var(--devtools-border, #ccc);
-  border-radius: var(--devtools-radius, 4px);
-  background: var(--devtools-chrome, transparent);
-  color: var(--devtools-ink, inherit);
-  font-size: 0.8em;
-  white-space: pre;
 }

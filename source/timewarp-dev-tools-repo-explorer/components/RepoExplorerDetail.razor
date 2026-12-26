@@ -1,8 +1,10 @@
 @namespace TimeWarp.DevTools.RepoExplorer.Components
 
 @code {
-  // Keep the breadcrumbs and selection summary above the current pane. The matrix has
-  // its own layout and is rendered by the page.
+  // Purpose: Show breadcrumbs and a selection summary above the pane named by the URL.
+  // Design: The matrix has its own layout. Routes and area breadcrumbs are plain text
+  // because those tree groups have no pane. Compare the visible case and content so
+  // navigation confirming a tree click does not redraw the same table.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
   [Parameter] public NodeRouteMatch? CurrentNodeRouteMatch { get; set; }
@@ -26,13 +28,20 @@
 
   private readonly record struct PaneInputs
   (
-    NodeRouteMatch? CurrentNodeRouteMatch, string? Declaration, string Path,
+    Type? PaneType, string? Value, string? Declaration, string Path,
     ImmutableArray<RelatedLinkGroup> Groups, EventCallback<string> ToggleSource
   );
 
   private PaneInputs Inputs => new
   (
-    CurrentNodeRouteMatch, OpenSourceDeclaration,
+    CurrentNodeRouteMatch?.GetType(),
+    CurrentNodeRouteMatch switch
+    {
+      NodeRouteMatch.Unknown unknown => unknown.Message,
+      NodeRouteMatch.Label label => label.Name,
+      _ => CurrentNodeRouteMatch?.Key,
+    },
+    OpenSourceDeclaration,
     BasePath, RelatedLinkGroups, OnToggleSource
   );
 

@@ -1,6 +1,7 @@
 @namespace TimeWarp.DevTools.RepoExplorer.Components
 
 @code {
+  // Purpose: List the slices that share a feature label across projects.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;

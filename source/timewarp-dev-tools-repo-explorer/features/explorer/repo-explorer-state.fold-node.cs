@@ -1,14 +1,11 @@
 #region Purpose
-// Opens or closes one project, slice or route area of the sidebar tree from the keyboard (Right
-// and Left), without selecting it.
+// Fold a tree branch with Left or Right or by clicking a route area row.
 #endregion
 
 #region Design
-// Task 023. A click on a project or slice row is ToggleNode, which also selects it and moves the
-// URL; a fold from the keyboard only moves the tree, like FoldNode, so walking the tree with the
-// arrow keys adds no history entry and leaves the pane alone. The action names the state it wants
-// (Open) rather than a flip, so a repeated key is harmless. AutoOpen is the node's own flag from the
-// tree view, which IsOpen needs while a filter is set (SetOpen).
+// Folding never selects a node or changes the URL. Project and slice clicks use ToggleNode
+// because they also select the row. An explicit Open makes repeated arrow keys harmless.
+// AutoOpen lets SetOpen account for branches the current filter opens automatically.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;

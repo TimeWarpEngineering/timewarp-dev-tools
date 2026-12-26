@@ -1,6 +1,7 @@
 @namespace TimeWarp.DevTools.RepoExplorer.Components
 
 @code {
+  // Purpose: Explain why a link did not resolve and offer a way back to the overview.
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
 
   [Parameter, EditorRequired] public string Message { get; set; } = "";
