@@ -110,7 +110,7 @@ public static class SpanIngestEndpoint
       kind = InspectorCapture.InitKind;
     }
 
-    (string? snapshotJson, string? snapshotKind, bool snapshotTruncated) = LatestSnapshot(spanIngestItem);
+    (string? snapshotJson, bool snapshotTruncated) = LatestSnapshot(spanIngestItem);
     DateTime startTimeUtc = spanIngestItem.StartTimeUnixMilliseconds <= 0
       ? DateTime.UnixEpoch
       : DateTimeOffset.FromUnixTimeMilliseconds(spanIngestItem.StartTimeUnixMilliseconds).UtcDateTime;
@@ -126,7 +126,6 @@ public static class SpanIngestEndpoint
       StartTimeUtc = startTimeUtc,
       SpanId = spanIngestItem.SpanId ?? "",
       SnapshotJson = snapshotJson,
-      SnapshotKind = snapshotKind,
       SnapshotTruncated = snapshotTruncated,
       Kind = kind,
       StoreId = Attribute(spanIngestItem, InspectorCapture.StoreTagName),
@@ -169,10 +168,9 @@ public static class SpanIngestEndpoint
     return "";
   }
 
-  private static (string? Json, string? Kind, bool Truncated) LatestSnapshot(SpanIngestItem spanIngestItem)
+  private static (string? Json, bool Truncated) LatestSnapshot(SpanIngestItem spanIngestItem)
   {
     string? json = null;
-    string? kind = null;
     bool truncated = false;
     foreach (SpanIngestEvent? spanIngestEvent in spanIngestItem.Events ?? [])
     {
@@ -196,7 +194,6 @@ public static class SpanIngestEndpoint
       }
 
       json = eventJson ?? "";
-      kind = spanIngestEvent.Name;
       truncated = spanIngestEvent.Attributes.TryGetValue(InspectorCapture.SnapshotTruncatedTagName, out string? truncatedText)
         && string.Equals(truncatedText, "true", StringComparison.OrdinalIgnoreCase);
       if (json.Length > MaxSnapshotLength)
@@ -206,6 +203,6 @@ public static class SpanIngestEndpoint
       }
     }
 
-    return (json, kind, truncated);
+    return (json, truncated);
   }
 }

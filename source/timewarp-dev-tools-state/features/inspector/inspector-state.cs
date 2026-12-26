@@ -1,12 +1,12 @@
 #region Purpose
-// DevTools UI state: filter, selection, pause, and a revision the circuit re-renders on.
+// DevTools UI state: filter, selection, and a revision the circuit re-renders on.
 #endregion
 
 #region Design
 // The span list is InspectorLog, not a property here. A list on this state would be cloned by the
 // DevTools compilation only, which is correct, but the HTTP ingest scope cannot see a scoped store.
 // Revision bumps when the mailbox changes so subscribers re-render and read Snapshot. Filter,
-// selection, the pinned store, pause, tabs, and node expansion are ordinary actions. They are InspectorState,
+// selection, the pinned store, tabs, and node expansion are ordinary actions. They are InspectorState,
 // so InspectorCapture drops them if they are ever exported. The colour theme is not here: the DevTools
 // shell owns it (ShellState and devtools-theme.js), so the plugin carries no theme actions.
 // ExpandedNodes records an explicit open or closed choice. A path with no entry is open only at the
@@ -18,7 +18,6 @@
 // Selected ActionLogEntry.Sequence, or 0 when nothing is selected.
 // Pinned store id for the State panel. Null follows the default store (StoreSelection.Default).
 // Empty pins the untagged bucket.
-// True when ingest is parking spans instead of showing them.
 // True when path is expanded. Roots start open; every other path starts closed
 // until ExpandedNodes records a choice.
 // True when the diff node at path is expanded. Diff branches start open until
@@ -36,8 +35,6 @@ public sealed partial class InspectorState : State<InspectorState>
   public long SelectedSequence { get; private set; }
 
   public string? SelectedStoreId { get; private set; }
-
-  public bool Paused { get; private set; }
 
   public string DetailTab { get; private set; } = DetailTabState;
 
@@ -80,7 +77,6 @@ public sealed partial class InspectorState : State<InspectorState>
     Filter = "";
     SelectedSequence = 0;
     SelectedStoreId = null;
-    Paused = false;
     DetailTab = DetailTabState;
     JsonView = JsonViewTree;
     ExpandedNodes = ImmutableDictionary<string, bool>.Empty;

@@ -68,7 +68,7 @@ namespace InspectorLog_
       inspectorLog.Add(Snap("CounterState", """{"count":5}""", "Increment"));
       inspectorLog.Add(Entry("NoSnapshot"));
 
-      IReadOnlyList<FoldedState> current = inspectorLog.FoldCurrent();
+      IReadOnlyList<FoldedState> current = inspectorLog.FoldStore("");
       current.Count.ShouldBe(2);
       current[0].StateTypeName.ShouldBe("CounterState");
       current[0].Json.ShouldBe("""{"count":5}""");
@@ -89,7 +89,7 @@ namespace InspectorLog_
     {
       InspectorLog inspectorLog = new();
       inspectorLog.Add(Snap("CounterState", """{"count":1}""", "Increment", truncated: true));
-      FoldedState foldedState = inspectorLog.FoldCurrent().ShouldHaveSingleItem();
+      FoldedState foldedState = inspectorLog.FoldStore("").ShouldHaveSingleItem();
       foldedState.Truncated.ShouldBeTrue();
       foldedState.Json.ShouldBe("""{"count":1}""");
       await Task.CompletedTask;
@@ -104,7 +104,7 @@ namespace InspectorLog_
         inspectorLog.Add(Snap("BusyState", """{"n":2}""", "Tick" + index));
       }
 
-      inspectorLog.FoldCurrent().Select(foldedState => foldedState.StateTypeName).ShouldBe(["BusyState", "IdleState"]);
+      inspectorLog.FoldStore("").Select(foldedState => foldedState.StateTypeName).ShouldBe(["BusyState", "IdleState"]);
       await Task.CompletedTask;
     }
 
@@ -114,9 +114,9 @@ namespace InspectorLog_
       inspectorLog.Add(Snap("CounterState", """{"count":1}""", "First"));
       inspectorLog.SetPaused(true);
       inspectorLog.Add(Snap("CounterState", """{"count":2}""", "Second"));
-      inspectorLog.FoldCurrent().ShouldHaveSingleItem().Json.ShouldBe("""{"count":1}""");
+      inspectorLog.FoldStore("").ShouldHaveSingleItem().Json.ShouldBe("""{"count":1}""");
       inspectorLog.SetPaused(false);
-      inspectorLog.FoldCurrent().ShouldHaveSingleItem().Json.ShouldBe("""{"count":2}""");
+      inspectorLog.FoldStore("").ShouldHaveSingleItem().Json.ShouldBe("""{"count":2}""");
       await Task.CompletedTask;
     }
 
@@ -137,7 +137,7 @@ namespace InspectorLog_
       inspectorLog.SetPaused(false);
       changes.ShouldBe(2);
 
-      inspectorLog.Clear(raiseChanged: true);
+      inspectorLog.Clear();
       changes.ShouldBe(3);
       inspectorLog.Snapshot().ShouldBeEmpty();
       await Task.CompletedTask;
@@ -159,7 +159,7 @@ namespace InspectorLog_
       stores[0].Render.ShouldBe(InspectorCapture.InteractiveRender);
       stores[1].StoreId.ShouldBe(prerenderStoreId);
 
-      FoldedState foldedState = inspectorLog.FoldCurrent().ShouldHaveSingleItem();
+      FoldedState foldedState = inspectorLog.FoldStore(StoreSelection.Default(inspectorLog.ListStores())!.StoreId).ShouldHaveSingleItem();
       foldedState.StateTypeName.ShouldBe("CounterState");
       foldedState.Json.ShouldBe("""{"count":5}""");
       foldedState.StoreId.ShouldBe(interactiveStoreId);
@@ -188,7 +188,7 @@ namespace InspectorLog_
 
       inspectorLog.ListStores()[0].StoreId.ShouldBe(prerenderStoreId);
       StoreSelection.Default(inspectorLog.ListStores())!.StoreId.ShouldBe(interactiveStoreId);
-      FoldedState foldedState = inspectorLog.FoldCurrent().ShouldHaveSingleItem();
+      FoldedState foldedState = inspectorLog.FoldStore(StoreSelection.Default(inspectorLog.ListStores())!.StoreId).ShouldHaveSingleItem();
       foldedState.StoreId.ShouldBe(interactiveStoreId);
       foldedState.Json.ShouldBe("""{"count":5}""");
       await Task.CompletedTask;
@@ -202,7 +202,7 @@ namespace InspectorLog_
       inspectorLog.Add(Snap("CounterState", """{"count":1}""", "init", storeId: olderStoreId, render: InspectorCapture.PrerenderRender));
       inspectorLog.Add(Snap("CounterState", """{"count":2}""", "init", storeId: newerStoreId, render: InspectorCapture.PrerenderRender));
 
-      inspectorLog.FoldCurrent().ShouldHaveSingleItem().StoreId.ShouldBe(newerStoreId);
+      inspectorLog.FoldStore(StoreSelection.Default(inspectorLog.ListStores())!.StoreId).ShouldHaveSingleItem().StoreId.ShouldBe(newerStoreId);
       await Task.CompletedTask;
     }
 
@@ -249,7 +249,6 @@ namespace InspectorLog_
         DurationMilliseconds = 1,
         StartTimeUtc = DateTime.UtcNow,
         SnapshotJson = json,
-        SnapshotKind = InspectorCapture.SnapshotEventName,
         SnapshotTruncated = truncated,
         StoreId = storeId,
         Render = render

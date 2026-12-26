@@ -1,0 +1,1 @@
+- evidence/inspector.png route /state principal anonymous local developer look at the seven columns, selected Increment row, paused toolbar and count of 1 in the State panel covers Inspector, tokens

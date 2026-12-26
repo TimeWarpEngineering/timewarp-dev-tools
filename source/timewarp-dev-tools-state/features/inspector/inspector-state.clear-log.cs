@@ -22,7 +22,7 @@ partial class InspectorState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        inspectorLog.Clear(raiseChanged: true);
+        inspectorLog.Clear();
         InspectorState.SelectedSequence = 0;
         InspectorState.SelectedStoreId = null;
         InspectorState.Revision++;

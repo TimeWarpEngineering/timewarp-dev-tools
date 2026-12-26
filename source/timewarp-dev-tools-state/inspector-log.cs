@@ -19,8 +19,6 @@
 // because the stored row is a new instance.
 
 // True when new spans wait in the pause buffer.
-// Latest snapshot per state type for the default store (StoreSelection.Default):
-// the newest store that is not a prerender. One slot per state in that store.
 // Latest snapshot per state type for the store that owns sequence,
 // among that store's visible entries with ActionLogEntry.Sequence less than or equal to it.
 // Appends entry to the visible list, or to the pause buffer when paused.
@@ -29,7 +27,7 @@
 // refreshes its pause display. Resuming moves the pause buffer onto the visible list in the same
 // lock acquisition, so no concurrent Add can interleave with the flush.
 // Drops visible spans and the pause buffer.
-// When true and anything was dropped, raises Changed so every circuit refreshes.
+// When anything was dropped, raises Changed so every circuit refreshes.
 #endregion
 
 namespace TimeWarp.DevTools.State;
@@ -71,15 +69,6 @@ public sealed class InspectorLog
     lock (Sync)
     {
       return OrderStores(CollectStores());
-    }
-  }
-
-  public IReadOnlyList<FoldedState> FoldCurrent()
-  {
-    lock (Sync)
-    {
-      StoreSummary? storeSummary = StoreSelection.Default(OrderStores(CollectStores()));
-      return storeSummary is null ? [] : FoldStoreLocked(storeSummary.StoreId);
     }
   }
 
@@ -231,7 +220,7 @@ public sealed class InspectorLog
     changed?.Invoke();
   }
 
-  public void Clear(bool raiseChanged)
+  public void Clear()
   {
     Action? changed = null;
     lock (Sync)
@@ -240,7 +229,7 @@ public sealed class InspectorLog
       Entries.Clear();
       Pending.Clear();
       LatestByStoreAndState.Clear();
-      if (raiseChanged && hadAny)
+      if (hadAny)
       {
         changed = Changed;
       }
@@ -264,7 +253,6 @@ public sealed class InspectorLog
       StartTimeUtc = actionLogEntry.StartTimeUtc,
       SpanId = actionLogEntry.SpanId,
       SnapshotJson = actionLogEntry.SnapshotJson,
-      SnapshotKind = actionLogEntry.SnapshotKind,
       SnapshotTruncated = actionLogEntry.SnapshotTruncated,
       Kind = actionLogEntry.Kind,
       StoreId = actionLogEntry.StoreId,
@@ -341,8 +329,7 @@ public sealed class InspectorLog
       .Select(storeWork => new StoreSummary
       {
         StoreId = storeWork.StoreId,
-        Render = storeWork.Render,
-        LatestSequence = storeWork.LatestSequence
+        Render = storeWork.Render
       })
       .ToArray();
 
@@ -400,15 +387,12 @@ public sealed class InspectorLog
     public long LatestSequence { get; set; } = sequence;
   }
 
-  private static bool Trim(List<ActionLogEntry> entries)
+  private static void Trim(List<ActionLogEntry> entries)
   {
     int overflow = entries.Count - MaxEntries;
     if (overflow > 0)
     {
       entries.RemoveRange(0, overflow);
-      return true;
     }
-
-    return false;
   }
 }
