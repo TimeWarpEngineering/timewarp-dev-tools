@@ -95,7 +95,9 @@ then `.`, `` ` ``, `+`, `<`, `>`, `/` and whitespace become `-`, then each run o
 (`Sample.Features.Todos.GetTodo.Query` is `sample-features-todos-gettodo-query`). A route's verb is
 lowercased, and its template keeps only letters, digits, `-` and `_`: everything else becomes `-`,
 runs collapse and the ends are trimmed (`GET api/todos/{TodoId}` is `routes/get/api-todos-todoid`;
-`routes/get/api/todos/{TodoId}` opens it too). A generated-only type whose full name another
+`routes/get/api/todos/{TodoId}` opens it too). When several projects declare a handwritten type with
+the same full name, the first in map order keeps `{type}` and later ones get `{type}-2`, `{type}-3`,
+and so on. A generated-only type whose full name another
 type already links to (for example a handwritten type of the same name in another project) gets
 `{type}-generated` instead, so both open their own pane. A click in the
 tree changes the URL without reloading the page; opening a URL waits for the map, selects the node

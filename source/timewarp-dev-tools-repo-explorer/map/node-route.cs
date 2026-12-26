@@ -17,13 +17,9 @@
 // then each run of - becomes one -. Slug is idempotent, so a sub-path segment is matched by the slug
 // of the segment (after URL unescape) against the slug of each candidate: an upper-case or escaped
 // link still finds its node. Matching walks the map in RepositoryMap order and takes the first
-// node whose slug matches, so two names that differ only in characters the rule folds (Foo.Bar and
-// Foo+Bar) share a URL and it opens the first one; the round-trip test covers every node of a map
-// that has no such pair. A type's slug is TypeSlug: its RouteSlug when the builder set one, else
-// the slug of its full name (task 030). The builder sets a RouteSlug only on a generated-only type
-// whose full-name slug an earlier type already answers (handwritten types first): it gets
-// {slug}-generated (then -generated-2, -3, ...), so mapping generated code never moves a link a
-// handwritten type answered before, and a generated-only namesake still has a link that opens it.
+// node whose slug matches. TypeSlug uses the builder's RouteSlug when present, otherwise the
+// slug of the full name. The first handwritten type keeps the bare slug. Later handwritten
+// namesakes get numeric suffixes and generated-only namesakes get -generated, -generated-2, ...
 // The repository is never in the URL (D2): a link carries the node only and resolves against the
 // map the host holds now. A sub-path that matches no route shape, or names a node the map does not
 // have, is a NodeRouteMatch with a Message the pane shows; nothing throws. NodeRouteMatch.Key is the
