@@ -20,7 +20,7 @@ Implementer walk for task 052 in the claimed worktree.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The catalog takes its kind from each ModelReading. The three fake readers now exercise the smaller contracts. DiagramWorkspace.IsWatching and RepositoryRoot retain their test callers. The four comparison sites named on the card now share the same rule. Repo Explorer state and recent-root highlighting still use ordinal comparison outside those sites.
@@ -49,4 +49,5 @@ Diagrams links, catalog refresh and Repo Explorer history now compare roots with
 - Open: 2 suggestions (M1, M2). Fixed: 0. Wontfix: 0. No bugs.
 - M1: the packaged Diagrams readme still says a reader declares its `DiagramKind`.
 - M2: the recorded tests leave out the two existing files that cover the changed `TestProjectRule` and `RepositoryExplorer` code.
+- Round 2, effort 1, roster `general`, reviewed commit `050689b7d459b21c7a34549a23bbf87a0989e587`: disposition `clean`. Open: 0. Fixed: 2 suggestions (M1, M2). Wontfix: 0. No new findings. The round is under `review/round-2/`.
 - Fix pass 2 addressed M1 by documenting the kind on each reading and M2 by running and recording both missing suites. The round is under `review/round-1/`, and the framework is `review/review-framework.md`.
