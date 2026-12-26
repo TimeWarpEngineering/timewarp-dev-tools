@@ -1,5 +1,6 @@
 @namespace TimeWarp.DevTools.Diagrams.Components.Pages
 @inherits TimeWarpStateComponent
+@inject IServiceProvider Services
 @inject DiagramWorkspace DiagramWorkspace
 @inject IJSRuntime JSRuntime
 
@@ -31,9 +32,10 @@
   // The element the URL names gets a bar under the heading: its reference (click to copy) and, when
   // the Repo Explorer's map is of this repository and the element resolves to exactly one mapped type
   // (DiagramTypeLink.ForElement), an Open in Repo Explorer link to that type's pane. The source pane's
-  // file heading links the same way (DiagramTypeLink.ForFile). Once interactive the page dispatches
-  // LoadTypeMap, which brings the map in only when the host registers the Repo Explorer, so a host
-  // without it draws no link.
+  // file heading links the same way (DiagramTypeLink.ForFile). CheckedCatalogRoot tracks the last catalog root
+  // checked by LoadTypeMap. The interactive page requests the map when that root changes and on
+  // RepositoryExplorer.LoadCompleted. Each render compares the displayed catalog with the Explorer's
+  // requested root so the notice replaces both links even while a different repository is loading.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft, written from a finished load only when the box
@@ -41,6 +43,8 @@
   private string PathDraft = "";
   private ElementReference PageElementReference;
   private bool Subscribed;
+  private RepositoryExplorer? Explorer;
+  private string? CheckedCatalogRoot;
 
   private DiagramsState DiagramsState => GetState<DiagramsState>();
 
@@ -61,24 +65,41 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
-    if (!firstRender || !RendererInfo.IsInteractive)
+    if (!RendererInfo.IsInteractive)
     {
       return;
     }
 
-    DiagramWorkspace.CatalogChanged += OnCatalogChanged;
-    Subscribed = true;
-    await RefreshCatalogAsync();
-    try
+    if (firstRender)
     {
-      await using IJSObjectReference moduleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", DiagramViewport.ModulePath);
-      await moduleJSObjectReference.InvokeVoidAsync("attachCopy", PageElementReference);
-    }
-    catch (JSDisconnectedException)
-    {
+      if (Services.GetService<IDevToolsPluginRegistry>()?.Find(RepoExplorerPlugin.PluginId) is not null)
+      {
+        Explorer = Services.GetService<RepositoryExplorer>();
+        if (Explorer is not null)
+        {
+          Explorer.LoadCompleted += OnExplorerLoaded;
+        }
+      }
+
+      DiagramWorkspace.CatalogChanged += OnCatalogChanged;
+      Subscribed = true;
+      await RefreshCatalogAsync();
+      try
+      {
+        await using IJSObjectReference moduleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", DiagramViewport.ModulePath);
+        await moduleJSObjectReference.InvokeVoidAsync("attachCopy", PageElementReference);
+      }
+      catch (JSDisconnectedException)
+      {
+      }
     }
 
-    await DiagramsState.LoadTypeMap();
+    string? catalogRoot = DiagramsState.DiagramCatalogResult?.DiagramCatalog?.RepositoryRoot;
+    if (!IsLoading && !RepositoryRoots.AreEqual(CheckedCatalogRoot, catalogRoot))
+    {
+      CheckedCatalogRoot = catalogRoot;
+      await DiagramsState.LoadTypeMap();
+    }
   }
 
   protected override async Task OnParametersSetAsync()
@@ -105,12 +126,26 @@
     if (Subscribed)
     {
       DiagramWorkspace.CatalogChanged -= OnCatalogChanged;
+      if (Explorer is not null)
+      {
+        Explorer.LoadCompleted -= OnExplorerLoaded;
+      }
+
       Subscribed = false;
     }
 
     base.Dispose();
     GC.SuppressFinalize(this);
   }
+
+  private void OnExplorerLoaded() =>
+    _ = InvokeAsync(async () =>
+    {
+      if (Subscribed && DiagramsState.DiagramCatalogResult?.DiagramCatalog is not null)
+      {
+        await DiagramsState.LoadTypeMap();
+      }
+    });
 
   private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult) =>
     _ = InvokeAsync(RefreshCatalogAsync);
@@ -261,6 +296,9 @@
   @{
     DiagramCatalogResult? diagramCatalogResult = DiagramsState.DiagramCatalogResult;
     bool loading = IsLoading;
+    string? otherRoot = RepositoryRoots.Resolve(Explorer?.RepositoryRoot);
+    bool rootsDiffer = otherRoot is not null && diagramCatalogResult?.DiagramCatalog is { } shownCatalog
+      && !RepositoryRoots.AreEqual(otherRoot, shownCatalog.RepositoryRoot);
   }
   <header class="diagrams-header">
     <h1 class="diagrams-title">Diagrams</h1>
@@ -271,6 +309,12 @@
     }
     <button type="button" class="reload" data-qa="diagrams-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
   </header>
+  @if (!loading && rootsDiffer)
+  {
+    <p class="message" role="status" data-qa="diagrams-repository-mismatch">
+      Repo Explorer is using <span class="mono">@otherRoot</span>. Open the same repository in both plugins to see links.
+    </p>
+  }
   @if (!loading && DiagramsState.FailedDiagramCatalogResult is { } failedDiagramCatalogResult)
   {
     <p class="message" role="status" data-qa="diagrams-out-of-date">
@@ -455,7 +499,7 @@
         }
         @if (selectedDiagramEntry is DiagramEntry diagramEntryShown)
         {
-          RepositoryMap? linkRepositoryMap = DiagramTypeLink.IsSameRepository(DiagramsState.RepositoryMap, diagramCatalog) ? DiagramsState.RepositoryMap : null;
+          RepositoryMap? linkRepositoryMap = !rootsDiffer && DiagramTypeLink.IsSameRepository(DiagramsState.RepositoryMap, diagramCatalog) ? DiagramsState.RepositoryMap : null;
           <div class="diagram-heading">
             @ToggleListButton
             <h2 class="diagram-name" data-qa="diagrams-selected-name">@diagramEntryShown.Name</h2>

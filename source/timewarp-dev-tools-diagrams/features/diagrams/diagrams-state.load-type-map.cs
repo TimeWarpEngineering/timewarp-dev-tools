@@ -3,7 +3,9 @@
 #endregion
 
 #region Design
-// Task 028. The page dispatches this once it is interactive. Only a host that registers the Repo
+// The interactive page requests the map when the catalog root changes or Repo Explorer completes
+// a load. Different roots clear the map without starting a load. After the await both roots must
+// still match the original catalog root before we store the result. Only a host that registers the Repo
 // Explorer plugin (IDevToolsPluginRegistry.Find) gets a map: a host with Diagrams and no Repo Explorer
 // leaves RepositoryMap null, so the page draws no link and behaves as before. The map is the Repo
 // Explorer's own (RepositoryExplorer, one load per repository shared with its page), so following a
@@ -35,8 +37,19 @@ partial class DiagramsState
           return;
         }
 
+        string? catalogRoot = DiagramsState.DiagramCatalogResult?.DiagramCatalog?.RepositoryRoot;
+        if (catalogRoot is null || !RepositoryRoots.AreEqual(catalogRoot, RepositoryRoots.Resolve(repositoryExplorer.RepositoryRoot)))
+        {
+          DiagramsState.RepositoryMap = null;
+          return;
+        }
+
         RepositoryExplorerResult repositoryExplorerResult = await repositoryExplorer.LatestAsync(repositoryExplorer.GetAsync());
-        DiagramsState.RepositoryMap = repositoryExplorerResult.RepositoryMap;
+        if (RepositoryRoots.AreEqual(catalogRoot, DiagramsState.DiagramCatalogResult?.DiagramCatalog?.RepositoryRoot)
+          && RepositoryRoots.AreEqual(catalogRoot, RepositoryRoots.Resolve(repositoryExplorer.RepositoryRoot)))
+        {
+          DiagramsState.RepositoryMap = repositoryExplorerResult.RepositoryMap;
+        }
       }
     }
   }

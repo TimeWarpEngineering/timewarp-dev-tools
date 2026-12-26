@@ -140,6 +140,9 @@ serviceCollection.TryAddEnumerable(ServiceDescriptor.Singleton<IRelatedLinkContr
 - A contributor that throws, or does not answer within the Repo Explorer's
   `RelatedLinksTimeoutMilliseconds`, gets a one-line failure note under its heading. The rest of
   the pane renders.
+- Return your contributor's full repository path from `RepositoryRoot` so Repo Explorer can name
+  it when the repositories differ. Leave it null if your contributor works across repositories.
+  Reading this property must never start a load.
 - Raise `LinksChanged` when your answers may have changed (a live reload). The pane asks again for
   the node on screen.
 

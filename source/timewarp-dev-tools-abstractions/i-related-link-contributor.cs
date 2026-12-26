@@ -13,6 +13,8 @@
 // waits a bounded time and shows a short failure note instead. LinksChanged tells the asking view
 // that an answer it holds may be stale (a live reload, a load that finished after a time-out), so
 // it asks again for the node on screen; it may fire on any thread.
+// RepositoryRoot lets a view explain missing links without starting a load. Contributors that work
+// across repositories leave it null.
 #endregion
 
 namespace TimeWarp.DevTools;
@@ -20,6 +22,8 @@ namespace TimeWarp.DevTools;
 public interface IRelatedLinkContributor
 {
   string Group { get; }
+
+  string? RepositoryRoot => null;
 
   event Action? LinksChanged;
 
