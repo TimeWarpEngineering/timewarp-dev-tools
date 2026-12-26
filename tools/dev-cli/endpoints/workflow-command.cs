@@ -126,7 +126,7 @@ public sealed partial class WorkflowCommand : ICommand<Unit>
         return;
       }
 
-      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), Ct)))
+      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal, RepoCleanService).Handle(new BuildCommand(), Ct)))
       {
         return;
       }
