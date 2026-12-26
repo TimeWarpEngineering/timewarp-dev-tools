@@ -17,8 +17,8 @@
 // keeps the file's models stale too. A model is removed only when its file is deleted, or the file
 // is read, parses, and no longer holds it. A re-read model keeps the id of
 // the entry it replaces (the same id, or the file's only model of that kind, renamed), so the page
-// keeps it selected. RereadSolution redraws the
-// solution diagrams after a project or solution file changes.
+// keeps it selected. Live files must sit under a project folder listed in DiagramCatalog.ProjectPaths.
+// RereadSolution redraws solution diagrams using those paths. Membership changes require BuildAsync.
 // A file under bin, obj, or a folder starting with a dot is not a model file.
 #endregion
 
@@ -85,6 +85,11 @@ public sealed class DiagramCatalogBuilder
   {
     ArgumentNullException.ThrowIfNull(diagramCatalog);
     ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+    if (!IsLiveModelFile(diagramCatalog, filePath))
+    {
+      return diagramCatalog;
+    }
+
     string relativePath = DiagramReferences.RelativePath(diagramCatalog.RepositoryRoot, filePath);
     DiagramEntry[] previousDiagramEntries = [.. diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram && diagramEntry.RelativePath == relativePath)];
     bool exists = File.Exists(filePath);
@@ -136,6 +141,17 @@ public sealed class DiagramCatalogBuilder
     return diagramCatalog with { Entries = diagramEntries, Version = version };
   }
 
+  internal static bool IsLiveModelFile(DiagramCatalog diagramCatalog, string filePath) =>
+    IsModelFile(diagramCatalog.RepositoryRoot, filePath)
+    && diagramCatalog.ProjectPaths.Any(projectPath => IsUnder(Path.GetDirectoryName(projectPath)!, filePath));
+
+  internal static bool IsUnder(string folder, string filePath)
+  {
+    string relative = Path.GetRelativePath(folder, filePath);
+    return !Path.IsPathRooted(relative) && relative != ".." && relative != "."
+      && !relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+  }
+
   public static bool IsModelFile(string repositoryRoot, string filePath)
   {
     if (!filePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
@@ -143,14 +159,24 @@ public sealed class DiagramCatalogBuilder
       return false;
     }
 
-    string relativePath = Path.GetRelativePath(repositoryRoot, filePath);
+    return IsModelFolder(repositoryRoot, Path.GetDirectoryName(Path.GetFullPath(filePath))!);
+  }
+
+  internal static bool IsModelFolder(string repositoryRoot, string folder)
+  {
+    string relativePath = Path.GetRelativePath(repositoryRoot, folder);
+    if (relativePath == ".")
+    {
+      return true;
+    }
+
     if (relativePath.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relativePath))
     {
       return false;
     }
 
     string[] segments = relativePath.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
-    return !segments[..^1].Any(segment => segment.StartsWith('.') || segment.Equals("bin", StringComparison.OrdinalIgnoreCase) || segment.Equals("obj", StringComparison.OrdinalIgnoreCase));
+    return !segments.Any(segment => segment.StartsWith('.') || segment.Equals("bin", StringComparison.OrdinalIgnoreCase) || segment.Equals("obj", StringComparison.OrdinalIgnoreCase));
   }
 
   private List<DiagramEntry> ReadSolution(string repositoryRoot, string solutionPath, IEnumerable<string> projectPaths)
