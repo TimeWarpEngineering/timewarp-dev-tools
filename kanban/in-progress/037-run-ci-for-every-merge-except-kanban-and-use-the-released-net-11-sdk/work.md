@@ -4,6 +4,7 @@
 - Implementation on 2026-12-27 in the task 037 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-26T17:50:11Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:44:23Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1c3dbeb8-6248-4f16-b1e9-fde15362af59, max-turns 80, artifacts verdict.json — 2026-12-26T22:46:30Z
 
 ## Goal (implementer restatement)
 
@@ -16,6 +17,10 @@ Run CI for every merge except `kanban/`, and use the released .NET 11 SDK.
 - Replace the allow list with `paths-ignore: ['kanban/**']`.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -32,3 +37,11 @@ Pushes to master and main now run CI for any change outside `kanban/`, so a docu
 - `./bin/dev build` passed on SDK 11.0.101 with zero warnings and zero errors.
 - No production source or test files changed, so no targeted runfiles apply.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and three warnings (build-code-style, pull-request-id-token and written-paths). The workflow retained the new filter and SDK settings.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewed commit `1bdc860`.
+- Findings: 0 bugs, 0 suggestions, 0 nits. Disposition: `clean`.
+- The restatement matches the task. No misread.
+- The branch merges with origin/master (`75801fb`) without conflicts. Outside `kanban/`, the merge changes only the workflow and the two preview settings.
+- Records: `review/review-framework.md` and `review/round-1/`.
