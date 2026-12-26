@@ -7,7 +7,14 @@
 
   <ItemGroup>
     <Using Include="Microsoft.Playwright" />
-    <Using Remove="Shouldly" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="bunit" />
+    <PackageReference Include="TimeWarp.Amuru.Tools" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <ProjectReference Include="../../source/timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj" />
+    <ProjectReference Include="../../source/timewarp-dev-tools-state/timewarp-dev-tools-state.csproj" />
+    <ProjectReference Include="../../source/timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj" />
     <Using Remove="TimeWarp.Jaribu" />
     <Using Remove="TimeWarp.Jaribu.TestRunner" />
     <PackageReference Include="Microsoft.Playwright" />

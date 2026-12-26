@@ -7,6 +7,7 @@
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -44,6 +45,8 @@ return await RunAllTests();
 
 namespace RepoExplorerTree_
 {
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Collections.Immutable;
   using AngleSharp.Dom;
   using Bunit;
@@ -125,26 +128,26 @@ namespace RepoExplorerTree_
 
       await ClickNodeAsync(renderedComponent, "project:source/app-domain/app-domain.csproj");
 
-      renderedComponent.WaitForAssertion(() => Project(renderedComponent, "app-domain").GetAttribute("data-open").ShouldBe("true"), Wait);
+      await renderedComponent.WaitForAssertionAsync(() => Project(renderedComponent, "app-domain").GetAttribute("data-open").ShouldBe("true"), Wait);
       Project(renderedComponent, "app-web").GetAttribute("data-open").ShouldBe("false");
       Node(renderedComponent, "project:source/app-domain/app-domain.csproj").GetAttribute("aria-expanded").ShouldBe("true");
       SliceCounts(renderedComponent).ShouldBe(["Orders/Product=2", "Applications/Platform=1", "Substrate/Substrate=1", "Outside slices/Outside=1"]);
       renderedComponent.FindAll("[data-qa=repo-explorer-type]").ShouldBeEmpty();
-      renderedComponent.WaitForAssertion(() => Selection(renderedComponent).ShouldBe("app-domain|project|source/app-domain/app-domain.csproj"), Wait);
+      await renderedComponent.WaitForAssertionAsync(() => Selection(renderedComponent).ShouldBe("app-domain|project|source/app-domain/app-domain.csproj"), Wait);
 
       await ClickNodeAsync(renderedComponent, "project:source/app-domain/app-domain.csproj|slice:Product:Orders");
 
-      renderedComponent.WaitForAssertion(() => TypeNames(renderedComponent).ShouldBe(["App.Features.Orders.Order", "App.Features.Orders.OrderLine"]), Wait);
-      renderedComponent.WaitForAssertion(() => Selection(renderedComponent).ShouldBe("Orders|slice, product|source/app-domain/app-domain.csproj"), Wait);
+      await renderedComponent.WaitForAssertionAsync(() => TypeNames(renderedComponent).ShouldBe(["App.Features.Orders.Order", "App.Features.Orders.OrderLine"]), Wait);
+      await renderedComponent.WaitForAssertionAsync(() => Selection(renderedComponent).ShouldBe("Orders|slice, product|source/app-domain/app-domain.csproj"), Wait);
 
       await ClickNodeAsync(renderedComponent, "project:source/app-domain/app-domain.csproj");
 
-      renderedComponent.WaitForAssertion(() => Project(renderedComponent, "app-domain").GetAttribute("data-open").ShouldBe("false"), Wait);
+      await renderedComponent.WaitForAssertionAsync(() => Project(renderedComponent, "app-domain").GetAttribute("data-open").ShouldBe("false"), Wait);
       renderedComponent.FindAll("[data-qa=repo-explorer-slice]").ShouldBeEmpty();
 
       await ClickNodeAsync(renderedComponent, "project:source/app-domain/app-domain.csproj");
 
-      renderedComponent.WaitForAssertion(() => TypeNames(renderedComponent).ShouldBe(["App.Features.Orders.Order", "App.Features.Orders.OrderLine"]), Wait);
+      await renderedComponent.WaitForAssertionAsync(() => TypeNames(renderedComponent).ShouldBe(["App.Features.Orders.Order", "App.Features.Orders.OrderLine"]), Wait);
     }
 
     public static async Task TypeRow_Should_ShowItsSummaryAndItsPaneInPlaceOfTheOverview()
@@ -272,7 +275,7 @@ namespace RepoExplorerTree_
       repositoryMap.Projects.Single(projectMap => projectMap.Name == "app-specs").Slices.Select(sliceMap => sliceMap.Label).ShouldBe(["Outside slices"]);
 
       AdhocWorkspace emptyAdhocWorkspace = new();
-      InMemoryRepositoryLoader.AddProject(emptyAdhocWorkspace, RepositoryRoot, "source/app-empty", "app-empty", null);
+      AddProject(emptyAdhocWorkspace, RepositoryRoot, "source/app-empty", "app-empty", null, []);
       RepositoryLoad emptyRepositoryLoad = RepositoryLoad.FromSolution(emptyAdhocWorkspace.CurrentSolution, Path.Combine(RepositoryRoot, "empty.slnx"), ImmutableArray<string>.Empty, emptyAdhocWorkspace);
       RepositoryMap emptyRepositoryMap = await RepositoryMapBuilder.BuildAsync(RepositoryRoot, emptyRepositoryLoad, null, cancellationTokenSource.Token);
 
@@ -405,19 +408,7 @@ namespace RepoExplorerTree_
       hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
   }
 
@@ -429,7 +420,7 @@ namespace RepoExplorerTree_
       AdhocWorkspace adhocWorkspace = new();
       AddProject
       (
-        adhocWorkspace, repositoryRoot, "source/app-domain", "app-domain", null,
+        adhocWorkspace, repositoryRoot, "source/app-domain", "app-domain", null, [],
         ("orders.cs", "namespace App.Features.Orders;\n\npublic class Order;\npublic record OrderLine;\n"),
         ("platform.cs", "namespace App.Features.Applications;\n\npublic class ApplicationState;\n"),
         ("substrate.cs", "namespace App.Features;\n\npublic class BaseComponent;\n"),
@@ -437,28 +428,15 @@ namespace RepoExplorerTree_
       );
       AddProject
       (
-        adhocWorkspace, repositoryRoot, "source/app-web", "app-web", null,
+        adhocWorkspace, repositoryRoot, "source/app-web", "app-web", null, [],
         ("orders-page.cs", "namespace App.Features.Orders.Pages;\n\npublic class OrdersPage;\n"),
         ("billing.cs", "namespace App.Features.Billing;\n\npublic class Invoice;\n"),
         ("program.cs", "namespace App.Web;\n\npublic class WebHost;\n")
       );
-      AddProject(adhocWorkspace, repositoryRoot, "source/app-specs", "app-specs", jaribu, ("specs.cs", "namespace App.Specs;\n\npublic class DomainSpecs;\n"));
-      AddProject(adhocWorkspace, repositoryRoot, "tests/app-tests", "app-tests", jaribu, ("tests.cs", "namespace App.Tests;\n\npublic class OrderTests;\npublic class InvoiceTests;\n"));
-      AddProject(adhocWorkspace, repositoryRoot, "tests/legacy-checks", "legacy-checks", null, ("checks.cs", "namespace App.Checks;\n\npublic class LegacyCheck;\n"));
+      AddProject(adhocWorkspace, repositoryRoot, "source/app-specs", "app-specs", jaribu, [], ("specs.cs", "namespace App.Specs;\n\npublic class DomainSpecs;\n"));
+      AddProject(adhocWorkspace, repositoryRoot, "tests/app-tests", "app-tests", jaribu, [], ("tests.cs", "namespace App.Tests;\n\npublic class OrderTests;\npublic class InvoiceTests;\n"));
+      AddProject(adhocWorkspace, repositoryRoot, "tests/legacy-checks", "legacy-checks", null, [], ("checks.cs", "namespace App.Checks;\n\npublic class LegacyCheck;\n"));
       return Task.FromResult(RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, Path.Combine(repositoryRoot, "tree-repository.slnx"), ImmutableArray<string>.Empty, adhocWorkspace));
-    }
-
-    internal static void AddProject(AdhocWorkspace adhocWorkspace, string repositoryRoot, string folder, string name, string? referencePath, params (string FileName, string Text)[] documents)
-    {
-      string projectFolder = Path.Combine(repositoryRoot, folder);
-      ProjectInfo projectInfo = ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, name, name, LanguageNames.CSharp, filePath: Path.Combine(projectFolder, name + ".csproj"))
-        .WithDefaultNamespace("App")
-        .WithMetadataReferences(referencePath is null ? [] : [MetadataReference.CreateFromFile(referencePath)]);
-      Project project = adhocWorkspace.AddProject(projectInfo);
-      foreach ((string fileName, string text) in documents)
-      {
-        adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), fileName, filePath: Path.Combine(projectFolder, fileName), loader: TextLoader.From(TextAndVersion.Create(SourceText.From(text), VersionStamp.Default))));
-      }
     }
   }
 }

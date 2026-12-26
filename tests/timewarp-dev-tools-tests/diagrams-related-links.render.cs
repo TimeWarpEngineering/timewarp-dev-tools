@@ -9,6 +9,7 @@
 #:project $(SourceDirectory)timewarp-dev-tools-diagrams/timewarp-dev-tools-diagrams.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
 #:project $(TestsDirectory)timewarp-dev-tools-diagrams-test-providers/timewarp-dev-tools-diagrams-test-providers.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -39,6 +40,8 @@ return await RunAllTests();
 
 namespace DiagramsRelatedLinks_
 {
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Collections.Immutable;
   using AngleSharp.Dom;
   using Bunit;
@@ -245,35 +248,10 @@ namespace DiagramsRelatedLinks_
     }
   }
 
-  file sealed class RoutedPage
+  file sealed class RoutedPage(BunitContext bunitContext, string subPath)
+    : RoutedPage<RepoExplorerPage>(bunitContext, subPath, new RepoExplorerPlugin(), "[data-qa=repo-explorer-tree]", seconds: 60)
   {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(60);
-    private readonly RepoExplorerPlugin RepoExplorerPlugin = new();
-    private readonly IRenderedComponent<CascadingValue<DevToolsPluginContext>> RenderedComponent;
-    private readonly NavigationManager NavigationManager;
-
-    private RoutedPage(BunitContext bunitContext, string subPath)
-    {
-      NavigationManager = bunitContext.Services.GetRequiredService<NavigationManager>();
-      NavigationManager.NavigateTo(Link(subPath));
-      RenderedComponent = bunitContext.Render<CascadingValue<DevToolsPluginContext>>
-      (
-        componentParameterCollectionBuilder => componentParameterCollectionBuilder
-          .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
-          .AddChildContent<RepoExplorerPage>()
-      );
-      RenderedComponent.WaitForAssertion(() => RenderedComponent.Find("[data-qa=repo-explorer-tree]").ShouldNotBeNull(), Wait);
-    }
-
     public static RoutedPage Render(BunitContext bunitContext, string subPath) => new(bunitContext, subPath);
-
-    public IElement Find(string selector) => RenderedComponent.Find(selector);
-
-    public IReadOnlyList<IElement> FindAll(string selector) => RenderedComponent.FindAll(selector);
-
-    public Task WaitForAssertionAsync(Action assertion) => RenderedComponent.WaitForAssertionAsync(assertion, Wait);
-
-    public void WaitForAssertion(Action assertion) => RenderedComponent.WaitForAssertion(assertion, Wait);
 
     public void WaitForPane(string pane) =>
       WaitForAssertion(() => Find("[data-qa=repo-explorer-pane]").GetAttribute("data-pane").ShouldBe(pane, Find("[data-qa=repo-explorer-detail]").TextContent));
@@ -295,31 +273,6 @@ namespace DiagramsRelatedLinks_
     ];
 
     public Task ClickAsync(string selector) => RenderedComponent.InvokeAsync(() => Find(selector).ClickAsync(new()));
-
-    public Task FollowAsync() =>
-      RenderedComponent.InvokeAsync
-      (
-        () =>
-        {
-          string relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-          string path = relative.Split('#', '?')[0];
-          string subPath = path.Length > RepoExplorerPlugin.Id.Length ? path[(RepoExplorerPlugin.Id.Length + 1)..] : "";
-          RenderedComponent.Render
-          (
-            componentParameterCollectionBuilder => componentParameterCollectionBuilder
-              .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
-              .AddChildContent<RepoExplorerPage>()
-          );
-        }
-      );
-
-    public async Task NavigateAsync(string subPath)
-    {
-      NavigationManager.NavigateTo(Link(subPath));
-      await FollowAsync();
-    }
-
-    private string Link(string subPath) => new DevToolsPluginContext(RepoExplorerPlugin, subPath).Link(subPath);
   }
 
   file static class RelatedLinksHost
@@ -363,34 +316,13 @@ namespace DiagramsRelatedLinks_
 
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
 
     public static string Fixture(string name)
     {
-      DirectoryInfo? directoryInfo = new FileInfo(ThisFile()).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      string root = directoryInfo?.FullName ?? throw new InvalidOperationException("No timewarp-dev-tools.slnx above the test file.");
-      return Path.Combine(root, "tests", "fixtures", "diagrams", name);
+      return Path.Combine(RepoRoot(), "tests", "fixtures", "diagrams", name);
     }
-
-    private static string ThisFile([CallerFilePath] string callerPath = "") => callerPath;
   }
 
   file sealed class FailingRepositoryLoader : IRepositoryLoader
@@ -399,34 +331,5 @@ namespace DiagramsRelatedLinks_
 
     public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken) =>
       throw new InvalidOperationException(FailureMessage);
-  }
-
-  file sealed class FileRepositoryLoader : IRepositoryLoader
-  {
-    public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
-    {
-      string[] solutionPaths = Directory.GetFiles(repositoryRoot, "*.slnx");
-      if (solutionPaths.Length == 0)
-      {
-        return Task.FromResult(RepositoryLoad.FromMessage($"No .slnx file at the repository root {repositoryRoot}."));
-      }
-
-      AdhocWorkspace adhocWorkspace = new();
-      foreach (string projectPath in Directory.GetFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-      {
-        string projectName = Path.GetFileNameWithoutExtension(projectPath);
-        Project project = adhocWorkspace.AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, projectName, projectName, LanguageNames.CSharp, filePath: projectPath));
-        IEnumerable<string> documentPaths = Directory.GetFiles(Path.GetDirectoryName(projectPath)!, "*.cs", SearchOption.AllDirectories)
-          .Where(documentPath => !documentPath.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) && !documentPath.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-          .Order(StringComparer.Ordinal);
-        foreach (string documentPath in documentPaths)
-        {
-          SourceText sourceText = SourceText.From(File.ReadAllText(documentPath));
-          adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), Path.GetFileName(documentPath), filePath: documentPath, loader: TextLoader.From(TextAndVersion.Create(sourceText, VersionStamp.Default))));
-        }
-      }
-
-      return Task.FromResult(RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, solutionPaths[0], ImmutableArray<string>.Empty, adhocWorkspace));
-    }
   }
 }

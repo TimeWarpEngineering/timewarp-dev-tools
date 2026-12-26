@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-tests-03:** About 2,400 lines of test setup are copies, and fixes in one copy do not reach the others.
-- [ ] **RR-tests-05:** Dependency rules are checked in five partial tests, and three intended rules have no complete check.
-- [ ] **RR-tests-06:** Four small test leftovers can be corrected or deleted.
+- [x] **RR-tests-03:** About 2,400 lines of test setup are copies, and fixes in one copy do not reach the others.
+- [x] **RR-tests-05:** Dependency rules are checked in five partial tests, and three intended rules have no complete check.
+- [x] **RR-tests-06:** Four small test leftovers can be corrected or deleted.
 
 ## What to do
 

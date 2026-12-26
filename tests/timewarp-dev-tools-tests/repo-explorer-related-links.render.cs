@@ -7,6 +7,7 @@
 #:package TimeWarp.Mediator.Generators
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -38,6 +39,8 @@ return await RunAllTests();
 
 namespace RepoExplorerRelatedLinks_
 {
+  using TimeWarp.DevTools.TestSupport;
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Collections.Concurrent;
   using System.Collections.Immutable;
   using AngleSharp.Dom;
@@ -335,35 +338,12 @@ namespace RepoExplorerRelatedLinks_
     public void RaiseLinksChanged() => LinksChanged?.Invoke();
   }
 
-  file sealed class RoutedPage
+  file sealed class RoutedPage(BunitContext bunitContext, string subPath)
+    : RoutedPage<RepoExplorerPage>(bunitContext, subPath, new RepoExplorerPlugin(), "[data-qa=repo-explorer-tree]")
   {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
-    private readonly RepoExplorerPlugin RepoExplorerPlugin = new();
-    private readonly IRenderedComponent<CascadingValue<DevToolsPluginContext>> RenderedComponent;
-    private readonly NavigationManager NavigationManager;
-
-    private RoutedPage(BunitContext bunitContext, string subPath)
-    {
-      NavigationManager = bunitContext.Services.GetRequiredService<NavigationManager>();
-      NavigationManager.NavigateTo(Link(subPath));
-      RenderedComponent = bunitContext.Render<CascadingValue<DevToolsPluginContext>>
-      (
-        componentParameterCollectionBuilder => componentParameterCollectionBuilder
-          .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
-          .AddChildContent<RepoExplorerPage>()
-      );
-      RenderedComponent.WaitForAssertion(() => RenderedComponent.Find("[data-qa=repo-explorer-tree]").ShouldNotBeNull(), Wait);
-    }
-
     public static RoutedPage Render(BunitContext bunitContext, string subPath) => new(bunitContext, subPath);
 
     public IRenderedComponent<RepoExplorerDetail> DetailRenderedComponent => RenderedComponent.FindComponent<RepoExplorerDetail>();
-
-    public IElement Find(string selector) => RenderedComponent.Find(selector);
-
-    public IReadOnlyList<IElement> FindAll(string selector) => RenderedComponent.FindAll(selector);
-
-    public void WaitForAssertion(Action assertion) => RenderedComponent.WaitForAssertion(assertion, Wait);
 
     public void WaitForPane(string pane) =>
       WaitForAssertion(() => Find("[data-qa=repo-explorer-pane]").GetAttribute("data-pane").ShouldBe(pane, Find("[data-qa=repo-explorer-detail]").TextContent));
@@ -383,31 +363,6 @@ namespace RepoExplorerRelatedLinks_
 
     public string[] Failures(string group) =>
       [.. FindAll($"[data-qa=repo-explorer-related][data-group=\"{group}\"] [data-qa=repo-explorer-related-failure]").Select(element => element.TextContent)];
-
-    public Task FollowAsync() =>
-      RenderedComponent.InvokeAsync
-      (
-        () =>
-        {
-          string relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-          string path = relative.Split('#', '?')[0];
-          string subPath = path.Length > RepoExplorerPlugin.Id.Length ? path[(RepoExplorerPlugin.Id.Length + 1)..] : "";
-          RenderedComponent.Render
-          (
-            componentParameterCollectionBuilder => componentParameterCollectionBuilder
-              .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
-              .AddChildContent<RepoExplorerPage>()
-          );
-        }
-      );
-
-    public async Task NavigateAsync(string subPath)
-    {
-      NavigationManager.NavigateTo(Link(subPath));
-      await FollowAsync();
-    }
-
-    private string Link(string subPath) => new DevToolsPluginContext(RepoExplorerPlugin, subPath).Link(subPath);
   }
 
   file static class RelatedLinksHost
@@ -428,19 +383,7 @@ namespace RepoExplorerRelatedLinks_
       hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddRepoExplorer(repositoryRoot));
       hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
-      ServiceCollection serviceCollection = new();
-      serviceCollection.AddRazorComponents().AddInteractiveServerComponents();
-      HashSet<Type> serverTypes = [.. serviceCollection.Select(serviceDescriptor => serviceDescriptor.ServiceType)];
-
-      BunitContext bunitContext = new();
-      bunitContext.JSInterop.Mode = JSRuntimeMode.Loose;
-      foreach (ServiceDescriptor serviceDescriptor in hostApplicationBuilder.Services.Where(serviceDescriptor => !serverTypes.Contains(serviceDescriptor.ServiceType)))
-      {
-        bunitContext.Services.Add(serviceDescriptor);
-      }
-
-      bunitContext.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
-      return bunitContext;
+      return TestHosts.NewContext(hostApplicationBuilder.Services);
     }
   }
 

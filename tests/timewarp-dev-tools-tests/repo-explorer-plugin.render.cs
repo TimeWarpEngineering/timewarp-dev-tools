@@ -8,6 +8,7 @@
 #:package TimeWarp.Amuru
 #:project $(SourceDirectory)timewarp-dev-tools-shell/timewarp-dev-tools-shell.csproj
 #:project $(SourceDirectory)timewarp-dev-tools-repo-explorer/timewarp-dev-tools-repo-explorer.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -17,8 +18,8 @@
 #region Design
 // The standalone host registers the plugin with no path (it reads RepoExplorer:RepositoryRoot),
 // so this file builds its own host and adds the plugin with the fixture repository at
-// tests/fixtures/repo-explorer/sample-repository. One test reads the standalone host's sources to
-// check that registration. SetupOnce restores the fixture (no package, so no network) and fetches
+// tests/fixtures/repo-explorer/sample-repository.
+// SetupOnce restores the fixture (no package, so no network) and fetches
 // the prerendered page once, keeping the map that host's RepositoryExplorer built: a workspace load
 // takes seconds and every assertion reads the same map. Warm the host before checking the map or a
 // message. A held load checks the first response separately. The tree opens collapsed at the project level (task 019) and the Routes group's areas start
@@ -35,6 +36,7 @@ return await RunAllTests();
 
 namespace RepoExplorerPlugin_
 {
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using System.Globalization;
   using System.Text.Json;
   using Microsoft.AspNetCore.Builder;
@@ -256,16 +258,6 @@ namespace RepoExplorerPlugin_
       html.ShouldContain("data-qa=\"repo-explorer-chooser\"");
       html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
-
-    public static async Task StandaloneHost_Should_RegisterTheRepoExplorerFromConfiguration()
-    {
-      string program = await File.ReadAllTextAsync(RepoExplorerHost.RepoFile("source", "timewarp-dev-tools-host", "program.cs"));
-      string project = await File.ReadAllTextAsync(RepoExplorerHost.RepoFile("source", "timewarp-dev-tools-host", "timewarp-dev-tools-host.csproj"));
-
-      program.ShouldContain("devToolsBuilder.AddRepoExplorer()");
-      project.ShouldContain("timewarp-dev-tools-repo-explorer.csproj");
-      project.ShouldContain("<IsPackable>false</IsPackable>");
-    }
   }
 
   file sealed class HeldRepositoryLoader : IRepositoryLoader
@@ -331,7 +323,7 @@ namespace RepoExplorerPlugin_
       return await httpClient.GetStringAsync(new Uri("/repo-explorer", UriKind.Relative));
     }
 
-    public static string FixtureRoot() => RepoFile("tests", "fixtures", "repo-explorer", "sample-repository");
+    public static string FixtureRoot() => Path.Combine(RepoRoot(), "tests", "fixtures", "repo-explorer", "sample-repository");
 
     public static string FixtureSolution() => Path.Combine(FixtureRoot(), "sample-repository.slnx");
 
@@ -351,19 +343,5 @@ namespace RepoExplorerPlugin_
       int start = html.IndexOf('>', markerIndex) + 1;
       return html[start..html.IndexOf('<', start)];
     }
-
-    public static string RepoFile(params string[] parts)
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(ThisFile()).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      string root = directoryInfo?.FullName ?? throw new InvalidOperationException("No timewarp-dev-tools.slnx above the test file.");
-      return Path.Combine([root, .. parts]);
-    }
-
-    private static string ThisFile([CallerFilePath] string callerPath = "") => callerPath;
   }
 }

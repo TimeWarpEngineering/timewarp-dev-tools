@@ -44,7 +44,7 @@ namespace StoreBadge_
     {
       const string storeId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
       int hue = StoreBadge.Hue(storeId);
-      StoreBadge.Hue(storeId).ShouldBe(hue);
+      hue.ShouldBe(1);
       hue.ShouldBeGreaterThanOrEqualTo(0);
       hue.ShouldBeLessThan(StoreBadge.HueCount);
       StoreBadge.Hue("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb").ShouldBeGreaterThanOrEqualTo(0);

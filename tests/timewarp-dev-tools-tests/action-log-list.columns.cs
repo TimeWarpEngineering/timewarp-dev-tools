@@ -3,6 +3,7 @@
 #:package TimeWarp.Jaribu
 #:package Shouldly
 #:project $(SourceDirectory)timewarp-dev-tools-state/timewarp-dev-tools-state.csproj
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -26,6 +27,7 @@ return await RunAllTests();
 
 namespace ActionLogList_
 {
+  using static TimeWarp.DevTools.TestSupport.TestRepository;
   using TimeWarp.DevTools.State.Features.Inspector;
 
   [TestTag("State")]
@@ -125,17 +127,6 @@ namespace ActionLogList_
 
     private static string ReadComponent(string fileName) =>
       NormalizeNewlines(File.ReadAllText(Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-state", "components", "inspector", fileName)));
-
-    private static string RepoRoot([CallerFilePath] string callerPath = "")
-    {
-      DirectoryInfo? directoryInfo = new FileInfo(callerPath).Directory;
-      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-dev-tools.slnx")))
-      {
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      return directoryInfo?.FullName ?? throw new InvalidOperationException("Repository root not found from " + callerPath);
-    }
 
     private static string CustomProperty(string css, string name)
     {
