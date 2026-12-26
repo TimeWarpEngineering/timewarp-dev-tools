@@ -32,9 +32,10 @@
   // The element the URL names gets a bar under the heading: its reference (click to copy) and, when
   // the Repo Explorer's map is of this repository and the element resolves to exactly one mapped type
   // (DiagramTypeLink.ForElement), an Open in Repo Explorer link to that type's pane. The source pane's
-  // file heading links the same way (DiagramTypeLink.ForFile). Once interactive the page dispatches
-  // LoadTypeMap, which brings the map in only when the host registers the Repo Explorer, so a host
-  // without it draws no link.
+  // file heading links the same way (DiagramTypeLink.ForFile). CheckedCatalogRoot tracks the last catalog root
+  // checked by LoadTypeMap. The interactive page requests the map when that root changes and on
+  // RepositoryExplorer.LoadCompleted. Each render compares the displayed catalog with the Explorer's
+  // requested root so the notice replaces both links even while a different repository is loading.
   [CascadingParameter] public DevToolsPluginContext? CascadedDevToolsPluginContext { get; set; }
 
   // Text in the path box: component-local draft, written from a finished load only when the box
@@ -295,6 +296,9 @@
   @{
     DiagramCatalogResult? diagramCatalogResult = DiagramsState.DiagramCatalogResult;
     bool loading = IsLoading;
+    string? otherRoot = RepositoryRoots.Resolve(Explorer?.RepositoryRoot);
+    bool rootsDiffer = otherRoot is not null && diagramCatalogResult?.DiagramCatalog is { } shownCatalog
+      && !RepositoryRoots.AreEqual(otherRoot, shownCatalog.RepositoryRoot);
   }
   <header class="diagrams-header">
     <h1 class="diagrams-title">Diagrams</h1>
@@ -305,8 +309,7 @@
     }
     <button type="button" class="reload" data-qa="diagrams-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
   </header>
-  @if (!loading && diagramCatalogResult?.DiagramCatalog is { } shownCatalog
-    && RepositoryRoots.Resolve(Explorer?.RepositoryRoot) is string otherRoot && !RepositoryRoots.AreEqual(otherRoot, shownCatalog.RepositoryRoot))
+  @if (!loading && rootsDiffer)
   {
     <p class="message" role="status" data-qa="diagrams-repository-mismatch">
       Repo Explorer is using <span class="mono">@otherRoot</span>. Open the same repository in both plugins to see links.
@@ -496,7 +499,7 @@
         }
         @if (selectedDiagramEntry is DiagramEntry diagramEntryShown)
         {
-          RepositoryMap? linkRepositoryMap = DiagramTypeLink.IsSameRepository(DiagramsState.RepositoryMap, diagramCatalog) ? DiagramsState.RepositoryMap : null;
+          RepositoryMap? linkRepositoryMap = !rootsDiffer && DiagramTypeLink.IsSameRepository(DiagramsState.RepositoryMap, diagramCatalog) ? DiagramsState.RepositoryMap : null;
           <div class="diagram-heading">
             @ToggleListButton
             <h2 class="diagram-name" data-qa="diagrams-selected-name">@diagramEntryShown.Name</h2>

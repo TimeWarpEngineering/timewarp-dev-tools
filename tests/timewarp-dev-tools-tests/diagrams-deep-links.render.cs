@@ -216,6 +216,31 @@ namespace DiagramsDeepLinks_
       routedPage.FindAll("[data-qa=diagrams-open-in-repo-explorer]").ShouldBeEmpty();
     }
 
+    public static async Task LoadingAnotherExplorerRoot_Should_HideBothLinksOnRender()
+    {
+      await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: true);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, ClassModel + "/elements/lock");
+      await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-open-in-repo-explorer]").ShouldNotBeNull());
+      string otherRoot = DeepLinksHost.Fixture("plain-repository");
+      TaskCompletionSource<RepositoryLoad> taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      ((FileRepositoryLoader)bunitContext.Services.GetRequiredService<IRepositoryLoader>()).PendingLoad = taskCompletionSource.Task;
+      Task<RepositoryExplorerResult> opening = bunitContext.Services.GetRequiredService<RepositoryExplorer>().OpenAsync(otherRoot);
+      try
+      {
+        await routedPage.ClickAsync("[data-qa=diagrams-toggle-source]");
+        await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-source-pane]").ShouldNotBeNull());
+        opening.IsCompleted.ShouldBeFalse();
+        routedPage.Find("[data-qa=diagrams-repository-mismatch]").TextContent.ShouldContain(otherRoot);
+        routedPage.FindAll("[data-qa=diagrams-open-in-repo-explorer]").ShouldBeEmpty();
+        routedPage.FindAll("a[data-qa=diagrams-source-path]").ShouldBeEmpty();
+      }
+      finally
+      {
+        taskCompletionSource.SetResult(RepositoryLoad.FromMessage("Test load finished."));
+        await opening;
+      }
+    }
+
     public static async Task ElementLink_Should_ShowTheElementWithItsRepoExplorerLink()
     {
       await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: true);
@@ -441,7 +466,12 @@ namespace DiagramsDeepLinks_
 
   file sealed class FileRepositoryLoader : IRepositoryLoader
   {
-    public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
+    public Task<RepositoryLoad>? PendingLoad { get; set; }
+
+    public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken) =>
+      PendingLoad ?? LoadFilesAsync(repositoryRoot);
+
+    private static Task<RepositoryLoad> LoadFilesAsync(string repositoryRoot)
     {
       string[] solutionPaths = Directory.GetFiles(repositoryRoot, "*.slnx");
       if (solutionPaths.Length == 0)

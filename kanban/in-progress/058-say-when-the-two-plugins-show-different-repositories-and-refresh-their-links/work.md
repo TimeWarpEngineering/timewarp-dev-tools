@@ -21,6 +21,8 @@
 
 ## Notes
 
+- Fix pass 2 addressed M1 by sharing the live root comparison between the notice and both links. M2 and M3 updated the page and map design comments and the plugin guide for RepositoryRoot.
+
 - Rechecked RR-x-01 after task 053. Both services keep their own requested roots. The explorer already asks contributors again on catalog changes and map replacement. Diagrams only requested a map on first render and compared roots after loading it.
 - The standalone host registers only Repo Explorer. Used the repository's Diagrams test host with both plugins and copies of the plain and sample fixtures.
 - The first render can precede the cold catalog load. Check the displayed root after rendering and remember it before dispatch so a map update does not request another map.
@@ -28,13 +30,13 @@
 
 ## Results
 
-Repo Explorer and Diagrams keep independent repository choices. When their roots differ, each page names the other plugin's path and explains how to restore links. Diagrams checks the roots before requesting a type map and refreshes links when either repository changes, including in an open tab.
+Repo Explorer and Diagrams keep independent repository choices. When their roots differ, each page names the other plugin's path and explains how to restore links. Diagrams checks the roots before requesting a type map and refreshes links when either repository changes, including in an open tab. A render during a pending Repo Explorer load hides stale element and source links together.
 
 ### How to validate
 
-- Smoke with the Diagrams test host. Open the sample repository's door-parts Lock element and the plain repository in Repo Explorer in separate tabs. Expect both paths in the notices and no link to the other repository. See [Diagrams](evidence/diagrams-page.png) and [Repo Explorer](evidence/repo-explorer-page.png).
+- Smoke with the Diagrams test host. Playwright verified both notices and refreshed both screenshots on fix pass 2. Open the sample repository's door-parts Lock element and the plain repository in Repo Explorer in separate tabs. Expect both paths in the notices and no link to the other repository. See [Diagrams](evidence/diagrams-page.png) and [Repo Explorer](evidence/repo-explorer-page.png).
 - Playwright passed. Switch Repo Explorer to the sample repository. Expect both notices to clear and the open element to link to /repo-explorer/types/door-parts-lock. Open that type, then switch Diagrams to plain and back to sample. Expect its link count in the open type pane to go from one to zero and back to one.
-- `./bin/dev build` passed with zero warnings and zero errors.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed 14/14, including no map load on mismatch and link recovery in an open diagram.
+- `./bin/dev build` passed with zero warnings and zero errors after fixing test identifier names and file length on fix pass 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed 15/15 on fix pass 2. Hold the other repository load open and show source. Expect the notice and neither link.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed 8/8, including removal and restoration of the diagram link in an open type pane.
 - `ganda repo audit --fix` passed 47 checks with zero failures and four notices covering build-code-style, kanban-landed for the active task 057, pull-request-id-token and written-paths.
