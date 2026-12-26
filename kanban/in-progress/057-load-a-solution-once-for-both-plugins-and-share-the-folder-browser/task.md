@@ -12,7 +12,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-08:** Diagrams repeats the Repo Explorer's load and repository chooser.
+- [x] **RR-diagrams-08:** Diagrams repeats the Repo Explorer's load and repository chooser.
 
 ## What to do
 

@@ -1,0 +1,2 @@
+- evidence/diagrams-page.png route /diagrams principal local development user look at the inline folder listing, solution badges and Open buttons above the diagrams, covers DiagramsPage, RepositoryFolderBrowser
+- evidence/repo-explorer-page.png route /repo-explorer principal local development user look at the same folder browser inside Change repository beneath the recent list, covers RepoExplorerPage, RepositoryFolderBrowser
