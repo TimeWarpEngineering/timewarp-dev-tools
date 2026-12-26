@@ -31,7 +31,7 @@ partial class DiagramsState
         {
           if (diagramCatalogResult.DiagramCatalog is null && shownDiagramCatalogResult.DiagramCatalog is not null)
           {
-            diagramsState.OutOfDate = true;
+            diagramsState.FailedRepositoryRoot = diagramCatalogResult.RepositoryRoot;
           }
           else
           {

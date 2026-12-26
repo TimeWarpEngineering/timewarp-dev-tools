@@ -20,6 +20,7 @@ partial class RepoExplorerState
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         RepoExplorerState repoExplorerState = Store.GetState<RepoExplorerState>();
+        repoExplorerState.RecentRepositories = repositoryExplorer.RecentRepositories;
         if (repoExplorerState.Loading || repoExplorerState.RepositoryExplorerResult is not RepositoryExplorerResult shownRepositoryExplorerResult
           || repositoryExplorer.LatestRepositoryExplorerResult is not RepositoryExplorerResult repositoryExplorerResult)
         {
@@ -30,11 +31,11 @@ partial class RepoExplorerState
         {
           if (repositoryExplorerResult.RepositoryMap is null && shownRepositoryExplorerResult.RepositoryMap is not null)
           {
-            repoExplorerState.OutOfDate = true;
+            repoExplorerState.FailedRepositoryRoot = repositoryExplorerResult.RepositoryRoot;
           }
           else
           {
-            repoExplorerState.Adopt(repositoryExplorerResult, repositoryExplorer.RecentRepositories);
+            repoExplorerState.Adopt(repositoryExplorerResult, repoExplorerState.RecentRepositories);
           }
         }
 

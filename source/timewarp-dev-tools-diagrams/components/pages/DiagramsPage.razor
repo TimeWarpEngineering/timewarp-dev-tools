@@ -121,7 +121,9 @@
     }
 
     string previousDraft = DiagramsState.DiagramCatalogResult?.RepositoryRoot ?? "";
+    string? previousRoot = DiagramsState.LastDrawnRoot;
     await DiagramsState.RefreshCatalog();
+    await SettleCatalogAsync(previousRoot);
     SetPathDraftFromResult(previousDraft, PathDraft);
   }
 
@@ -167,9 +169,24 @@
       return;
     }
 
+    string? previousRoot = DiagramsState.LastDrawnRoot;
+    string previousDraft = DiagramsState.DiagramCatalogResult?.RepositoryRoot ?? "";
     await DiagramsState.StartLoading();
     await DiagramsState.ReloadRepository();
-    await FollowRouteAsync();
+    SetPathDraftFromResult(previousDraft, PathDraft);
+    await SettleCatalogAsync(previousRoot);
+  }
+
+  private async Task SettleCatalogAsync(string? previousRoot)
+  {
+    if (SubPath.Length > 0 && previousRoot is not null && !RepositoryRoots.AreEqual(previousRoot, DiagramsState.LastDrawnRoot))
+    {
+      await DiagramsState.Navigate(BasePath, false);
+    }
+    else
+    {
+      await FollowRouteAsync();
+    }
   }
 
   private Task BrowseAsync() =>
@@ -239,15 +256,15 @@
   <header class="diagrams-header">
     <h1 class="diagrams-title">Diagrams</h1>
     <span class="diagrams-root mono" data-qa="diagrams-root">@diagramCatalogResult?.RepositoryRoot</span>
-    @if (!DiagramsState.OutOfDate && diagramCatalogResult?.DiagramCatalog is { LiveReloadMessage: null })
+    @if (DiagramsState.FailedRepositoryRoot is null && diagramCatalogResult?.DiagramCatalog is { LiveReloadMessage: null })
     {
       <span class="live" data-qa="diagrams-live" title="Changes to .cs files redraw the diagrams">Live</span>
     }
     <button type="button" class="reload" data-qa="diagrams-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
   </header>
-  @if (!loading && DiagramsState.OutOfDate)
+  @if (!loading && DiagramsState.FailedRepositoryRoot is string failedRoot)
   {
-    <p class="message" role="status" data-qa="diagrams-out-of-date">This view is out of date. The repository failed to load in another tab. Reload to retry.</p>
+    <p class="message" role="status" data-qa="diagrams-out-of-date">This view is out of date. Another tab could not load <strong>@failedRoot</strong>. This view still shows the last repository that loaded. Reload retries the failed path.</p>
   }
 
   <div class="chooser" data-qa="diagrams-chooser">

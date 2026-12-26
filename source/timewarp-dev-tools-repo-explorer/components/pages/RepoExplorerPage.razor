@@ -206,7 +206,7 @@
 
   private async Task SettleRepositoryAsync(string? previousRoot)
   {
-    if (SubPath.Length > 0 && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is RepositoryMap repositoryMap
+    if (previousRoot is not null && SubPath.Length > 0 && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is RepositoryMap repositoryMap
       && !RepositoryRoots.AreEqual(previousRoot, repositoryMap.RepositoryRoot))
     {
       await RepoExplorerState.NavigateToNode(BasePath);
@@ -414,9 +414,9 @@
       </div>
     }
   </header>
-  @if (!loading && RepoExplorerState.OutOfDate)
+  @if (!loading && RepoExplorerState.FailedRepositoryRoot is string failedRoot)
   {
-    <p class="message" role="status" data-qa="repo-explorer-out-of-date">This view is out of date. The repository failed to load in another tab. Reload to retry.</p>
+    <p class="message" role="status" data-qa="repo-explorer-out-of-date">This view is out of date. Another tab could not load <strong>@failedRoot</strong>. This view still shows the last repository that loaded. Reload retries the failed path.</p>
   }
 
   @if (loading && RepoExplorerState.RepositoryLoadStatus is RepositoryLoadStatus repositoryLoadStatus)
