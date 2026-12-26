@@ -13,6 +13,11 @@
 
 - Implementation: Codex, task 048, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:03:18Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9250805d-c6c0-43d5-b81a-926e42a825f4, max-turns 80, artifacts verdict.json — 2026-12-26T23:04:48Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -22,6 +27,10 @@
 ## Results
 
 The State inspector now shows how many span batches exceeded 1 MiB. Each HTTP 413 from span ingest updates open inspectors without adding an action. Clear resets the shared count, and the toolbar hides the notice at zero. See the [inspector screenshot](evidence/inspector.png).
+
+### Review
+
+- Round 1, effort 1, roster general: 0 bugs, 2 suggestions open (M1 stale Design regions, M2 toolbar notice copy and placement). Disposition pending a fix pass. See `review/round-1/`.
 
 ### How to validate
 
