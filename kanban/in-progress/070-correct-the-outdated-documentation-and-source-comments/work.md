@@ -24,7 +24,7 @@ Correct the outdated documentation and source comments. This one covers only tex
 
 - Round 1: Blocked — open M1, M2
 - Fix pass 2 addressed M1 and M2. The plugin guide keeps shell theme state outside the contract. The Diagrams readme restores the localhost and network guidance alongside the MSBuild warning. M3 remains out of scope.
-
+- Round 2: Done
 ## Notes
 
 The review used 6fb4871b2. On this branch DiagramWorkspace passes one version to RereadChanges for the whole batch. Task 064 also changed prerender. LoadRepository(false) starts the load and reads a finished result if one exists. Only the interactive page waits for the latest load. The comments describe those current paths.
@@ -32,6 +32,12 @@ The review used 6fb4871b2. On this branch DiagramWorkspace passes one version to
 ## Results
 
 Updated the host and plugin guides, CLI comments, and Diagrams and Repo Explorer documentation to match current behavior. The route test now checks a solution diagram built from a .slnx path. The missing-solution message ends after the repository path, and the explorer guide explains keyboard navigation and recent repositories.
+
+### Review disposition
+
+- Two rounds, effort 1, roster `general`. Final counts: 0 open, 2 fixed (M1 and M2, suggestions), 1 wontfix (M3, bug).
+- Disposition: `accepted-exceptions`. M3 is a layout bug that predates this change: with a long recent path, the in-place repository chooser grows past the right edge, and Open and Browse are not visible (`RepoExplorerPage.razor.css:80`). This card allows only the named text fixes, so M3 needs its own task. The review did not file one.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ### How to validate
 
