@@ -164,6 +164,30 @@ namespace SpanIngestEndpoint_
       httpStatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    public static async Task OutOfRangeTime_Should_UseEpochAndKeepTheWholeBatch()
+    {
+      (WebApplication webApplication, HttpClient sourceHttpClient) = await IngestHost.StartAsync();
+      await using WebApplication startedWebApplication = webApplication;
+      using HttpClient httpClient = sourceHttpClient;
+      long maximum = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
+      SpanIngestDocument spanIngestDocument = new()
+      {
+        Spans = [AppSpan("LastValid", maximum), AppSpan("Overflow", maximum + 1), AppSpan("Next", 1)]
+      };
+
+      using HttpResponseMessage httpResponseMessage = await httpClient.PostAsJsonAsync
+      (
+        SpanIngestEndpoint.Route,
+        spanIngestDocument,
+        SpanIngestJsonContext.Default.SpanIngestDocument
+      );
+
+      httpResponseMessage.EnsureSuccessStatusCode();
+      (await httpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(3);
+      webApplication.Services.GetRequiredService<InspectorLog>().Snapshot().Select(actionLogEntry => actionLogEntry.StartTimeUtc)
+        .ShouldBe([DateTimeOffset.FromUnixTimeMilliseconds(maximum).UtcDateTime, DateTime.UnixEpoch, DateTime.UnixEpoch.AddMilliseconds(1)]);
+    }
+
     public static async Task TooManySpans_Should_StopAtTheCap()
     {
       (WebApplication webApplication, HttpClient sourceHttpClient) = await IngestHost.StartAsync();
@@ -251,10 +275,11 @@ namespace SpanIngestEndpoint_
       return new PostResult(httpResponseMessage.StatusCode, body);
     }
 
-    private static SpanIngestItem AppSpan(string actionName) =>
+    private static SpanIngestItem AppSpan(string actionName, long milliseconds = 0) =>
       new()
       {
         Name = "CounterState." + actionName,
+        StartTimeUnixMilliseconds = milliseconds,
         Status = "Ok",
         Attributes = new Dictionary<string, string>
         {

@@ -80,6 +80,29 @@ namespace Inspector_
         .Select(element => element.TextContent).ShouldBe(["Reset", "ResetAgain"]));
     }
 
+    public static async Task MissingSnapshot_Should_UseOnlyEarlierHistoryForTheDiffHint()
+    {
+      HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+      hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddState());
+      hostApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
+      await using BunitContext bunitContext = TestHosts.NewContext(hostApplicationBuilder.Services);
+      InspectorLog inspectorLog = bunitContext.Services.GetRequiredService<InspectorLog>();
+      inspectorLog.Add(Entry("Before", null));
+      inspectorLog.Add(Entry("Increment", """{"count":1}"""));
+      inspectorLog.Add(Entry("After", null));
+
+      IRenderedComponent<Inspector> renderedComponent = bunitContext.Render<Inspector>();
+      renderedComponent.Find("[data-qa=row]").Click();
+      renderedComponent.Find("[data-qa=tab-diff]").Click();
+      renderedComponent.Find("[data-qa=tab-diff]").GetAttribute("aria-selected").ShouldBe("true");
+      renderedComponent.Find("[data-qa=tab-state]").GetAttribute("aria-selected").ShouldBe("false");
+      renderedComponent.Find("[data-qa=detail]").TextContent.ShouldContain("Enable IncludeSnapshots");
+
+      renderedComponent.FindAll("[data-qa=row]")[2].Click();
+      renderedComponent.Find("[data-qa=diff-none]").TextContent.ShouldBe("No change was recorded.");
+      renderedComponent.Find("[data-qa=detail]").TextContent.ShouldNotContain("Enable IncludeSnapshots");
+    }
+
     private static void CheckColumns(IRenderedComponent<Inspector> renderedComponent)
     {
       string[] columns = ["time", "store", "runtime", "action", "state", "duration", "result"];
@@ -123,7 +146,7 @@ namespace Inspector_
       renderedComponent.Find($"option[value='{StoreId}']").GetAttribute("title").ShouldBe(StoreBadge.Tooltip(StoreId, InspectorCapture.InteractiveRender));
     }
 
-    private static ActionLogEntry Entry(string actionName, string json) =>
+    private static ActionLogEntry Entry(string actionName, string? json) =>
       new()
       {
         Sequence = 0,
