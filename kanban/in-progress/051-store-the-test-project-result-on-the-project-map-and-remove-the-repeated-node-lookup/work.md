@@ -16,6 +16,7 @@ Task 051 follows task 050, merged in PR #41. Confirmed the repeated project sele
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 758b11a8-c065-4c10-be57-2cbbf2804982, max-turns 120, artifacts verdict.json — 2026-12-26T18:48:48Z
 
 - Fix pass 2 covers M1 (test-project route validation), M2 (Razor parameter spacing) and M3 (why the builder records the verdict).
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T18:51:49Z
 
 ## Results
 
