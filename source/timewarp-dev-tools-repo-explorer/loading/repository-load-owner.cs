@@ -1,12 +1,14 @@
 #region Purpose
-// Let the map and catalog read one solution, when their reads overlap.
+// Let the map and catalog read one solution even when prerender finishes before the second read.
 #endregion
 
 #region Design
 // Each plugin starts at most one read between replacements. Capture the generation before queuing
 // that read. Open, Reload and full watcher rebuilds retire it even if the new path is invalid.
-// Only an in-flight load can be joined. Completion retires it even on failure. The last reader
-// releases the workspace. A delayed worker from a retired generation reads independently.
+// Watch before loading. A successful load stays available until the second read or a change.
+// Check the input snapshot on handoff too, since watcher events can still be queued.
+// Failures and watcher errors retire the generation. The last lease releases a retired workspace.
+// Replacements and delayed workers from retired generations read independently.
 // Progress has its own lock so replay and reports stay ordered without calling the explorer
 // under the generation lock. The explorer can request a replacement while a report is in flight.
 #endregion
@@ -29,13 +31,14 @@ public sealed class RepositoryLoadOwner(IRepositoryLoader repositoryLoader, IDev
         return repositoryLoader;
       }
 
+      CurrentGeneration ??= new Generation(repositoryLoader);
       if (replace)
       {
-        CurrentGeneration?.Retire();
-        CurrentGeneration = null;
+        CurrentGeneration.Retire();
+        return repositoryLoader;
       }
 
-      return CurrentGeneration ??= new Generation(repositoryLoader);
+      return CurrentGeneration;
     }
   }
 
@@ -55,7 +58,7 @@ public sealed class RepositoryLoadOwner(IRepositoryLoader repositoryLoader, IDev
     private readonly Lock ProgressLock = new();
     private readonly List<IProgress<RepositoryLoadProgress>> Observers = [];
     private RepositoryLoadProgress? LatestRepositoryLoadProgress;
-    private string? Root;
+    private RepositoryInputWatch? RepositoryInputWatch;
     private Lazy<Task<RepositoryLoad>>? PendingLazy;
     private RepositoryLoad? SharedRepositoryLoad;
     private int Readers;
@@ -73,18 +76,30 @@ public sealed class RepositoryLoadOwner(IRepositoryLoader repositoryLoader, IDev
         {
           if (PendingLazy is null)
           {
-            Root = repositoryRoot;
-            PendingLazy = new(() => LoadSharedAsync(repositoryRoot, cancellationToken));
+            RepositoryInputWatch = RepositoryInputWatch.TryStart(repositoryRoot, Retire);
+            if (RepositoryInputWatch is null)
+            {
+              Retired = true;
+            }
+            else
+            {
+              PendingLazy = new(() => LoadSharedAsync(repositoryRoot, cancellationToken));
+              pendingLazy = PendingLazy;
+            }
           }
           else
           {
+            if (RepositoryInputWatch!.IsCurrent(repositoryRoot))
+            {
+              pendingLazy = PendingLazy;
+            }
+
             Retired = true;
           }
 
-          if (RepositoryRoots.AreEqual(Root, repositoryRoot))
+          if (pendingLazy is not null)
           {
             Readers++;
-            pendingLazy = PendingLazy;
           }
 
           DisposeIfIdle();
@@ -157,11 +172,18 @@ public sealed class RepositoryLoadOwner(IRepositoryLoader repositoryLoader, IDev
     {
       try
       {
-        return await repositoryLoader.LoadAsync(repositoryRoot, this, cancellationToken).ConfigureAwait(false);
+        RepositoryLoad repositoryLoad = await repositoryLoader.LoadAsync(repositoryRoot, this, cancellationToken).ConfigureAwait(false);
+        if (repositoryLoad.Solution is null)
+        {
+          Retire();
+        }
+
+        return repositoryLoad;
       }
-      finally
+      catch
       {
         Retire();
+        throw;
       }
     }
 
@@ -185,7 +207,14 @@ public sealed class RepositoryLoadOwner(IRepositoryLoader repositoryLoader, IDev
 
     private void DisposeIfIdle()
     {
-      if (Retired && Readers == 0 && PendingLazy is not null)
+      if (!Retired)
+      {
+        return;
+      }
+
+      RepositoryInputWatch?.Dispose();
+      RepositoryInputWatch = null;
+      if (Readers == 0 && PendingLazy is not null)
       {
         PendingLazy = null;
         SharedRepositoryLoad?.Dispose();

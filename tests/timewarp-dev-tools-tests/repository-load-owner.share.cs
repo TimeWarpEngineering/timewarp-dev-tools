@@ -32,7 +32,11 @@ namespace RepositoryLoadOwnerShare_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Share_Given_>();
 
-    public static async Task CompletedReads_Should_ReleaseEveryLoadIncludingOpenAndReload()
+    public static Task CatalogThenMap_Should_ShareOnceAndReleaseReplacements() => ReadBothAsync(true);
+
+    public static Task MapThenCatalog_Should_ShareOnceAndReleaseReplacements() => ReadBothAsync(false);
+
+    private static async Task ReadBothAsync(bool catalogFirst)
     {
       string root = AppContext.BaseDirectory;
       string other = Path.GetTempPath();
@@ -45,22 +49,32 @@ namespace RepositoryLoadOwnerShare_
       DiagramWorkspace diagramWorkspace = host.Services.GetRequiredService<DiagramWorkspace>();
       RepositoryExplorer repositoryExplorer = host.Services.GetRequiredService<RepositoryExplorer>();
 
-      (await diagramWorkspace.GetAsync()).DiagramCatalog.ShouldNotBeNull();
+      if (catalogFirst)
+      {
+        (await diagramWorkspace.GetAsync()).DiagramCatalog.ShouldNotBeNull();
+        fileRepositoryLoader.Disposals.ShouldBe(0);
+        (await repositoryExplorer.GetAsync()).RepositoryMap.ShouldNotBeNull();
+      }
+      else
+      {
+        (await repositoryExplorer.GetAsync()).RepositoryMap.ShouldNotBeNull();
+        fileRepositoryLoader.Disposals.ShouldBe(0);
+        (await diagramWorkspace.GetAsync()).DiagramCatalog.ShouldNotBeNull();
+      }
+
+      fileRepositoryLoader.Loads.ShouldBe(1);
       fileRepositoryLoader.Disposals.ShouldBe(1);
-      (await repositoryExplorer.GetAsync()).RepositoryMap.ShouldNotBeNull();
-      fileRepositoryLoader.Loads.ShouldBe(2);
-      fileRepositoryLoader.Disposals.ShouldBe(2);
 
       (await repositoryExplorer.ReloadAsync()).RepositoryMap.ShouldNotBeNull();
+      fileRepositoryLoader.Loads.ShouldBe(2);
+      fileRepositoryLoader.Disposals.ShouldBe(2);
+      (await diagramWorkspace.OpenAsync(other)).DiagramCatalog.ShouldNotBeNull();
       fileRepositoryLoader.Loads.ShouldBe(3);
       fileRepositoryLoader.Disposals.ShouldBe(3);
-      (await diagramWorkspace.OpenAsync(other)).DiagramCatalog.ShouldNotBeNull();
-      fileRepositoryLoader.Loads.ShouldBe(4);
-      fileRepositoryLoader.Disposals.ShouldBe(4);
       repositoryExplorer.RepositoryRoot.ShouldBe(root);
       (await diagramWorkspace.ReloadAsync()).DiagramCatalog.ShouldNotBeNull();
-      fileRepositoryLoader.Loads.ShouldBe(5);
-      fileRepositoryLoader.Disposals.ShouldBe(5);
+      fileRepositoryLoader.Loads.ShouldBe(4);
+      fileRepositoryLoader.Disposals.ShouldBe(4);
       await repositoryExplorer.OpenAsync(null);
       diagramWorkspace.RepositoryRoot.ShouldBe(other);
     }
@@ -83,6 +97,33 @@ namespace RepositoryLoadOwnerShare_
       }
       finally
       {
+        directoryInfo.Delete(true);
+      }
+    }
+
+    public static async Task FileAddedDuringMap_Should_BeVisibleBeforeMapCompletes()
+    {
+      DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory();
+      TaskCompletionSource gateTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      try
+      {
+        string root = directoryInfo.FullName;
+        FileRepositoryLoader fileRepositoryLoader = new(gateTaskCompletionSource.Task);
+        using RepositoryLoadOwner repositoryLoadOwner = new(fileRepositoryLoader);
+        Task<RepositoryLoad> mapTask = repositoryLoadOwner.Begin(false).LoadAsync(root, CancellationToken.None);
+        string path = Path.Combine(root, "Added.cs");
+        await File.WriteAllTextAsync(path, "class Added {}");
+        Task<RepositoryLoad> catalogTask = repositoryLoadOwner.Begin(false).LoadAsync(root, CancellationToken.None);
+        fileRepositoryLoader.Loads.ShouldBe(2);
+        gateTaskCompletionSource.SetResult();
+        using RepositoryLoad mapRepositoryLoad = await mapTask;
+        using RepositoryLoad catalogRepositoryLoad = await catalogTask;
+        mapRepositoryLoad.Diagnostics.ShouldBeEmpty();
+        catalogRepositoryLoad.Diagnostics.ShouldContain(path);
+      }
+      finally
+      {
+        gateTaskCompletionSource.TrySetResult();
         directoryInfo.Delete(true);
       }
     }
@@ -195,10 +236,11 @@ namespace RepositoryLoadOwnerShare_
       }
 
       progress?.Report(RepositoryLoadProgress.Started(RepositoryLoadStage.DesignTimeBuild));
+      string[] files = Directory.GetFiles(repositoryRoot, "Added.cs");
       await (gateTask ?? Task.CompletedTask);
       progress?.Report(RepositoryLoadProgress.Finished(RepositoryLoadStage.DesignTimeBuild));
       AdhocWorkspace adhocWorkspace = new();
-      return RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, Path.Combine(repositoryRoot, "fixture.slnx"), [.. Directory.GetFiles(repositoryRoot, "Added.cs")], new WorkspaceOwner(adhocWorkspace, this));
+      return RepositoryLoad.FromSolution(adhocWorkspace.CurrentSolution, Path.Combine(repositoryRoot, "fixture.slnx"), [.. files], new WorkspaceOwner(adhocWorkspace, this));
     }
   }
 }

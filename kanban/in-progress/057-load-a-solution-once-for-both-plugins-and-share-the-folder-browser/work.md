@@ -15,10 +15,12 @@
 - Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
 - Change only what this card names. Stop before a release.
 
-- M1. Never serve a completed solution, message or exception to a later reader.
+- M1. Do not reuse a stale solution, message or exception.
 - M2. Dispose replacements when the last reader finishes.
 - M3. Replay the latest report and forward progress to joining readers.
 - M4. Run and record the existing open, progress, reread and render suites.
+- M5. Keep a successful first load for the other plugin’s first read. Start a watcher before the loader runs and retire on changes, errors, Open or Reload. Test both orders for one load and one disposal.
+- M6. Gate the first load, add a file under the root, then start the second read and expect two loads with the file visible to the second reader.
 
 ## Review
 
@@ -27,6 +29,8 @@
 - Fix pass for M1 through M3 limits sharing to overlapping reads, releases the workspace after the last lease and replays progress to a joining reader.
 - For M4 the walk reserves the full suite for CI. The local CLI has no test files parameter, so the named suites and every Repo Explorer render file ran as standalone runfiles in sequence.
 - Round 2: Blocked — open M5, M6
+- M5 and M6. Checked the prerender and map sequence and the owner’s retirement on completion. The owner now watches before loading and checks input metadata again at handoff to catch writes whose events are still queued. This adds two directory scans for a shared read. If observation fails, readers load independently.
+
 ## Notes
 
 The catalog builder and explorer each called the loader and disposed its result. LoadTypeMap already asks the explorer for its map, so the shared owner sits below both consumers. Both pages already used FolderBrowser.List but duplicated the listing markup and isolated CSS. The standalone host omits Diagrams, so the browser smoke used the repository's Diagrams test host with both plugins.
@@ -37,7 +41,7 @@ The catalog builder and explorer each called the loader and disposed its result.
 
 ## Results
 
-Repo Explorer and Diagrams share one solution load when reads of the same root overlap. A joining reader receives the current stage and subsequent progress. Later reads start fresh so they see intervening edits and recover from loader failures. Open, Reload and full watcher rebuilds invalidate the load. Active readers finish before the owner disposes the workspace. Both pages use one folder browser and keep independent repository selections.
+Repo Explorer and Diagrams share one solution load for an unchanged root, even when prerender completes before the map starts. A joining reader receives the current stage and subsequent progress. An edit during or after loading, a watcher failure or a failed load forces a fresh read. Open, Reload and full watcher rebuilds invalidate the load. Active readers finish before the owner disposes the workspace. Both pages use one folder browser and keep independent repository selections.
 
 ### How to validate
 
@@ -57,7 +61,12 @@ Repo Explorer and Diagrams share one solution load when reads of the same root o
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs` passed all 9 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` passed all 6 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.progress.cs` passed all 3 tests.
-- `dotnet run --file tests/timewarp-dev-tools-tests/repository-load-owner.share.cs` passed all 6 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-load-owner.share.cs` passed all 8 tests, including both sequential orders and a file added during a paused load.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 5 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed all 13 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed all 7 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed all 7 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.recent.cs` passed all 7 tests.
 - Smoke with the Diagrams test host configured for tests/fixtures/diagrams/sample-repository. In [Diagrams](evidence/diagrams-page.png) and [Repo Explorer](evidence/repo-explorer-page.png), choose Browse and then Up. Open plain-repository from Repo Explorer and return to Diagrams.
 - Expect both listings to mark the three fixture solutions and offer Open. Repo Explorer changes to plain-repository while Diagrams stays on sample-repository. Verified with playwright-cli in Chromium.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three warnings about build code style, workflow OIDC scope and an unmatched path.
