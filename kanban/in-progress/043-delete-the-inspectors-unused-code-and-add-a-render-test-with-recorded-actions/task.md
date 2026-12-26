@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-state-11:** Unused actions, members, CSS rules, and tokens.
-- [ ] **RR-tests-04:** No test renders the State inspector with a recorded action.
+- [x] **RR-state-11:** Unused actions, members, CSS rules, and tokens.
+- [x] **RR-tests-04:** No test renders the State inspector with a recorded action.
 
 ## Findings
 
