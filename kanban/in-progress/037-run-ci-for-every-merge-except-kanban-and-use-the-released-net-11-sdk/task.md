@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-01:** CI still builds, tests, and packs with a .NET 11 release candidate.
+- [x] **RR-delivery-01:** CI still builds, tests, and packs with a .NET 11 release candidate.
 - [x] **RR-delivery-02:** A merge that changes only an unlisted path starts no CI run, and the next release is refused.
 
 ## What to do
