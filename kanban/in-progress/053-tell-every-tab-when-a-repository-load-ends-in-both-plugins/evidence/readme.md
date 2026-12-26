@@ -1,2 +1,2 @@
-- evidence/repo-explorer-page.png route /repo-explorer principal local standalone user look at the empty-path warning above the retained map
+- evidence/repo-explorer-page.png route /repo-explorer principal local standalone user look at the empty-path warning pointing to Change repository… above the retained map
 - evidence/diagrams-page.png route /diagrams principal local test host user look at the empty-path warning and the retained catalog without the Live badge

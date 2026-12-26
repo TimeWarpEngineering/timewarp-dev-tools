@@ -80,6 +80,7 @@ namespace RepoExplorerProgress_
 
       await repositoryExplorer.OpenAsync("");
       renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=repo-explorer-out-of-date]").TextContent.ShouldContain("empty path"), Wait);
+      renderedComponent.Find("[data-qa=repo-explorer-out-of-date]").TextContent.ShouldContain("Change repository");
       renderedComponent.Find("[data-qa=repo-explorer-root]").TextContent.ShouldBe(root);
       renderedComponent.Find("[data-qa=repo-explorer-summary]").ShouldNotBeNull();
 
