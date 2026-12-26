@@ -2,6 +2,7 @@
 
 - Implementation by Codex in the task 054 claim on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:56:13Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 0c5f09ef-b531-4ed8-8f31-b26d59b73380, max-turns 120, artifacts verdict.json — 2026-12-26T19:59:56Z
 
 ## Goal (implementer restatement)
 
@@ -16,6 +17,10 @@ Make live reload follow folder renames, ignore files outside the solution, and r
 - **Fix:** accept a live file only when it sits under the folder of one of `DiagramCatalog.ProjectPaths`. New files in a project still appear.
 - Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -32,3 +37,10 @@ Diagrams now follows renamed folders, removes models at their old paths, and rea
 - `./bin/dev build` passed with zero warnings and zero errors after correcting nullable paths, naming and comment diagnostics.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all seven tests.
 - `ganda repo audit --fix` passed 48 checks with no failures and three advisories covering build style enforcement, OIDC permissions and the unmatched _Imports.cs pattern.
+
+### Review disposition
+
+- Round 1 (effort 2, axis general) reviewed 8980329. Result: fix pass needed.
+- Open: M1 (bug), M2 (suggestion), M3 (suggestion), M4 (nit).
+- Accepted: M5 (suggestion, wontfix). The card fixes the project-folder rule, and no org model is affected today.
+- The findings are in `review/round-1/`.
