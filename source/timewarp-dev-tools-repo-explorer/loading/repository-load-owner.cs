@@ -1,13 +1,14 @@
 #region Purpose
-// Let the map and catalog read one solution, even when the second page opens after the first read.
+// Let the map and catalog read one solution, when their reads overlap.
 #endregion
 
 #region Design
 // Each plugin starts at most one read between replacements. Capture the generation before queuing
 // that read. Open, Reload and full watcher rebuilds retire it even if the new path is invalid.
-// The first read leaves a slot for the other plugin. The second consumes the slot, even for a
-// different root. Retirement drops the slot but active readers keep the workspace alive.
-// A delayed worker from a retired generation can still finish its own read without filling a slot.
+// Only an in-flight load can be joined. Completion retires it even on failure. The last reader
+// releases the workspace. A delayed worker from a retired generation reads independently.
+// Progress has its own lock so replay and reports stay ordered without calling the explorer
+// under the generation lock. The explorer can request a replacement while a report is in flight.
 #endregion
 
 namespace TimeWarp.DevTools.RepoExplorer.Loading;
@@ -48,9 +49,12 @@ public sealed class RepositoryLoadOwner(IRepositoryLoader repositoryLoader, IDev
     }
   }
 
-  private sealed class Generation(IRepositoryLoader repositoryLoader) : IRepositoryLoader
+  private sealed class Generation(IRepositoryLoader repositoryLoader) : IRepositoryLoader, IProgress<RepositoryLoadProgress>
   {
     private readonly Lock GateLock = new();
+    private readonly Lock ProgressLock = new();
+    private readonly List<IProgress<RepositoryLoadProgress>> Observers = [];
+    private RepositoryLoadProgress? LatestRepositoryLoadProgress;
     private string? Root;
     private Lazy<Task<RepositoryLoad>>? PendingLazy;
     private RepositoryLoad? SharedRepositoryLoad;
@@ -70,7 +74,7 @@ public sealed class RepositoryLoadOwner(IRepositoryLoader repositoryLoader, IDev
           if (PendingLazy is null)
           {
             Root = repositoryRoot;
-            PendingLazy = new(() => repositoryLoader.LoadAsync(repositoryRoot, progress, cancellationToken));
+            PendingLazy = new(() => LoadSharedAsync(repositoryRoot, cancellationToken));
           }
           else
           {
@@ -94,6 +98,18 @@ public sealed class RepositoryLoadOwner(IRepositoryLoader repositoryLoader, IDev
 
       try
       {
+        if (progress is not null)
+        {
+          lock (ProgressLock)
+          {
+            Observers.Add(progress);
+            if (LatestRepositoryLoadProgress is not null)
+            {
+              progress.Report(LatestRepositoryLoadProgress);
+            }
+          }
+        }
+
         RepositoryLoad repositoryLoad = await pendingLazy.Value.ConfigureAwait(false);
         lock (GateLock)
         {
@@ -112,6 +128,40 @@ public sealed class RepositoryLoadOwner(IRepositoryLoader repositoryLoader, IDev
       {
         Release();
         throw;
+      }
+      finally
+      {
+        if (progress is not null)
+        {
+          lock (ProgressLock)
+          {
+            Observers.Remove(progress);
+          }
+        }
+      }
+    }
+
+    public void Report(RepositoryLoadProgress value)
+    {
+      lock (ProgressLock)
+      {
+        LatestRepositoryLoadProgress = value;
+        foreach (IProgress<RepositoryLoadProgress> progress in Observers)
+        {
+          progress.Report(value);
+        }
+      }
+    }
+
+    private async Task<RepositoryLoad> LoadSharedAsync(string repositoryRoot, CancellationToken cancellationToken)
+    {
+      try
+      {
+        return await repositoryLoader.LoadAsync(repositoryRoot, this, cancellationToken).ConfigureAwait(false);
+      }
+      finally
+      {
+        Retire();
       }
     }
 

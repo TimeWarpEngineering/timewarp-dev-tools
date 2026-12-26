@@ -6,7 +6,8 @@
 // A replacement wakes LatestAsync without cancelling the previous load. Completion callbacks read the current snapshot on the circuit.
 // Circuits and prerender share one load. OpenAsync replaces the configured repository in memory.
 // LatestAsync follows replacements. Missing paths, missing solutions and loader errors become page messages.
-// When the root has a .slnx, a recursive watcher starts before the first read.
+// When the root has a .slnx, a recursive watcher starts before requesting the catalog.
+// Only an in-flight explorer load can be shared. Later reads must see edits made before watching began.
 // After DiagramsOptions.DebounceMilliseconds without events, DiagramCatalogBuilder.Reread reads changed
 // .cs files. Folder events remove old entries and scan the new subtree for models.
 // Solution edits and project additions, removals or moves rebuild the catalog to refresh project paths.
