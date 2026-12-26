@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>TimeWarp.DevTools.TestSupport</RootNamespace>
+    <AssemblyName>TimeWarp.DevTools.TestSupport</AssemblyName>
+    <Description>Shared helpers for the Dev Tools tests.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.Playwright" />
+    <Using Remove="Shouldly" />
+    <Using Remove="TimeWarp.Jaribu" />
+    <Using Remove="TimeWarp.Jaribu.TestRunner" />
+    <PackageReference Include="Microsoft.Playwright" />
+  </ItemGroup>
+</Project>

@@ -4,6 +4,7 @@
 #:package TimeWarp.Amuru
 #:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -42,6 +43,7 @@ namespace RepoExplorerLargeTree_
   using System.Text;
   using System.Text.Json;
   using Microsoft.Playwright;
+  using static TimeWarp.DevTools.TestSupport.BrowserWaits;
   using TimeWarp.Amuru;
 
   [TestTag("ClosedBox")]
@@ -205,7 +207,7 @@ namespace RepoExplorerLargeTree_
           );
           clickedKey.ShouldStartWith("type:");
           await page.Locator($"[data-row-key=\"{clickedKey}\"]").ClickAsync();
-          await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/repo-explorer/types/", StringComparison.Ordinal), new PageWaitForURLOptions { Timeout = 30_000 });
+          await WaitForPathPrefixAsync(page, "/repo-explorer/types/");
           await page.Locator($"[data-qa=repo-explorer-node][aria-current=true][data-row-key=\"{clickedKey}\"]").WaitForAsync();
           await page.WaitForTimeoutAsync(500);
           (await page.EvaluateAsync<double>("() => document.querySelector('[data-qa=repo-explorer-sidebar]').scrollTop")).ShouldBe(scrollTop, 1, "A tree click moved the sidebar.");

@@ -4,6 +4,7 @@
 #:package TimeWarp.Amuru
 #:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -39,6 +40,7 @@ namespace RepoExplorerRelatedLinksBrowser_
   using System.Net;
   using System.Net.Sockets;
   using Microsoft.Playwright;
+  using static TimeWarp.DevTools.TestSupport.BrowserWaits;
   using TimeWarp.Amuru;
 
   [TestTag("ClosedBox")]
@@ -167,7 +169,7 @@ namespace RepoExplorerRelatedLinksBrowser_
           await SaveEvidenceAsync(page, $"repo-explorer-{LockType.Replace('/', '-')}{suffix}.png");
 
           await linkLocator.ClickAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel + "/elements/lock").ToString());
+          await WaitForPathAsync(page, "/diagrams/" + ClassModel + "/elements/lock");
           await WaitForSelectedAsync(page, "door-parts");
           await page.Locator("[data-qa=diagram-viewport][data-highlighted=Lock]").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
           await page.Locator("[data-qa=viewport-stage] [data-id=Lock][data-selected=true]").WaitForAsync();
@@ -175,16 +177,14 @@ namespace RepoExplorerRelatedLinksBrowser_
           ILocator openLocator = page.Locator("[data-qa=diagrams-open-in-repo-explorer]");
           await openLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = LinkTimeout });
           await openLocator.ClickAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "repo-explorer/" + LockType).ToString());
+          await WaitForPathAsync(page, "/repo-explorer/" + LockType);
           await WaitForTypePaneAsync(page);
           await DiagramsLinks(page).First.WaitForAsync(new LocatorWaitForOptions { Timeout = LinkTimeout });
 
-          await page.GoBackAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel + "/elements/lock").ToString());
+          await GoBackToAsync(page, "/diagrams/" + ClassModel + "/elements/lock");
           await page.Locator("[data-qa=diagram-viewport][data-highlighted=Lock]").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
 
-          await page.GoBackAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "repo-explorer/" + LockType).ToString());
+          await GoBackToAsync(page, "/repo-explorer/" + LockType);
           await WaitForTypePaneAsync(page);
           await DiagramsLinks(page).First.WaitForAsync(new LocatorWaitForOptions { Timeout = LinkTimeout });
           (await page.Locator("[data-qa=plugin-error]").CountAsync()).ShouldBe(0);
@@ -213,7 +213,7 @@ namespace RepoExplorerRelatedLinksBrowser_
           await SaveEvidenceAsync(page, $"repo-explorer-{DoorModelSlice.Replace('/', '-')}{suffix}.png");
 
           await linkLocator.Nth(0).ClickAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + Machine).ToString());
+          await WaitForPathAsync(page, "/diagrams/" + Machine);
           await WaitForSelectedAsync(page, "door");
         }
         finally
@@ -255,9 +255,6 @@ namespace RepoExplorerRelatedLinksBrowser_
       await page.Locator("[data-qa=repo-explorer-pane][data-pane=type]").WaitForAsync(new LocatorWaitForOptions { Timeout = LinkTimeout });
       (await page.Locator("[data-qa=repo-explorer-pane]").TextContentAsync() ?? "").ShouldContain("Door.Parts.Lock");
     }
-
-    private static async Task WaitForSelectedAsync(IPage page, string name) =>
-      await page.Locator("[data-qa=diagrams-selected-name]").Filter(new LocatorFilterOptions { HasText = name }).WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
 
     private static async Task SaveEvidenceAsync(IPage page, string fileName)
     {

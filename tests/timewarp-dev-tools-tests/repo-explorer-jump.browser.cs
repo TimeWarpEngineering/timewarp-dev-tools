@@ -4,6 +4,7 @@
 #:package TimeWarp.Amuru
 #:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -35,6 +36,7 @@ namespace RepoExplorerJumpBrowser_
   using System.Net;
   using System.Net.Sockets;
   using Microsoft.Playwright;
+  using static TimeWarp.DevTools.TestSupport.BrowserWaits;
   using TimeWarp.Amuru;
 
   [TestTag("ClosedBox")]
@@ -191,20 +193,18 @@ namespace RepoExplorerJumpBrowser_
         await Assertions.Expect(firstResultLocator).ToHaveAttributeAsync("data-match", "exact");
 
         await page.Keyboard.PressAsync("Enter");
-        await WaitForPathAsync(page, HandlerType);
+        await WaitForPathAsync(page, "/repo-explorer/" + HandlerType);
         await WaitForPaneAsync(page, "type");
         await page.Locator("[data-qa=repo-explorer-jump]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 10_000 });
         await Assertions.Expect(page.Locator("[data-qa=repo-explorer-node][aria-current=true]")).ToHaveAttributeAsync("data-node-key", HandlerKey);
         (await page.Locator("[data-qa=repo-explorer-project][data-project=sample-application]").GetAttributeAsync("data-open")).ShouldBe("true");
         (await page.EvaluateAsync<string?>("() => window.repoExplorerMarker")).ShouldBe("kept", "Enter in the jump box reloaded the page.");
 
-        await page.GoBackAsync(new PageGoBackOptions { WaitUntil = WaitUntilState.Commit });
-        await WaitForPathAsync(page, "");
+        await GoBackToAsync(page, "/repo-explorer");
         await WaitForPaneAsync(page, "overview");
         (await page.Locator("[data-qa=repo-explorer-node][aria-current=true]").CountAsync()).ShouldBe(0);
 
-        await page.GoForwardAsync(new PageGoForwardOptions { WaitUntil = WaitUntilState.Commit });
-        await WaitForPathAsync(page, HandlerType);
+        await GoForwardToAsync(page, "/repo-explorer/" + HandlerType);
         await WaitForPaneAsync(page, "type");
         (await page.EvaluateAsync<string?>("() => window.repoExplorerMarker")).ShouldBe("kept", "Back or Forward reloaded the page.");
       }
@@ -240,14 +240,6 @@ namespace RepoExplorerJumpBrowser_
 
     private static Task WaitForPaneAsync(IPage page, string pane) =>
       page.Locator($"[data-qa=repo-explorer-pane][data-pane={pane}]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-
-    private static Task WaitForPathAsync(IPage page, string subPath) =>
-      page.WaitForFunctionAsync
-      (
-        "path => location.pathname === path",
-        "/repo-explorer" + (subPath.Length > 0 ? "/" + subPath : ""),
-        new PageWaitForFunctionOptions { Timeout = 30_000 }
-      );
 
     private static Task WaitForMapAsync(IPage page, string repositoryName) =>
       page.Locator("[data-qa=repo-explorer-crumb][data-crumb=repository]")
