@@ -26,10 +26,14 @@
 
 - Fix pass for M1 through M3 limits sharing to overlapping reads, releases the workspace after the last lease and replays progress to a joining reader.
 - For M4 the walk reserves the full suite for CI. The local CLI has no test files parameter, so the named suites and every Repo Explorer render file ran as standalone runfiles in sequence.
-
+- Round 2: Blocked — open M5, M6
 ## Notes
 
 The catalog builder and explorer each called the loader and disposed its result. LoadTypeMap already asks the explorer for its map, so the shared owner sits below both consumers. Both pages already used FolderBrowser.List but duplicated the listing markup and isolated CSS. The standalone host omits Diagrams, so the browser smoke used the repository's Diagrams test host with both plugins.
+
+## Learnings
+
+- Misread (review round 2): the restated M1 goal, "Never serve a completed solution, message or exception to a later reader", conflicts with the task's first goal, one load for both plugins. Round 1 offered in-flight-only sharing as one possible fix without checking the page order. A direct visit to `/diagrams` prerenders the whole catalog load before the circuit asks for the type map, so the two reads never overlap and the solution loads twice. The task needs a completed load to be reusable while nothing under the root has changed. See M5.
 
 ## Results
 
