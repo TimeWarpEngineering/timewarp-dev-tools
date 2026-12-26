@@ -45,7 +45,7 @@ registers its readers:
 
 | Seam | Reads | Called |
 |------|-------|--------|
-| `IDiagramModelReader` | one C# file (`SourceFile`: path, text, syntax tree) that holds the reader's `Marker` | on load, and again when that file changes |
+| `IDiagramModelReader` | one C# file (`SourceFile`: path, text, syntax tree, optional project compilation) that holds the reader's `Marker` | on load, and again when that file or its project compilation changes |
 | `ISolutionDiagramReader` | the root `.slnx` and its project paths (`SolutionFile`) | on load, and again when a project, solution, props or targets file changes |
 
 ```csharp
@@ -55,8 +55,12 @@ services.AddSolutionDiagramReader<MyPackageDiagramReader>();
 
 - A reader declares its `DiagramKind`: `new DiagramKind("state-machine", "State Machines", 10)`.
   The slug is part of each entry's id, so keep it stable. Lower `Order` groups list first.
-- A reader works on syntax and files only. It never compiles, restores, or runs the repository's
-  code, and it never throws for a model it cannot read: it returns a `ModelReading` with error
+- Use `sourceFile.Compilation?.GetSemanticModel(sourceFile.SyntaxTree)` to resolve methods and
+  types in other files. The catalog uses the first owning project for a linked file. Live edits
+  update project trees and references before redrawing models in affected projects. Standalone files and files
+  outside the loaded compilations have syntax only. Reload to pick up project membership changes.
+- A reader never restores, builds, or runs the application. For an unreadable model it returns
+  a `ModelReading` with error
   diagnostics and no `Svg`, and the page keeps the last good drawing, dimmed.
 - `ModelReading.Elements` maps an SVG element's `data-id` to the reference a click copies
   (`DiagramReferences.Format(relativePath, line, name)`).
@@ -95,8 +99,8 @@ package. A live reload of a model updates those links in place.
 
 ## Live reload
 
-A debounced `FileSystemWatcher` watches the repository. A changed `.cs` file is re-read and its models
-are redrawn; a project or solution change redraws the solution diagrams. The open page updates
+A debounced `FileSystemWatcher` watches the repository. Each batch of `.cs` edits redraws models
+in the changed projects and their dependents. A project or solution change redraws the solution diagrams. The open page updates
 over its Blazor circuit and keeps its pan and zoom. An edit that does not read or does not validate
 keeps the last good drawing visible, dimmed, under a banner of the diagnostics. Reload reloads the whole
 solution (for a new project or a watcher that could not start).
