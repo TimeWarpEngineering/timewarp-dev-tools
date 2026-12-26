@@ -13,6 +13,11 @@
 
 - 2026-12-27 implementer, claimed task 040.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:06:17Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d7f2ffda-71cc-4105-bf5a-e074fb7591a4, max-turns 120, artifacts verdict.json — 2026-12-26T18:08:25Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -32,3 +37,10 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 5 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 5 tests.
 - `ganda repo audit --fix` passed 48 checks with no failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
+
+### Review
+
+- Round 1 (effort 2, roster `general`), reviewed at f0f9110: 2 bugs and 1 suggestion, all open. Disposition pending a fix pass.
+- The first load meets the card. The open findings are about live reload with the retained compilations: M1 dependent models are not re-read, M2 edits in a referenced project are not seen, M3 a deleted and restored file loses its compilation.
+- No build, test, or audit was run by the reviewer. The findings come from reading the code.
+- Findings: `review/round-1/merged.md` (written by the host).
