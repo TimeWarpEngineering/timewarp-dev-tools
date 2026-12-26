@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-06:** Selecting a participant in a sequence diagram highlights its lifeline, not its box.
-- [ ] **RR-diagrams-10:** The source pane ignores which file a diagnostic points at.
+- [x] **RR-diagrams-06:** Selecting a participant in a sequence diagram highlights its lifeline, not its box.
+- [x] **RR-diagrams-10:** The source pane ignores which file a diagnostic points at.
 
 ## Findings
 
