@@ -31,7 +31,7 @@
 - For M4 the walk reserves the full suite for CI. The local CLI has no test files parameter, so the named suites and every Repo Explorer render file ran as standalone runfiles in sequence.
 - Round 2: Blocked — open M5, M6
 - M5 and M6. Checked the prerender and map sequence and the owner’s retirement on completion. The owner now watches before loading and checks input metadata again at handoff to catch writes whose events are still queued. This adds two directory scans for a shared read. If observation fails, readers load independently.
-
+- Round 3: Blocked — open M7
 ## Notes
 
 The catalog builder and explorer each called the loader and disposed its result. LoadTypeMap already asks the explorer for its map, so the shared owner sits below both consumers. Both pages already used FolderBrowser.List but duplicated the listing markup and isolated CSS. The standalone host omits Diagrams, so the browser smoke used the repository's Diagrams test host with both plugins.
