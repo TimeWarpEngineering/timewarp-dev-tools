@@ -5,8 +5,9 @@
 
 #region Design
 // Task 029. The page dispatches this with RelatedNode.RequestFor of the node on screen whenever that
-// node or the map changes, and again when a contributor raises LinksChanged (a live reload). Null
-// (a pane that asks nothing) clears the answers. Every contributor is asked at once and each answer
+// node or the map changes, and again when a contributor raises LinksChanged (a live reload).
+// This action rejects null. For a pane with no request the page dispatches ClearRelatedLinks.
+// Every contributor is asked at once and each answer
 // is awaited for at most RepoExplorerOptions.RelatedLinksTimeoutMilliseconds: a contributor that
 // throws, or does not answer in that time, gives its group a one-line note and no links, and the
 // others still show. Each contributor is invoked on the thread pool (Task.Run) and the time-out

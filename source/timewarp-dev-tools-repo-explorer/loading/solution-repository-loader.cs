@@ -1,5 +1,5 @@
 #region Purpose
-// Slice 1 loader: open the .slnx at the repository root with Roslyn's MSBuild msBuildWorkspace.
+// Open the .slnx at the repository root with Roslyn's MSBuildWorkspace.
 #endregion
 
 #region Design
@@ -7,7 +7,7 @@
 // solution sits there. With more than one .slnx the first by ordinal name is used and the page
 // names it. MSBuildWorkspace runs its design-time builds in an out-of-process BuildHost that ships
 // in the package's contentFiles. It does not restore packages and writes nothing for this plugin.
-// Workspace failures are collected as diagnosticsBuilder so one bad project does not hide the others.
+// Workspace failures are collected as diagnostics so one bad project does not hide the others.
 // Progress (task 024): OpeningSolution starts before the .slnx search. The workspace's first
 // ProjectLoadProgress (the first project it evaluated, after the BuildHost started) completes it and
 // starts DesignTimeBuild; OpenSolutionAsync returning completes that. The workspace's own per-project
@@ -34,7 +34,7 @@ public sealed class SolutionRepositoryLoader : IRepositoryLoader
     {
       return RepositoryLoad.FromMessage
       (
-        $"No .slnx file at the repository root {repositoryRoot}. This slice maps a repository through the solution at its root."
+        $"No .slnx file at the repository root {repositoryRoot}."
       );
     }
 

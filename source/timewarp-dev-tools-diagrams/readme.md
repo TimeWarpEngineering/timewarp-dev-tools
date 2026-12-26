@@ -6,8 +6,9 @@ agentic workflow: an agent or an IDE edits a model's `.cs` file, and the open pa
 drawing, the file's source, and any diagnostics. There is no code editor, no chat box, and no layout
 editing in the page.
 
-Dev-only. Localhost only. It makes no network call, builds nothing to disk, and never runs the
-repository's code.
+For local development only. Open only repositories you trust. Loading a solution runs an MSBuild
+design-time build, which can execute targets from project files and imported `.props` and `.targets`
+files. The viewer does not start the application.
 
 This package is the generic viewer: the catalog, the sidebar, the pan/zoom viewport, the source
 pane, and live reload. It references no domain package and draws nothing by itself. Each domain

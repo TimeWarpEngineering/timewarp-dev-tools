@@ -28,8 +28,9 @@
   // Load progress (task 024): once interactive, the page subscribes to RepositoryExplorer's
   // LoadStatusChanged before it dispatches LoadRepository, marshals each event onto the circuit with
   // InvokeAsync and dispatches RefreshLoadStatus, as the Diagrams page does for CatalogChanged. The
-  // loading line shows the stage, the project count while mapping, and the elapsed time; with no
-  // status yet (prerender, or a load that has not reported) it says "Loading the repository...".
+  // prerender starts the load and uses a finished result if available. Otherwise it shows
+  // "Loading the repository...". The interactive page waits for the load and shows the stage,
+  // the project count while mapping, and the elapsed time as progress arrives.
   // Only the stage text is the live region; the elapsed time changes every second and stays quiet.
   // Recent repositories (task 022): under the path box the chooser lists RepoExplorerState's
   // RecentRepositories, most recent first, one button each, so Tab reaches them. A pick calls the

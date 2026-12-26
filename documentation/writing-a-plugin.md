@@ -117,9 +117,9 @@ The root component is any Razor component. It needs no `@page`. The shell render
   styles clip `body` (`overflow: hidden`), so a page-level scroll never shows.
 - If the component throws, the shell shows an error panel in the plugin's page with a Retry
   button. Navigation and the other plugins keep working.
-- The shell's own state (theme) is not part of the contract. A plugin that uses TimeWarp.State
-  keeps its own states; the host's generated mediator registers their handlers once the plugin
-  assembly opts in with `[assembly: MediatorAssembly]` and `[assembly: MediatorScope(typeof(ClientPipeline))]`.
+- The shell registers TimeWarp.State states from each plugin's assembly. Skip that registration
+  in `ConfigureServices`. For the host's generated mediator to register the handlers, opt in with
+  `[assembly: MediatorAssembly]` and `[assembly: MediatorScope(typeof(ClientPipeline))]`.
 
 ### Links into another plugin's panes
 
@@ -174,9 +174,8 @@ webApplication.Run();
 - There is no runtime discovery. A plugin is in the host because the host's code adds it.
 - The host project belongs to the app. `TimeWarp.DevTools.Hosting` adds that project
   (`AddTimeWarpDevTools<TProject>()`) in run mode only. This repository publishes no default
-  host package. timewarp-architecture task 595 adds the template host. Retire
-  `TimeWarp.State.DevTools.App` and `TimeWarp.State.DevTools.Hosting` only after that host
-  composes `TimeWarp.DevTools.State` and the inspected app still reaches an inspector.
+  host package. The timewarp-architecture template host calls `AddState()` to register
+  `TimeWarp.DevTools.State`.
 
 A plugin package can offer its own registration helper:
 

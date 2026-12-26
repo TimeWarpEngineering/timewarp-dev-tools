@@ -1,0 +1,34 @@
+## Goal (implementer restatement)
+
+Correct the outdated documentation and source comments. This one covers only text that is already out of date.
+
+- **RR-delivery-12:** Documentation drift: the template host, plugin state registration, and dev CLI comments.
+- **RR-diagrams-13:** Documentation drift: solution diagrams, the version number, and what a load runs.
+- **RR-explorer-core-09:** Documentation drift: the readme omits recent repositories, and comments name variables instead of things.
+- **RR-explorer-ui-15:** Documentation drift: null related-link requests, the prerender's loading line, and tree keys.
+- **Fix:** edit the text. Remove the package list from the Design region, because the command prints the real set.
+- **Fix:** correct the four passages. Give the route test an entry shaped like the builder's.
+- **Fix:** edit the readme and the three comments, and end the message after the path.
+- **Fix:** correct the two regions and add the keys to the readme.
+- Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implementation: 01a2b469-1c5b-7d02-ad10-839a59bbd19d (2026-12-27)
+
+## Notes
+
+The review used 6fb4871b2. On this branch DiagramWorkspace passes one version to RereadChanges for the whole batch. Task 064 also changed prerender. LoadRepository(false) starts the load and reads a finished result if one exists. Only the interactive page waits for the latest load. The comments describe those current paths.
+
+## Results
+
+Updated the host and plugin guides, CLI comments, and Diagrams and Repo Explorer documentation to match current behavior. The route test now checks a solution diagram built from a .slnx path. The missing-solution message ends after the repository path, and the explorer guide explains keyboard navigation and recent repositories.
+
+### How to validate
+
+- `./bin/dev build` passed with zero warnings and zero errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-route.match.cs` passed all 16 tests, including the observed-package/app-observed-packages route.
+- Smoke with `./bin/dev run tests/fixtures/repo-explorer/sample-repository`. Visit `/repo-explorer`, press `/` and Escape, then use Change repository to open the absolute path to `tests/fixtures`. Select the sample under Recent.
+- Expect the filter to receive focus, the missing-solution message to end after the folder path, and the recent entry to reopen the map. Playwright CLI confirmed these behaviors. See the [Repo Explorer screenshot](evidence/repo-explorer-page.png).
+- `ganda repo audit --fix` passed 48 checks with no failures. Three advisory warnings concern build code style, PR workflow OIDC permissions and the unmatched `_Imports.cs` pattern in `.editorconfig`.
