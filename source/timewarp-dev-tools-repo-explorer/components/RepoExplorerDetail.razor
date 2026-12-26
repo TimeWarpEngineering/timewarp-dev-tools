@@ -42,8 +42,6 @@
   // pane asks nothing itself.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
-  [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
-
   [Parameter] public string? SelectedNodeKey { get; set; }
 
   [Parameter] public string? RouteMessage { get; set; }
@@ -194,7 +192,7 @@
   string? label = RouteMessage is null ? SelectedLabel : null;
   NodePath? nodePath = RouteMessage is null && label is null ? NodePath.Find(RepositoryMap, SelectedNodeKey) : null;
   RoutePath? routePath = RouteMessage is null && label is null && nodePath is null ? RoutePath.Find(RepositoryMap, SelectedNodeKey) : null;
-  NodeSummary? nodeSummary = nodePath is null ? null : NodeSummary.Find(RepositoryMap, nodePath.Key);
+  NodeSummary? nodeSummary = nodePath is null ? null : NodeSummary.Of(nodePath);
   string pane = PaneOf(nodePath, routePath, RouteMessage, label);
 }
 <div class="detail" data-qa="repo-explorer-pane" data-pane="@pane" data-node-key="@(nodePath?.Key ?? routePath?.Key)">
@@ -264,7 +262,7 @@
         <tbody>
           @foreach ((ProjectMap labelProjectMap, SliceMap labelSliceMap) in labelSlices)
           {
-            TestProjectVerdict labelTestProjectVerdict = TestProjectRule.Classify(labelProjectMap, TestFrameworks);
+            TestProjectVerdict labelTestProjectVerdict = labelProjectMap.TestProjectVerdict;
             <tr data-qa="repo-explorer-label-slice" data-project="@labelProjectMap.Name" data-count="@labelSliceMap.Types.Length">
               <td>
                 <a href="@ProjectLink(labelProjectMap)">@labelProjectMap.Name</a>
@@ -480,7 +478,7 @@
   else if (nodePath is not null)
   {
     ProjectMap projectMap = nodePath.ProjectMap;
-    TestProjectVerdict testProjectVerdict = TestProjectRule.Classify(projectMap, TestFrameworks);
+    TestProjectVerdict testProjectVerdict = projectMap.TestProjectVerdict;
     ImmutableArray<string> projectDiagnostics = NodePath.DiagnosticsOf(RepositoryMap, projectMap);
     <section class="pane" data-qa="repo-explorer-project-pane" data-project="@projectMap.Name" aria-label="Project">
       <h2 class="pane-title" data-qa="repo-explorer-pane-title">
@@ -616,7 +614,7 @@
         <tbody>
           @foreach (ProjectMap overviewProjectMap in RepositoryMap.Projects)
           {
-            TestProjectVerdict overviewTestProjectVerdict = TestProjectRule.Classify(overviewProjectMap, TestFrameworks);
+            TestProjectVerdict overviewTestProjectVerdict = overviewProjectMap.TestProjectVerdict;
             <tr data-qa="repo-explorer-project-row" data-project="@overviewProjectMap.Name"
                 data-test-reference="@(overviewTestProjectVerdict.ByReference ? "true" : "false")" data-test-path="@(overviewTestProjectVerdict.ByPath ? "true" : "false")"
                 data-test-frameworks="@string.Join(",", overviewTestProjectVerdict.Frameworks)"

@@ -89,7 +89,7 @@ partial class RepoExplorerState
           }
         }
 
-        if (RepoExplorerState.HideTests && TestProjectRule.Classify(nodePath.ProjectMap, repositoryExplorerResult.TestFrameworks).IsTestProject)
+        if (RepoExplorerState.HideTests && nodePath.ProjectMap.TestProjectVerdict.IsTestProject)
         {
           RepoExplorerState.HideTests = false;
         }
@@ -101,15 +101,15 @@ partial class RepoExplorerState
 
         if (RepoExplorerState.Filtered && nodePath.SliceMap is SliceMap shownSliceMap)
         {
-          OpenFilteredAncestors(repositoryMap, repositoryExplorerResult.TestFrameworks, nodePath.ProjectMap, nodePath.TypeMap is null ? null : shownSliceMap);
+          OpenFilteredAncestors(repositoryMap, nodePath.ProjectMap, nodePath.TypeMap is null ? null : shownSliceMap);
         }
 
         return default;
       }
 
-      private void OpenFilteredAncestors(RepositoryMap repositoryMap, ImmutableDictionary<string, ImmutableArray<string>> testFrameworks, Map.ProjectMap projectMap, SliceMap? sliceMap)
+      private void OpenFilteredAncestors(RepositoryMap repositoryMap, Map.ProjectMap projectMap, SliceMap? sliceMap)
       {
-        RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(repositoryMap, testFrameworks, RepoExplorerState.Filter, RepoExplorerState.HideTests, RepoExplorerState.HideGenerated);
+        RepositoryTreeView repositoryTreeView = RepositoryTreeView.Of(repositoryMap, RepoExplorerState.Filter, RepoExplorerState.HideTests, RepoExplorerState.HideGenerated);
         string projectKey = RepositoryTreeView.ProjectKey(projectMap);
         if (repositoryTreeView.Projects.FirstOrDefault(projectNode => projectNode.Key == projectKey) is not ProjectNode filteredProjectNode)
         {

@@ -443,17 +443,17 @@
       ? NodePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)?.Key ?? RoutePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)?.Key
       : null;
     <div class="explorer-body" data-qa="repo-explorer-body">
-      <RepoExplorerTree RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult!.TestFrameworks" SelectedNodeKey="@selectedNodeKey"
+      <RepoExplorerTree RepositoryMap="repositoryMap" SelectedNodeKey="@selectedNodeKey"
                         OnSelectionChanged="NavigateToSelectionAsync" />
 
       <div class="explorer-detail" data-qa="repo-explorer-detail">
         @if (RepoExplorerState.MatrixShown && RepoExplorerState.RouteMessage is null)
         {
-          <RepoExplorerMatrix RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks" BasePath="@BasePath" />
+          <RepoExplorerMatrix RepositoryMap="repositoryMap" BasePath="@BasePath" />
         }
         else
         {
-          <RepoExplorerDetail RepositoryMap="repositoryMap" TestFrameworks="repositoryExplorerResult.TestFrameworks"
+          <RepoExplorerDetail RepositoryMap="repositoryMap"
                               SelectedNodeKey="@RepoExplorerState.SelectedNodeKey" RouteMessage="@RepoExplorerState.RouteMessage"
                               SelectedLabel="@RepoExplorerState.SelectedLabel" BasePath="@BasePath"
                               OpenSourceDeclaration="@RepoExplorerState.OpenSourceDeclaration" OnToggleSource="ToggleGeneratedSourceAsync"

@@ -16,9 +16,6 @@
 // Loads can overlap (two Opens, or an Open from another circuit), and a slower earlier load can
 // finish last. LatestAsync awaits a started load and then follows Current until the load it awaited
 // is still the current one, so a caller never shows a repository that a later choice replaced.
-// TestFrameworks rides beside the map, not in it: TestProjectRule reads it from the Solution while
-// the load is still open (the map records stay what the map builder makes), keyed by the project's
-// relative path, for the page's Hide tests toggle (task 019, decision D4).
 // Progress (task 024): each started load gets a LoadRun beside its Task (StartLocked, under GateLock,
 // so the run exists before the load's first report). CurrentLoadRun is the run of Current, the load
 // LatestAsync follows, so progress has no second source of truth. A run takes the loader's and the
@@ -282,10 +279,9 @@ public sealed class RepositoryExplorer
       }
 
       RepositoryMap repositoryMap = await RepositoryMapBuilder.BuildAsync(repositoryRoot, repositoryLoad, loadRun, CancellationToken.None).ConfigureAwait(false);
-      ImmutableDictionary<string, ImmutableArray<string>> testFrameworks = TestProjectRule.ReadFrameworks(repositoryRoot, repositoryLoad.Solution);
       stopwatch.Stop();
       Logger.LogInformation("Repo explorer mapped {RepositoryRoot} in {ElapsedMilliseconds} ms.", repositoryRoot, stopwatch.ElapsedMilliseconds);
-      return new RepositoryExplorerResult(repositoryRoot, null, repositoryMap with { LoadTime = stopwatch.Elapsed }) { TestFrameworks = testFrameworks };
+      return new RepositoryExplorerResult(repositoryRoot, null, repositoryMap with { LoadTime = stopwatch.Elapsed });
     }
     catch (Exception exception)
     {
@@ -364,8 +360,6 @@ public sealed class RepositoryExplorer
 
 public sealed record RepositoryExplorerResult(string? RepositoryRoot, string? Message, RepositoryMap? RepositoryMap)
 {
-  public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; init; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
-
   internal long Generation { get; init; }
 
   public static RepositoryExplorerResult FromMessage(string? repositoryRoot, string message) => new(repositoryRoot, message, null);

@@ -287,7 +287,7 @@ namespace DiagramRouteMatch_
       );
 
     private static ProjectMap Project(string name, string relativePath, params TypeMap[] typeMaps) =>
-      new(name, relativePath, name, true, [new SliceMap(name, SliceTier.Product, [.. typeMaps])], []);
+      new(name, relativePath, name, true, [new SliceMap(name, SliceTier.Product, [.. typeMaps])], [], TestProjectRule.Classify(relativePath, name, []));
 
     private static TypeMap Type(string fullName, string name, string path, int line) =>
       new(fullName, name, "class", [new TypeDeclaration(path, line, Generated: false)], fullName);

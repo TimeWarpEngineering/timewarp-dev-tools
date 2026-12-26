@@ -16,6 +16,8 @@ Tell every tab when a repository load ends, in both plugins.
 
 ## Notes
 
+The verify fix merged origin/master at eda9450 into task 053. RepositoryExplorerResult retains Generation for tab updates. The tree, matrix and detail views use the test verdict stored on each project map by task 051.
+
 Confirmed that both shared loaders waited for the earlier task and that only file changes announced a catalog update. Explorer compared the next map with the most recent result, including failures, and navigated on every open.
 
 ## Results
@@ -26,8 +28,12 @@ Explorer and Diagrams now notify idle tabs when a repository load finishes. Tabs
 
 - Smoke with two tabs each at /repo-explorer and /diagrams. Open another fixture in one tab, then open a missing path. Expect the other tab to follow the successful change, retain that view on failure and show the warning. Verified with Playwright CLI using `./bin/dev run tests/fixtures/repo-explorer/sample-repository` and the Diagrams test host with fake providers. See [Explorer](evidence/repo-explorer-page.png) and [Diagrams](evidence/diagrams-page.png).
 - Smoke with a Door filter on /repo-explorer/matrix. Open a missing path and reopen the last mapped repository. Expect the same URL and filter. Both survived in Playwright.
-- `./bin/dev build` passed with zero warnings and errors after correcting analyzer naming and comment placement.
+- `./bin/dev build` passed with zero warnings and errors on the resolved merge.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` passed 6/6.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.progress.cs` passed 3/3.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.recent.cs` passed 7/7.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-progress.render.cs` passed 4/4.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed 6/6.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs` passed 14/14.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed 7/7.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed 6/6 during initial implementation.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three advisory warnings (build-code-style, pull-request-id-token and written-paths for _Imports.cs).
