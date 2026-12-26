@@ -4,6 +4,7 @@
 #:package TimeWarp.Amuru
 #:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -32,6 +33,7 @@ namespace RepoExplorerMatrixBrowser_
   using System.Net;
   using System.Net.Sockets;
   using Microsoft.Playwright;
+  using static TimeWarp.DevTools.TestSupport.BrowserWaits;
   using TimeWarp.Amuru;
 
   [TestTag("ClosedBox")]
@@ -131,7 +133,7 @@ namespace RepoExplorerMatrixBrowser_
         await page.EvaluateAsync("() => { window.repoExplorerMarker = 'kept'; }");
 
         await page.Locator("[data-qa=repo-explorer-view-matrix]").ClickAsync();
-        await WaitForPathAsync(page, "matrix");
+        await WaitForPathAsync(page, "/repo-explorer/matrix");
         await WaitForMatrixAsync(page);
         (await page.Locator("[data-qa=repo-explorer-view-matrix]").GetAttributeAsync("aria-current")).ShouldBe("page");
         (await page.Locator("[data-qa=repo-explorer-node][aria-current=true]").GetAttributeAsync("data-node-key")).ShouldBe(TodosSliceKey);
@@ -144,18 +146,16 @@ namespace RepoExplorerMatrixBrowser_
         labels[^1].ShouldBe("Outside slices");
         (await page.Locator("[data-qa=repo-explorer-matrix-row][data-label=Todos] [data-qa=repo-explorer-matrix-cell] a").CountAsync()).ShouldBe(2);
 
-        await page.GoBackAsync();
-        await WaitForPathAsync(page, TodosSlice);
+        await GoBackToAsync(page, "/repo-explorer/" + TodosSlice);
         await WaitForPaneAsync(page, "slice");
         (await page.Locator("[data-qa=repo-explorer-node][aria-current=true]").GetAttributeAsync("data-node-key")).ShouldBe(TodosSliceKey);
         (await page.Locator("[data-qa=repo-explorer-matrix-view]").CountAsync()).ShouldBe(0);
 
-        await page.GoForwardAsync();
-        await WaitForPathAsync(page, "matrix");
+        await GoForwardToAsync(page, "/repo-explorer/matrix");
         await WaitForMatrixAsync(page);
 
         await page.Locator("[data-qa=repo-explorer-view-detail]").ClickAsync();
-        await WaitForPathAsync(page, TodosSlice);
+        await WaitForPathAsync(page, "/repo-explorer/" + TodosSlice);
         await WaitForPaneAsync(page, "slice");
         (await page.EvaluateAsync<string?>("() => window.repoExplorerMarker")).ShouldBe("kept");
         (await page.Locator("[data-qa=plugin-error]").CountAsync()).ShouldBe(0);
@@ -176,31 +176,30 @@ namespace RepoExplorerMatrixBrowser_
         await page.EvaluateAsync("() => { window.repoExplorerMarker = 'kept'; }");
 
         await page.Locator("[data-qa=repo-explorer-matrix-row][data-label=Todos] [data-qa=repo-explorer-matrix-cell][data-project=sample-contracts] a").ClickAsync();
-        await WaitForPathAsync(page, "projects/sample-contracts/slices/todos");
+        await WaitForPathAsync(page, "/repo-explorer/projects/sample-contracts/slices/todos");
         await WaitForPaneAsync(page, "slice");
         (await page.Locator("[data-qa=repo-explorer-crumb]").AllTextContentsAsync()).ShouldBe(["sample-repository", "sample-contracts", "Todos"]);
         (await page.Locator("[data-qa=repo-explorer-node][aria-current=true]").GetAttributeAsync("data-node-key"))
           .ShouldBe("project:source/sample-contracts/sample-contracts.csproj|slice:Product:Todos");
 
-        await page.GoBackAsync();
-        await WaitForPathAsync(page, "matrix");
+        await GoBackToAsync(page, "/repo-explorer/matrix");
         await WaitForMatrixAsync(page);
 
         await page.Locator("[data-qa=repo-explorer-matrix-project][data-project=sample-application] a").ClickAsync();
-        await WaitForPathAsync(page, "projects/sample-application");
+        await WaitForPathAsync(page, "/repo-explorer/projects/sample-application");
         await WaitForPaneAsync(page, "project");
 
-        await page.GoBackAsync();
+        await GoBackToAsync(page, "/repo-explorer/matrix");
         await WaitForMatrixAsync(page);
 
         await page.Locator("[data-qa=repo-explorer-matrix-row][data-label=\"Admin.Roles\"] [data-qa=repo-explorer-matrix-label]").ClickAsync();
-        await WaitForPathAsync(page, "labels/admin-roles");
+        await WaitForPathAsync(page, "/repo-explorer/labels/admin-roles");
         await WaitForPaneAsync(page, "label");
         (await page.Locator("[data-qa=repo-explorer-label-slice]").EvaluateAllAsync<string[]>("elements => elements.map(element => element.dataset.project)"))
           .ShouldBe(["sample-application", "sample-contracts"]);
 
         await page.Locator("[data-qa=repo-explorer-crumb][data-crumb=matrix]").ClickAsync();
-        await WaitForPathAsync(page, "matrix");
+        await WaitForPathAsync(page, "/repo-explorer/matrix");
         await WaitForMatrixAsync(page);
         (await page.EvaluateAsync<string?>("() => window.repoExplorerMarker")).ShouldBe("kept");
         (await page.Locator("[data-qa=plugin-error]").CountAsync()).ShouldBe(0);
@@ -231,9 +230,6 @@ namespace RepoExplorerMatrixBrowser_
 
     private static Task WaitForPaneAsync(IPage page, string pane) =>
       page.Locator($"[data-qa=repo-explorer-pane][data-pane={pane}]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-
-    private static Task WaitForPathAsync(IPage page, string subPath) =>
-      page.WaitForURLAsync(url => new Uri(url).AbsolutePath == "/repo-explorer" + (subPath.Length > 0 ? "/" + subPath : ""), new PageWaitForURLOptions { Timeout = 30_000 });
 
     private static Task WaitForMapAsync(IPage page, string repositoryName) =>
       page.Locator("[data-qa=repo-explorer-root]")

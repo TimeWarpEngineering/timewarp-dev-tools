@@ -1,0 +1,36 @@
+## Session
+
+- Implementation on 2026-12-27 in the claimed task 038 worktree.
+
+## Goal (implementer restatement)
+
+Fix the browser tests' waits and the Forward check, using helpers in a new shared test project.
+
+- RR-tests-01: Browser tests wait for a page load after in-page navigation, a known intermittent CI failure.
+- Use the jump file's two patterns everywhere, `WaitUntil = WaitUntilState.Commit` for Back and Forward and a poll of `location.pathname`.
+- Cover diagrams-deep-links, repo-explorer-deep-links, repo-explorer-matrix, repo-explorer-related-links and repo-explorer-large-tree. Share the existing repo-explorer-jump pattern.
+- RR-tests-02: The Diagrams Forward check passes even when Forward does not restore the selection.
+- Share one exact `ToHaveTextAsync(name)` check between both browser tests. Keep the timeout, the visibility check, and the overlapping names.
+- The new project holds only the browser helpers at first, and task 068 adds the rest.
+- Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed the 14 default history calls, URL waits in five files, and both substring filters. The large tree accepts any type path. The second Back from a project in the matrix test checked only the rendered pane.
+
+## Results
+
+Six browser test files now share navigation helpers that wait for history to commit and poll the pathname, so in-page navigation can complete without a load event. Diagrams and Repo Explorer related links check the visible diagram name with an exact text assertion. Forward must restore `door` even when the previous selection was `door-parts`.
+
+### How to validate
+
+- Smoke — Run the six standalone files below in sequence. In Diagrams, select door from door-parts, go Back, then Forward.
+- Expect — The path and visible selection return to door-parts and then door. Repo Explorer restores the expected panes, and keyboard navigation in the large tree reaches a type path.
+- `./bin/dev build` passed with zero warnings and errors after correcting analyzer diagnostics in the new helper.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.browser.cs` passed 5/5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-deep-links.browser.cs` passed 5/5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.browser.cs` passed 2/2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-large-tree.browser.cs` passed 2/2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-matrix.browser.cs` passed 2/2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-related-links.browser.cs` passed 3/3.
+- `ganda repo audit --fix` passed 48 checks with zero failures and three warnings (build-code-style, pull-request-id-token, written-paths). Verified with the pre-existing CLI edit set aside, then restored that edit outside the commit.

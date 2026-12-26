@@ -4,6 +4,7 @@
 #:package TimeWarp.Amuru
 #:package TimeWarp.Amuru.Tools
 #:package Microsoft.Playwright
+#:project $(TestsDirectory)timewarp-dev-tools-test-support/timewarp-dev-tools-test-support.csproj
 #:property PublishAot=false
 
 #region Purpose
@@ -37,6 +38,7 @@ namespace DiagramsDeepLinksBrowser_
   using System.Net.Sockets;
   using System.Text.Json;
   using Microsoft.Playwright;
+  using static TimeWarp.DevTools.TestSupport.BrowserWaits;
   using TimeWarp.Amuru;
 
   [TestTag("ClosedBox")]
@@ -194,16 +196,14 @@ namespace DiagramsDeepLinksBrowser_
         await WaitForSelectedAsync(page, "door-parts");
 
         await page.Locator("[data-qa=diagrams-item][data-name=door]").ClickAsync();
-        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + Machine).ToString());
+        await WaitForPathAsync(page, "/diagrams/" + Machine);
         await WaitForSelectedAsync(page, "door");
 
-        await page.GoBackAsync();
-        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel).ToString());
+        await GoBackToAsync(page, "/diagrams/" + ClassModel);
         await WaitForSelectedAsync(page, "door-parts");
         (await page.Locator("[data-qa=diagrams-item][aria-current=true]").GetAttributeAsync("data-name")).ShouldBe("door-parts");
 
-        await page.GoForwardAsync();
-        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + Machine).ToString());
+        await GoForwardToAsync(page, "/diagrams/" + Machine);
         await WaitForSelectedAsync(page, "door");
       }
       finally
@@ -220,19 +220,18 @@ namespace DiagramsDeepLinksBrowser_
         await WaitForSelectedAsync(page, "door-parts");
 
         await page.Locator("[data-qa=viewport-stage] [data-id=Lock]").ClickAsync();
-        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel + "/elements/lock").ToString());
+        await WaitForPathAsync(page, "/diagrams/" + ClassModel + "/elements/lock");
         (await page.Locator("[data-qa=viewport-status]").GetAttributeAsync("data-copied")).ShouldBe("source/door-model/door-class-model.cs:21 — Lock");
         await page.Locator("[data-qa=diagram-viewport][data-highlighted=Lock]").WaitForAsync();
 
         ILocator openLocator = page.Locator("[data-qa=diagrams-open-in-repo-explorer]");
         await openLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = LinkTimeout });
         await openLocator.ClickAsync();
-        await page.WaitForURLAsync(new Uri(BaseUri!, "repo-explorer/types/door-parts-lock").ToString());
+        await WaitForPathAsync(page, "/repo-explorer/types/door-parts-lock");
         await page.Locator("[data-qa=repo-explorer-pane][data-pane=type]").WaitForAsync(new LocatorWaitForOptions { Timeout = LinkTimeout });
         (await page.Locator("[data-qa=repo-explorer-pane]").TextContentAsync() ?? "").ShouldContain("Door.Parts.Lock");
 
-        await page.GoBackAsync();
-        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel + "/elements/lock").ToString());
+        await GoBackToAsync(page, "/diagrams/" + ClassModel + "/elements/lock");
         await WaitForSelectedAsync(page, "door-parts");
         await page.Locator("[data-qa=diagrams-element][data-element=Lock]").WaitForAsync();
         await page.Locator("[data-qa=diagram-viewport][data-highlighted=Lock]").WaitForAsync();
@@ -258,7 +257,7 @@ namespace DiagramsDeepLinksBrowser_
           await SaveEvidenceAsync(page, $"diagrams-class-model-no-such-model{suffix}.png");
 
           await page.Locator("[data-qa=diagrams-item][data-name=door-parts]").ClickAsync();
-          await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel).ToString());
+          await WaitForPathAsync(page, "/diagrams/" + ClassModel);
           await WaitForSelectedAsync(page, "door-parts");
           (await noteLocator.CountAsync()).ShouldBe(0);
         }
@@ -278,13 +277,12 @@ namespace DiagramsDeepLinksBrowser_
         await noteLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
 
         await page.Locator("[data-qa=diagrams-item][data-name=door-parts]").ClickAsync();
-        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + ClassModel).ToString());
+        await WaitForPathAsync(page, "/diagrams/" + ClassModel);
         await WaitForSelectedAsync(page, "door-parts");
         await page.Locator("[data-qa=diagrams-toggle-list]").ClickAsync();
         await page.Locator("[data-qa=diagrams-sidebar]").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
 
-        await page.GoBackAsync();
-        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/class-model/no-such-model").ToString());
+        await GoBackToAsync(page, "/diagrams/class-model/no-such-model");
         await noteLocator.WaitForAsync();
         (await page.Locator("[data-qa=diagrams-selected-name]").CountAsync()).ShouldBe(0);
 
@@ -294,7 +292,7 @@ namespace DiagramsDeepLinksBrowser_
         await toggleLocator.ClickAsync();
         await page.Locator("[data-qa=diagrams-sidebar]").WaitForAsync();
         await page.Locator("[data-qa=diagrams-item][data-name=door]").ClickAsync();
-        await page.WaitForURLAsync(new Uri(BaseUri!, "diagrams/" + Machine).ToString());
+        await WaitForPathAsync(page, "/diagrams/" + Machine);
         await WaitForSelectedAsync(page, "door");
       }
       finally
@@ -302,9 +300,6 @@ namespace DiagramsDeepLinksBrowser_
         await page.Context.CloseAsync();
       }
     }
-
-    private static async Task WaitForSelectedAsync(IPage page, string name) =>
-      await page.Locator("[data-qa=diagrams-selected-name]").Filter(new LocatorFilterOptions { HasText = name }).WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
 
     private static void AssertInside(JsonElement inner, JsonElement outer, string what)
     {

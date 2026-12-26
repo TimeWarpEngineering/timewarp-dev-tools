@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-tests-01:** Browser tests wait for a page load after in-page navigation, a known intermittent CI failure.
-- [ ] **RR-tests-02:** The Diagrams Forward check passes even when Forward does not restore the selection.
+- [x] **RR-tests-01:** Browser tests wait for a page load after in-page navigation, a known intermittent CI failure.
+- [x] **RR-tests-02:** The Diagrams Forward check passes even when Forward does not restore the selection.
 
 ## What to do
 
