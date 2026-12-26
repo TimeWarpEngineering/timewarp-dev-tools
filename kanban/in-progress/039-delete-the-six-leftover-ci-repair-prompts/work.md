@@ -15,6 +15,11 @@
 
 - Implementation: 01a2b37a-8d66-72f3-8357-f63d8cb0a180 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T17:53:40Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session cd25bbea-2b7c-4f81-baa4-ebbc40978199, max-turns 120, artifacts verdict.json — 2026-12-26T17:55:04Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -33,3 +38,11 @@ Removed five obsolete CI repair prompts and the generated list of read oracle lo
 - `./bin/dev build` passed with zero warnings and zero errors.
 - No targeted tests applied. The deleted files have no code or test references.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three warnings (build-code-style, pull-request-id-token, written-paths). The CLI props present at claim matched Ganda's 7c37fd4f9 template byte for byte. The audit lowered the suppression baseline from 38 to 36 to match those props, updated the Amuru skill reference and set the package version to 1.0.0-beta.10.
+
+### Review disposition
+
+- Rounds: 1. Effort 2, roster: general (claude-opus-5-6).
+- Counts: 0 bug, 0 suggestion, 0 nit. Nothing open, fixed or wontfix.
+- Disposition: clean.
+- The restated goal matches the task. No misread.
+- Files: `review/review-framework.md` and `review/round-1/` (written by the host).
