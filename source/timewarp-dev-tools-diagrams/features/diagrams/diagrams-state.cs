@@ -35,6 +35,8 @@ public sealed partial class DiagramsState : State<DiagramsState>
 {
   public DiagramCatalogResult? DiagramCatalogResult { get; private set; }
 
+  public bool OutOfDate { get; private set; }
+
   public bool Loading { get; private set; }
 
   public FolderListing? FolderListing { get; private set; }
@@ -65,6 +67,7 @@ public sealed partial class DiagramsState : State<DiagramsState>
   public override void Initialize()
   {
     DiagramCatalogResult = null;
+    OutOfDate = false;
     Loading = false;
     FolderListing = null;
     SelectedId = null;
@@ -81,6 +84,7 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   private void Adopt(DiagramCatalogResult diagramCatalogResult)
   {
+    OutOfDate = false;
     DiagramCatalogResult = diagramCatalogResult;
     DiagramCatalog? diagramCatalog = diagramCatalogResult.DiagramCatalog;
     if (diagramCatalog is null)

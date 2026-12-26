@@ -43,6 +43,7 @@ namespace DiagramsSidebar_
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools.Diagrams;
+  using TimeWarp.DevTools.Diagrams.Catalog;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
   using TimeWarp.DevTools.Diagrams.TestProviders;
   using TimeWarp.DevTools.RepoExplorer.Loading;
@@ -58,6 +59,24 @@ namespace DiagramsSidebar_
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Sidebar_Given_>();
+
+    public static async Task IdlePage_Should_KeepItsViewOnFailureAndFollowTheNextOpen()
+    {
+      await using BunitContext bunitContext = SidebarHost.NewContext(SidebarHost.Fixture("sample-repository"));
+      DiagramWorkspace diagramWorkspace = bunitContext.Services.GetRequiredService<DiagramWorkspace>();
+      IRenderedComponent<DiagramsPage> renderedComponent = await RenderAsync(bunitContext);
+      string selection = renderedComponent.Find("[data-qa=diagrams-selected-name]").TextContent;
+
+      await diagramWorkspace.OpenAsync(SidebarHost.Fixture("missing"));
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=diagrams-out-of-date]").ShouldNotBeNull(), Wait);
+      renderedComponent.Find("[data-qa=diagrams-selected-name]").TextContent.ShouldBe(selection);
+      (await diagramWorkspace.ReloadAsync()).RepositoryRoot.ShouldBe(SidebarHost.Fixture("missing"));
+
+      string laterRoot = SidebarHost.Fixture("many-repository");
+      await diagramWorkspace.OpenAsync(laterRoot);
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=diagrams-root]").TextContent.ShouldBe(laterRoot), Wait);
+      renderedComponent.FindAll("[data-qa=diagrams-out-of-date]").ShouldBeEmpty();
+    }
 
     public static async Task ManyRepository_Should_HideTestModelsByDefaultAndCountThem()
     {

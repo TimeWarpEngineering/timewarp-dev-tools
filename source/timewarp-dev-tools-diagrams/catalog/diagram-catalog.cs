@@ -39,5 +39,7 @@ public sealed record DiagramCatalog
 
 public sealed record DiagramCatalogResult(string? RepositoryRoot, string? Message, DiagramCatalog? DiagramCatalog)
 {
+  internal long Generation { get; init; }
+
   public static DiagramCatalogResult FromMessage(string? repositoryRoot, string message) => new(repositoryRoot, message, null);
 }

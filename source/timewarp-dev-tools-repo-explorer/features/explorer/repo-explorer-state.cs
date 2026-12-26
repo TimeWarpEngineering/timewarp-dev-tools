@@ -57,6 +57,10 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 {
   public RepositoryExplorerResult? RepositoryExplorerResult { get; private set; }
 
+  public string? LastMappedRoot { get; private set; }
+
+  public bool OutOfDate { get; private set; }
+
   public bool Loading { get; private set; }
 
   public RepositoryLoadStatus? RepositoryLoadStatus { get; private set; }
@@ -102,6 +106,8 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
   public override void Initialize()
   {
     RepositoryExplorerResult = null;
+    OutOfDate = false;
+    LastMappedRoot = null;
     Loading = false;
     RepositoryLoadStatus = null;
     FolderListing = null;
@@ -147,7 +153,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   private void Adopt(RepositoryExplorerResult repositoryExplorerResult, ImmutableArray<string> recentRepositories)
   {
-    string? previousRoot = RepositoryExplorerResult?.RepositoryMap?.RepositoryRoot;
+    OutOfDate = false;
     RepositoryExplorerResult = repositoryExplorerResult;
     RecentRepositories = recentRepositories;
     Loading = false;
@@ -161,7 +167,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
     FolderListing = null;
     RouteSubPath = null;
     OpenSourceDeclaration = null;
-    if (!string.Equals(previousRoot, repositoryMap.RepositoryRoot, StringComparison.Ordinal))
+    if (!RepositoryRoots.AreEqual(LastMappedRoot, repositoryMap.RepositoryRoot))
     {
       Filter = "";
       ExpandedNodes = [];
@@ -172,5 +178,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
       SelectedLabel = null;
       MatrixFilter = "";
     }
+
+    LastMappedRoot = repositoryMap.RepositoryRoot;
   }
 }

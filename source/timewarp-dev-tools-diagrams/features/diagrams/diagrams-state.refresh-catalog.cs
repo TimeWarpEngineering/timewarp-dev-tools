@@ -1,9 +1,10 @@
 #region Purpose
-// Shows the catalog a live reload produced.
+// Bring an idle circuit up to date after another tab loads a repository.
 #endregion
 
 #region Design
-// DiagramWorkspace raises CatalogChanged on its timer thread; the page marshals it onto the circuit and dispatches this. Only a newer catalog of the repository on screen is adopted, so a late event never replaces a newer load or another repository.
+// Read the current snapshot on the circuit so queued events cannot restore a replaced load.
+// A local load adopts its own result. An idle tab keeps its last good view on failure.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Features.Diagrams;
@@ -16,16 +17,26 @@ partial class DiagramsState
 
     public sealed class Handler(IStore store, DiagramWorkspace diagramWorkspace) : StateActionHandler<Action>(store)
     {
-      private DiagramsState DiagramsState => Store.GetState<DiagramsState>();
-
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        if (diagramWorkspace.LatestDiagramCatalogResult is DiagramCatalogResult { DiagramCatalog: DiagramCatalog diagramCatalog } diagramCatalogResult
-          && DiagramsState.DiagramCatalogResult?.DiagramCatalog is DiagramCatalog shownDiagramCatalog
-          && RepositoryRoots.AreEqual(diagramCatalog.RepositoryRoot, shownDiagramCatalog.RepositoryRoot)
-          && diagramCatalog.Version > shownDiagramCatalog.Version)
+        DiagramsState diagramsState = Store.GetState<DiagramsState>();
+        if (diagramsState.Loading || diagramsState.DiagramCatalogResult is not DiagramCatalogResult shownDiagramCatalogResult
+          || diagramWorkspace.LatestDiagramCatalogResult is not DiagramCatalogResult diagramCatalogResult)
         {
-          DiagramsState.Adopt(diagramCatalogResult);
+          return default;
+        }
+
+        bool liveEdit = diagramCatalogResult.Generation == shownDiagramCatalogResult.Generation && diagramCatalogResult.DiagramCatalog?.Version > shownDiagramCatalogResult.DiagramCatalog?.Version;
+        if (diagramCatalogResult.Generation > shownDiagramCatalogResult.Generation || liveEdit)
+        {
+          if (diagramCatalogResult.DiagramCatalog is null && shownDiagramCatalogResult.DiagramCatalog is not null)
+          {
+            diagramsState.OutOfDate = true;
+          }
+          else
+          {
+            diagramsState.Adopt(diagramCatalogResult);
+          }
         }
 
         return default;

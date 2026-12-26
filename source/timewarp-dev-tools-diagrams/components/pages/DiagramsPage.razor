@@ -66,7 +66,7 @@
 
     DiagramWorkspace.CatalogChanged += OnCatalogChanged;
     Subscribed = true;
-    await DiagramsState.RefreshCatalog();
+    await RefreshCatalogAsync();
     try
     {
       await using IJSObjectReference moduleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", DiagramViewport.ModulePath);
@@ -111,7 +111,19 @@
   }
 
   private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult) =>
-    _ = InvokeAsync(() => DiagramsState.RefreshCatalog());
+    _ = InvokeAsync(RefreshCatalogAsync);
+
+  private async Task RefreshCatalogAsync()
+  {
+    if (!Subscribed || IsLoading)
+    {
+      return;
+    }
+
+    string previousDraft = DiagramsState.DiagramCatalogResult?.RepositoryRoot ?? "";
+    await DiagramsState.RefreshCatalog();
+    SetPathDraftFromResult(previousDraft, PathDraft);
+  }
 
   private async Task OpenAsync(string repositoryRoot)
   {
@@ -227,12 +239,16 @@
   <header class="diagrams-header">
     <h1 class="diagrams-title">Diagrams</h1>
     <span class="diagrams-root mono" data-qa="diagrams-root">@diagramCatalogResult?.RepositoryRoot</span>
-    @if (diagramCatalogResult?.DiagramCatalog is { LiveReloadMessage: null })
+    @if (!DiagramsState.OutOfDate && diagramCatalogResult?.DiagramCatalog is { LiveReloadMessage: null })
     {
       <span class="live" data-qa="diagrams-live" title="Changes to .cs files redraw the diagrams">Live</span>
     }
     <button type="button" class="reload" data-qa="diagrams-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
   </header>
+  @if (!loading && DiagramsState.OutOfDate)
+  {
+    <p class="message" role="status" data-qa="diagrams-out-of-date">This view is out of date. The repository failed to load in another tab. Reload to retry.</p>
+  }
 
   <div class="chooser" data-qa="diagrams-chooser">
     <label class="chooser-label" for="diagrams-path">Repository</label>

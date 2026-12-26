@@ -1,0 +1,2 @@
+- evidence/repo-explorer-page.png route /repo-explorer principal local standalone user look at the out-of-date warning above the retained filtered map
+- evidence/diagrams-page.png route /diagrams principal local test host user look at the out-of-date warning and the retained catalog without the Live badge
