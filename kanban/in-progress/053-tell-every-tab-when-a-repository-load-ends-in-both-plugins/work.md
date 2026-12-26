@@ -27,6 +27,7 @@ Tell every tab when a repository load ends, in both plugins.
 - Round 2: Blocked — open M6
 - Round 3: Blocked — open M7
 - Round 4: Done
+- Round 5: Done
 ## Notes
 
 Both attempts of CI run 51997194395 failed at repository-explorer.open.cs line 120. The test checked whether the earlier waiter was still pending after the replacement finished. Task 053 requires only the underlying load to remain pending. Check the waiter before releasing that load, then await its late finish and check the selection again.
@@ -47,7 +48,7 @@ Explorer and Diagrams now notify idle tabs when a repository load finishes. Tabs
 
 ### Review disposition
 
-Clean after 4 rounds with one general reviewer (effort 1 in round 4). All 7 findings are fixed: 3 bugs (M1, M2, M6) and 4 suggestions (M3, M4, M5, M7). None are open or wontfix. See [the framework](review/review-framework.md) and `review/round-4/merged.md`.
+Clean after 5 rounds with one general reviewer (effort 1). All 7 findings are fixed: 3 bugs (M1, M2, M6) and 4 suggestions (M3, M4, M5, M7). None are open or wontfix. Round 5 covered the test fix for CI run 51997194395 (d52bd22) and found nothing new. The new assertions check the task's rule that a waiter moves on while the replaced load is still running. See [the framework](review/review-framework.md) and `review/round-5/merged.md`.
 
 ### How to validate
 
