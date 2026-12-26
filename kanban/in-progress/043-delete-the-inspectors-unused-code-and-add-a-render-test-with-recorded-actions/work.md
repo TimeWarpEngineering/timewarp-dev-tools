@@ -18,10 +18,19 @@
 - Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
 - Change only what this card names. Stop before a release.
 
+- Round 1 M1 — Delete the unused `--twe-purple-active` and `--twe-header` tokens. Keep `--twe-header-ink`.
+- Round 1 M2 — Delete the unused `button:focus-visible` rule in `Inspector.razor.css`.
+
 ## Session
 
 2026-12-27 — Implement task 043 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:04:48Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1ad46bef-e428-4df0-b89f-87e3e02b7229, max-turns 120, artifacts verdict.json — 2026-12-26T23:06:29Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T23:09:16Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -30,7 +39,7 @@
 
 ## Results
 
-Removed unused inspector actions, duplicate pause state, unused log and manifest APIs, standalone styles and 13 unused tokens. Store tests now exercise the picker action. A bUnit test checks the rendered columns and store controls, selects a historical snapshot, switches tabs, filters actions and verifies that resume reveals buffered entries. The stylesheet test still checks the grid width.
+Removed unused inspector actions, duplicate pause state, unused log and manifest APIs, standalone styles and 15 unused tokens. Store tests now exercise the picker action. A bUnit test checks the rendered columns and store controls, selects a historical snapshot, switches tabs, filters actions and verifies that resume reveals buffered entries. The stylesheet test still checks the grid width.
 
 ### How to validate
 
@@ -47,3 +56,11 @@ Removed unused inspector actions, duplicate pause state, unused log and manifest
 - `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` passed (13).
 - `dotnet run --file tests/timewarp-dev-tools-tests/store-selection.effective.cs` passed (5).
 - `ganda repo audit --fix` passed (47 passed, 0 failed, 4 notices covering code style, task 040, workflow OIDC and the _Imports.cs editorconfig path).
+
+- Round 1 fix — `./bin/dev build` passed with zero warnings and errors. No test file changed or was named in the findings. Playwright confirmed seven columns and a 2px cyan keyboard focus outline on the toolbar in the refreshed [screenshot](evidence/inspector.png).
+- Round 1 fix — `ganda repo audit --fix` passed (47 passed, 0 failed, same four notices).
+
+### Review
+
+- Round 1, effort 2, roster general, reviewed at 8e7f403. Findings: 1 suggestion open (M1), 1 nit open (M2), 0 bugs. The goal restatement matches the task.
+- Fixed M1 by deleting the two tokens left unused after removing .mast and .theme. The toolbar and tabs still use --twe-header-ink. Fixed M2 by deleting the isolated button rule from Inspector, which renders buttons only through children.
