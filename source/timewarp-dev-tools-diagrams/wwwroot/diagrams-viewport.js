@@ -12,7 +12,7 @@
 // list, an error banner, a window resize) while the view is still the automatic fit. A zoom, pan or
 // Reset makes the view manual, and a resize leaves a manual view alone; Fit makes it automatic again.
 // Elements (task 028): the root's data-selected-element names a drawn element. After every SVG, id or
-// name change the element found for it (the same candidates a click tries) carries data-selected,
+// name change all exact Pele nodes (or the first loose match) carry data-selected,
 // and the root's data-highlighted is its name ('' when none is found). The first time a diagram's
 // element is highlighted it is brought into view: when its box is not wholly inside the stage, the
 // view pans to put it in the middle and becomes manual, and the stage is scrolled into the page's
@@ -143,14 +143,15 @@ function highlight(root, state) {
   }
 
   canvasElement.querySelectorAll('[data-selected]').forEach(element => element.removeAttribute('data-selected'));
-  const element = name ? findElement(root, name) : null;
+  const matches = name ? findElements(canvasElement, name) : [];
+  const element = matches[0];
   root.dataset.highlighted = element ? name : '';
   if (!element) {
     state.shownElement = '';
     return;
   }
 
-  element.setAttribute('data-selected', 'true');
+  matches.forEach(match => match.setAttribute('data-selected', 'true'));
   const shown = `${root.dataset.diagramId}|${name}`;
   if (state.shownElement !== shown) {
     state.shownElement = shown;
@@ -185,8 +186,16 @@ function candidatesOf(element) {
   return [id, ...id.split(/[^A-Za-z0-9_.-]+/), text, ...text.split(/\s+/)].filter(candidate => candidate);
 }
 
-function findElement(root, name) {
-  return [...(canvas(root)?.querySelectorAll('[data-id]') ?? [])].find(element => candidatesOf(element).includes(name)) ?? null;
+function findElements(canvasElement, name) {
+  // A participant can have two boxes, with a lifeline or label earlier in drawing order.
+  const nodes = [...canvasElement.querySelectorAll('.pele-node[data-id]')]
+    .filter(node => node.getAttribute('data-id') === name);
+  if (nodes.length) {
+    return nodes;
+  }
+
+  const match = [...canvasElement.querySelectorAll('[data-id]')].find(element => candidatesOf(element).includes(name));
+  return match ? [match] : [];
 }
 
 // The stage is sized by flex, so it changes with Show source, Hide list, a banner or the window.

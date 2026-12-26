@@ -1,0 +1,2 @@
+- evidence/diagram-source-pane.png route /diagrams/class-model/source-door-model-door-class-model-door-parts/elements/lock principal anonymous look at the source file and model line beside the class drawing covers DiagramSourcePane
+- evidence/diagrams-viewport.png route /diagrams/class-model/source-door-model-door-class-model-door-parts/elements/lock principal anonymous look at both Lock boxes in the sequence SVG fixture loaded into the test viewport, with the label and lifeline unmarked covers diagrams-viewport

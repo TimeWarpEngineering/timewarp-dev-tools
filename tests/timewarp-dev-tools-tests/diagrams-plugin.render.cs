@@ -59,6 +59,8 @@ namespace DiagramsPlugin_
   using Microsoft.Extensions.Hosting;
   using TimeWarp.Amuru;
   using TimeWarp.DevTools.Diagrams;
+  using TimeWarp.DevTools.Diagrams.Catalog;
+  using TimeWarp.DevTools.Diagrams.Components;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
   using TimeWarp.DevTools.Diagrams.TestProviders;
   using TimeWarp.DevTools.RepoExplorer;
@@ -230,6 +232,26 @@ namespace DiagramsPlugin_
       renderedComponent.Find("[data-qa=diagram-viewport]").GetAttribute("data-diagram-id").ShouldBe("class-model:source/door-model/door-class-model.cs:door-parts");
       renderedComponent.Find("[data-qa=diagram-viewport] svg").OuterHtml.ShouldContain("SmartLock");
       renderedComponent.FindAll("[data-qa=viewport-copy-mermaid]").ShouldBeEmpty();
+    }
+
+    public static async Task SourcePane_Should_MarkOnlyDiagnosticsForTheDisplayedFile()
+    {
+      await using BunitContext bunitContext = new();
+      DiagramEntry diagramEntry = new()
+      {
+        Id = "class-model:door.cs:door",
+        DiagramKind = FakeClassModelReader.ClassModelDiagramKind,
+        Name = "door",
+        RelativePath = "door.cs",
+        Source = "first\nsecond",
+        Diagnostics = [DiagramDiagnostic.Warning("local", "door.cs", 1), DiagramDiagnostic.Error("other", "other/door.cs", 2)],
+      };
+
+      IRenderedComponent<DiagramSourcePane> renderedComponent = bunitContext.Render<DiagramSourcePane>(
+        componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(diagramSourcePane => diagramSourcePane.DiagramEntry, diagramEntry));
+
+      renderedComponent.FindAll("[data-qa=diagrams-diagnostic]").Count.ShouldBe(2);
+      renderedComponent.FindAll(".diagnostic-line").Single().GetAttribute("data-line").ShouldBe("1");
     }
 
     public static async Task SourceToggle_Should_ShowAndHideTheReadOnlySource()

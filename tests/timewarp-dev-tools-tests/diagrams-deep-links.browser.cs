@@ -147,6 +147,32 @@ namespace DiagramsDeepLinksBrowser_
       }
     }
 
+    public static async Task ParticipantSelection_Should_MarkBothBoxesBeforeLooseMatches()
+    {
+      IPage page = await OpenAsync(ColorScheme.Light, ClassModel + "/elements/lock");
+      try
+      {
+        await page.Locator("[data-qa=diagram-viewport][data-highlighted=Lock]").WaitForAsync();
+        await page.Locator("[data-qa=viewport-stage] svg").EvaluateAsync("""
+          svg => {
+            svg.innerHTML = `
+              <g data-id="label"><text>Request Lock</text></g>
+              <line data-id="lifeline:Lock" y2="100"/>
+              <g class="pele-node" data-id="Lock"><rect width="80" height="20"/></g>
+              <g class="pele-node" data-id="Lock"><rect y="100" width="80" height="20"/></g>`;
+          }
+          """);
+
+        ILocator selectedLocator = page.Locator("[data-qa=viewport-stage] [data-selected=true]");
+        (await selectedLocator.CountAsync()).ShouldBe(2);
+        (await page.Locator(".pele-node[data-id=Lock][data-selected=true]").CountAsync()).ShouldBe(2);
+      }
+      finally
+      {
+        await page.Context.CloseAsync();
+      }
+    }
+
     public static async Task ColdElementLink_Should_HighlightTheElementAndLinkItsType()
     {
       foreach ((ColorScheme colorScheme, string suffix) in new[] { (ColorScheme.Light, ""), (ColorScheme.Dark, "-dark") })
