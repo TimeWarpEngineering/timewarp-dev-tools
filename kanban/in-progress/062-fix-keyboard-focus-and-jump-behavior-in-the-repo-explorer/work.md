@@ -25,6 +25,8 @@ Repo Explorer now preserves pending keyboard focus at the tree boundary. Jumping
 
 Review round 1 (effort 1, general): 2 open suggestions, M1 and M2. No bugs or nits. Fix pass 2 addressed M1 with a typing regression test and M2 with updated design notes and RevealRequest parameter placement. Details are in `review/round-1/`.
 
+Review round 2 (effort 1, general): M1 and M2 are fixed, with no new findings. Final counts are 2 suggestions fixed, 0 open and 0 wontfix. Disposition: clean. Details are in `review/round-2/`.
+
 ### How to validate
 
 - Smoke — Run `./bin/dev run tests/fixtures/repo-explorer/sample-repository` and visit `/repo-explorer`. Hold Arrow Down to the last row. Open Change repository and press Escape. Jump to GetTodoHandler, fold its parent with Arrow Left, and jump to it again. Tab to a scope and press slash, then type Get in the query, toggle Routes and type Todo.
@@ -37,3 +39,4 @@ Review round 1 (effort 1, general): 2 open suggestions, M1 and M2. No bugs or ni
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
