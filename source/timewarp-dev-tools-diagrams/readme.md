@@ -96,8 +96,13 @@ package. A live reload of a model updates those links in place.
 
 ## Live reload
 
-A debounced `FileSystemWatcher` watches the repository. A changed `.cs` file is re-read and its models
-are redrawn; a project or solution change redraws the solution diagrams. The open page updates
-over its Blazor circuit and keeps its pan and zoom. An edit that does not read or does not validate
-keeps the last good drawing visible, dimmed, under a banner of the diagnostics. Reload reloads the whole
-solution (for a new project or a watcher that could not start).
+When the root contains a `.slnx`, Diagrams starts watching before the first read and queues edits
+during loading. Live reload reads new and changed `.cs` files under the solution's project folders.
+Renaming a folder removes the old entries and scans the new location. Editing the solution or
+adding, removing or moving a project reloads the whole catalog to refresh the project paths.
+Other project, props and targets edits redraw the solution diagrams.
+
+The open page updates over its Blazor circuit and keeps its pan and zoom. An edit that does not
+read or validate keeps the last good drawing visible, dimmed, under a banner of diagnostics.
+If the watcher cannot start or stops working, the page replaces Live with a warning. Use Reload
+to pick up edits and restart watching. After a buffer overflow, Diagrams reloads automatically.

@@ -9,10 +9,12 @@
 // shared by every circuit and the prerender, and LatestAsync follows a later Open so a slow earlier
 // load never wins. A missing path, a folder without a .slnx, and a load that throws each become a
 // DiagramCatalogResult message, so the page renders a message and never the shell's error panel.
-// Live reload: before the first read, one FileSystemWatcher watches the repository root (subfolders
+// Live reload: when the root has a .slnx, before the first read, one FileSystemWatcher watches the repository root (subfolders
 // included). Events are debounced (DiagramsOptions.DebounceMilliseconds): the timer restarts on
 // each event and, when it fires, the changed .cs files are re-read one by one (DiagramCatalogBuilder.
-// Reread) and a project, solution or props change redraws the solution diagrams. Editors
+// Reread). Folder events remove old entries and scan the new subtree for models.
+// Solution edits and project additions, removals or moves rebuild the catalog to refresh project paths.
+// Other project, props and targets edits redraw the solution diagrams. Editors
 // that save through a temp file and a rename raise Renamed, which counts as a change of the target.
 // The new catalog replaces Snapshot and CatalogChanged fires on the timer thread; the page marshals
 // it onto its circuit and dispatches a TimeWarp.State action. Start, StopWatching and StartWatching run with
@@ -21,6 +23,8 @@
 // belongs to a repository the page has since left. The watcher is disposed when another repository
 // is opened or reloaded, and when the container disposes this singleton at shutdown. A watcher that
 // cannot start (an inotify limit, say) leaves the catalog drawn, with LiveReloadMessage saying why.
+// A running watcher failure publishes a newer catalog with a warning. A buffer overflow also starts
+// a full reload because events may have been lost.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams.Catalog;
@@ -45,6 +49,7 @@ public sealed class DiagramWorkspace : IDisposable
   private FileSystemWatcher? FileSystemWatcher;
   private Timer? DebounceTimer;
   private bool PendingSolution;
+  private bool PendingReload;
   private long Generation;
   private long Version;
   private bool Disposed;
@@ -228,11 +233,14 @@ public sealed class DiagramWorkspace : IDisposable
 
     try
     {
-      lock (GateLock)
+      if (Directory.EnumerateFiles(repositoryRoot, SolutionRepositoryLoader.SolutionPattern, SearchOption.TopDirectoryOnly).Any())
       {
-        if (generation == Generation && !Disposed)
+        lock (GateLock)
         {
-          StartWatching(repositoryRoot, generation);
+          if (generation == Generation && !Disposed)
+          {
+            StartWatching(repositoryRoot, generation);
+          }
         }
       }
 
@@ -326,6 +334,7 @@ public sealed class DiagramWorkspace : IDisposable
     PendingPaths.Clear();
     PendingFolders.Clear();
     PendingSolution = false;
+    PendingReload = false;
   }
 
   private void OnFileEvent(FileSystemEventArgs fileSystemEventArgs, long generation)
@@ -370,35 +379,12 @@ public sealed class DiagramWorkspace : IDisposable
       && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
     {
       PendingSolution = true;
+      PendingReload |= path.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase)
+        || (watcherChangeTypes != WatcherChangeTypes.Changed && path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase));
       return true;
     }
 
     return PendingFolders.Contains(path);
-  }
-
-  private static IEnumerable<string> ModelFiles(DiagramCatalog diagramCatalog, string folder)
-  {
-    if (!Directory.Exists(folder) || !DiagramCatalogBuilder.IsModelFolder(diagramCatalog.RepositoryRoot, folder)
-      || (File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
-    {
-      yield break;
-    }
-
-    foreach (string file in Directory.EnumerateFiles(folder))
-    {
-      if (DiagramCatalogBuilder.IsLiveModelFile(diagramCatalog, file))
-      {
-        yield return file;
-      }
-    }
-
-    foreach (string child in Directory.EnumerateDirectories(folder))
-    {
-      foreach (string file in ModelFiles(diagramCatalog, child))
-      {
-        yield return file;
-      }
-    }
   }
 
   private void OnDebounced(long generation)
@@ -414,6 +400,7 @@ public sealed class DiagramWorkspace : IDisposable
     HashSet<string> paths;
     string[] folders;
     bool solution;
+    bool reload;
     DiagramCatalogResult? diagramCatalogResult;
     lock (GateLock)
     {
@@ -426,6 +413,8 @@ public sealed class DiagramWorkspace : IDisposable
       folders = [.. PendingFolders];
       PendingFolders.Clear();
       solution = PendingSolution;
+      reload = PendingReload;
+      PendingReload = false;
       PendingPaths.Clear();
       PendingSolution = false;
       diagramCatalogResult = SnapshotDiagramCatalogResult;
@@ -440,16 +429,35 @@ public sealed class DiagramWorkspace : IDisposable
     {
       foreach (string folder in folders)
       {
+        if (reload || diagramCatalog.ProjectPaths.Any(projectPath => DiagramCatalogBuilder.IsUnder(folder, projectPath)))
+        {
+          reload = true;
+          break;
+        }
+
         paths.UnionWith(diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram)
           .Select(diagramEntry => diagramEntry.FilePath).OfType<string>().Where(path => DiagramCatalogBuilder.IsUnder(folder, path)));
         try
         {
-          paths.UnionWith(ModelFiles(diagramCatalog, folder));
+          reload = DiagramFolderScan.CollectModelsUntilProject(diagramCatalog, folder, paths);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
           Logger.LogWarning(exception, "Diagrams could not scan {Folder}.", folder);
         }
+      }
+
+      if (reload)
+      {
+        lock (GateLock)
+        {
+          if (!Disposed && generation == Generation && ReferenceEquals(diagramCatalogResult, SnapshotDiagramCatalogResult))
+          {
+            Current = Start(RequestedRoot);
+          }
+        }
+
+        return;
       }
 
       foreach (string path in paths.Order(StringComparer.Ordinal))

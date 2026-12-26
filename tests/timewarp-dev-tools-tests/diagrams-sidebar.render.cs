@@ -36,6 +36,7 @@ return await RunAllTests();
 namespace DiagramsSidebar_
 {
   using System.Collections.Immutable;
+  using System.Reflection;
   using Bunit;
   using Microsoft.AspNetCore.Components;
   using Microsoft.CodeAnalysis;
@@ -59,6 +60,24 @@ namespace DiagramsSidebar_
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Sidebar_Given_>();
+
+    public static async Task WatcherFailure_Should_ReplaceLiveWithTheReason()
+    {
+      await using BunitContext bunitContext = SidebarHost.NewContext(SidebarHost.Fixture("sample-repository"));
+      DiagramWorkspace diagramWorkspace = bunitContext.Services.GetRequiredService<DiagramWorkspace>();
+      IRenderedComponent<DiagramsPage> renderedComponent = await RenderAsync(bunitContext);
+      renderedComponent.Find("[data-qa=diagrams-live]").TextContent.ShouldBe("Live");
+
+      const BindingFlags WatcherBindingFlags = BindingFlags.NonPublic | BindingFlags.Instance;
+      object watcher = typeof(DiagramWorkspace).GetField("FileSystemWatcher", WatcherBindingFlags)!.GetValue(diagramWorkspace)!;
+      typeof(FileSystemWatcher).GetMethod("OnError", WatcherBindingFlags)!.Invoke(watcher, [new ErrorEventArgs(new IOException("watch failed"))]);
+
+      renderedComponent.WaitForAssertion(() =>
+      {
+        renderedComponent.FindAll("[data-qa=diagrams-live]").ShouldBeEmpty();
+        renderedComponent.Find("[data-qa=diagrams-live-message]").TextContent.ShouldContain("watch failed");
+      }, Wait);
+    }
 
     public static async Task IdlePage_Should_KeepItsViewOnFailureAndFollowTheNextOpen()
     {

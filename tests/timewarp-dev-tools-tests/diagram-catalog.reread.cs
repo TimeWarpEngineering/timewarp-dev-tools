@@ -225,6 +225,20 @@ namespace DiagramCatalog_
       Machine(diagramCatalog).FilePath.ShouldBe(moved);
       diagramCatalog.Entries.Length.ShouldBe(initialDiagramCatalog.Entries.Length);
 
+      TaskCompletionSource<DiagramCatalog> editedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.DiagramCatalog!.Entries.Any(diagramEntry => diagramEntry.FilePath == moved
+          && diagramEntry.Source?.Contains("edited after move", StringComparison.Ordinal) == true))
+        {
+          editedTaskCompletionSource.TrySetResult(diagramCatalogResult.DiagramCatalog);
+        }
+      };
+      await File.AppendAllTextAsync(moved, "\n// edited after move\n");
+      DiagramCatalog editedDiagramCatalog = await editedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      Machine(editedDiagramCatalog).FilePath.ShouldBe(moved);
+      editedDiagramCatalog.Entries.Length.ShouldBe(initialDiagramCatalog.Entries.Length);
+
       string sibling = Directory.CreateDirectory(project + "-other").FullName;
       string outside = Path.Combine(sibling, "copy.cs");
       File.Copy(moved, outside);
@@ -241,6 +255,46 @@ namespace DiagramCatalog_
       DiagramCatalog changedDiagramCatalog = await addedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
       changedDiagramCatalog.Entries.Length.ShouldBe(initialDiagramCatalog.Entries.Length + 1);
       changedDiagramCatalog.Entries.ShouldNotContain(diagramEntry => diagramEntry.FilePath == outside);
+    }
+
+    public static async Task ProjectRename_Should_RebuildProjectPathsAndMoveModelsOnce()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      using DiagramWorkspace diagramWorkspace = Workspace(temporaryCopy.Root, new FolderRepositoryLoader());
+      DiagramCatalog initialDiagramCatalog = (await diagramWorkspace.GetAsync()).DiagramCatalog!;
+      string solution = Directory.GetFiles(temporaryCopy.Root, "*.slnx").Single();
+      string text = await File.ReadAllTextAsync(solution);
+      string oldFolder = Path.GetDirectoryName(Path.Combine(temporaryCopy.Root, MachinePath))!;
+      string newFolder = oldFolder + "-moved";
+      string project = Path.Combine(newFolder, "door-model.csproj");
+      TaskCompletionSource<DiagramCatalog> movedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.DiagramCatalog?.ProjectPaths.Contains(project) == true)
+        {
+          movedTaskCompletionSource.TrySetResult(diagramCatalogResult.DiagramCatalog);
+        }
+      };
+
+      Directory.Move(oldFolder, newFolder);
+      await File.WriteAllTextAsync(solution, text.Replace("source/door-model/", "source/door-model-moved/", StringComparison.Ordinal));
+      DiagramCatalog movedDiagramCatalog = await movedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      movedDiagramCatalog.ProjectPaths.ShouldNotContain(Path.Combine(oldFolder, "door-model.csproj"));
+      Machine(movedDiagramCatalog).FilePath.ShouldBe(Path.Combine(newFolder, "door-machine.cs"));
+      movedDiagramCatalog.Entries.Length.ShouldBe(initialDiagramCatalog.Entries.Length);
+    }
+
+    public static async Task MissingSolution_Should_SkipWatchingDuringLoad()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      File.Delete(Directory.GetFiles(temporaryCopy.Root, "*.slnx").Single());
+      FolderRepositoryLoader folderRepositoryLoader = new();
+      using DiagramWorkspace diagramWorkspace = Workspace(temporaryCopy.Root, folderRepositoryLoader);
+      bool? watching = null;
+      folderRepositoryLoader.BeforeLoad = () => watching = diagramWorkspace.IsWatching;
+      DiagramCatalogResult diagramCatalogResult = await diagramWorkspace.GetAsync();
+      watching.ShouldBe(false);
+      diagramCatalogResult.Message!.ShouldContain("No .slnx file");
     }
 
     public static async Task FirstRead_Should_QueueNewFilesAndReportWatcherFailure()
@@ -330,11 +384,18 @@ namespace DiagramCatalog_
 
   file sealed class FolderRepositoryLoader : IRepositoryLoader
   {
+    public Action? BeforeLoad { get; set; }
     public Action? AfterEnumeration { get; set; }
 
     public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
     {
-      string solutionPath = Directory.GetFiles(repositoryRoot, "*.slnx").Single();
+      BeforeLoad?.Invoke();
+      string? solutionPath = Directory.GetFiles(repositoryRoot, "*.slnx").SingleOrDefault();
+      if (solutionPath is null)
+      {
+        return Task.FromResult(RepositoryLoad.FromMessage("No .slnx file"));
+      }
+
       AdhocWorkspace adhocWorkspace = new();
       foreach (string projectPath in Directory.GetFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
       {

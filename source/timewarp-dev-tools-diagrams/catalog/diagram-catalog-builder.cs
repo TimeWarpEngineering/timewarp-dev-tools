@@ -17,8 +17,8 @@
 // keeps the file's models stale too. A model is removed only when its file is deleted, or the file
 // is read, parses, and no longer holds it. A re-read model keeps the id of
 // the entry it replaces (the same id, or the file's only model of that kind, renamed), so the page
-// keeps it selected. RereadSolution redraws the
-// solution diagrams after a project or solution file changes.
+// keeps it selected. Live files must sit under a project folder listed in DiagramCatalog.ProjectPaths.
+// RereadSolution redraws solution diagrams using those paths. Membership changes require BuildAsync.
 // A file under bin, obj, or a folder starting with a dot is not a model file.
 #endregion
 
