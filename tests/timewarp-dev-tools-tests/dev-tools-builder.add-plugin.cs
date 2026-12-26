@@ -82,7 +82,9 @@ namespace DevToolsBuilder_
       (
         () => hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin(new ConfigurablePlugin("probe", icon: "Inbox")))
       );
+      argumentException.Message.ShouldContain("probe");
       argumentException.Message.ShouldContain("Inbox");
+      argumentException.ParamName.ShouldBe("devToolsPlugin");
       await Task.CompletedTask;
     }
 

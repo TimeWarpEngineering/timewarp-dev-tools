@@ -12,11 +12,12 @@
 // ordinal order without repeats: a slice is a namespace, and its types may sit in more than one
 // folder. Key names the request (kind, root and node) so a view can tell an answer for the node it
 // shows from an answer for one it has left.
+// The closed set lets the compiler check that contributors handle every request kind.
 #endregion
 
 namespace TimeWarp.DevTools;
 
-public abstract class RelatedLinkRequest
+public closed class RelatedLinkRequest
 {
   private RelatedLinkRequest(string repositoryRoot) => RepositoryRoot = repositoryRoot;
 

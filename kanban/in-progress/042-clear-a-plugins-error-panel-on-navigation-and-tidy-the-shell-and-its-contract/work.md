@@ -31,6 +31,13 @@ Two contract changes break callers on purpose: an unknown icon name throws at re
 
 - Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
 - Change only what this card names. Stop before a release.
+### Round 1 fixes
+
+- M1. Document the default icon, registration failure and both request types.
+- M2. Run the Diagrams contributor tests and record the result.
+- M3. Use a closed class and an exhaustive switch if the SDK supports them.
+- M4. Identify the plugin and icon in the registration error and test both names.
+
 ## Session
 
 Task 042 implementation in the claimed worktree.
@@ -41,16 +48,17 @@ Confirmed all six findings in the claimed checkout. The first build flagged TWA0
 
 ## Results
 
-Navigation to a new path within a plugin now clears its error panel while preserving the plugin host. Registration rejects unknown icons and keeps Apps as the default. Related-link contributors receive distinct type and folder requests with the same keys and path normalization as before. The shell shares one imports file, drops its unused cascade and documents AddState(). When timewarp-ganda upgrades, it must replace Inbox with a supported icon.
+Navigation to a new path within a plugin now clears its error panel while preserving the plugin host. Registration names the plugin and unknown icon in the error and keeps Apps as the default. Related-link contributors receive distinct type and folder requests with the same keys and path normalization as before. The compiler checks that Diagrams handles both request kinds. The plugin guide describes both contracts. The shell shares one imports file, drops its unused cascade and documents AddState(). When timewarp-ganda upgrades, it must replace Inbox with a supported icon.
 
 ### How to validate
 
 - Smoke with `./bin/dev run` and open `/about`. Expect the shell header, both navigation icons and the installed plugin table as shown in the [Playwright screenshot](evidence/dev-tools-shell.png). Captured at 1280 × 800.
 - Smoke the same-plugin navigation regression below. Expect the failing page to recover at the working subpath with the same host instance.
-- `./bin/dev build` passed with zero warnings and zero errors after the naming fix.
+- `./bin/dev build` passed with zero warnings and zero errors with the closed request hierarchy.
 - `dotnet run --file tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs` passed 4/4.
-- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-builder.add-plugin.cs` passed 12/12, including rejection of Inbox by name.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-builder.add-plugin.cs` passed 12/12, including the plugin id, icon and parameter name in the registration error.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-related-links.render.cs` passed 10/10.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed 7/7, including type and folder requests through the real Diagrams contributor.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three advisory warnings covering build code style, OIDC scope and the unmatched `_Imports.cs` pattern in `.editorconfig`.
 
 ## Review

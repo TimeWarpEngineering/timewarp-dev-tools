@@ -66,12 +66,20 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
       return [];
     }
 
-    if (relatedLinkRequest is RelatedLinkRequest.FoldersRequest foldersRequest)
+    return relatedLinkRequest switch
     {
-      return DiagramRelatedLinks.ForFolders(diagramCatalog, foldersRequest.Folders);
-    }
+      RelatedLinkRequest.FoldersRequest foldersRequest => DiagramRelatedLinks.ForFolders(diagramCatalog, foldersRequest.Folders),
+      RelatedLinkRequest.TypeRequest typeRequest => await GetTypeLinksAsync(diagramCatalog, typeRequest, cancellationToken).ConfigureAwait(false)
+    };
+  }
 
-    RelatedLinkRequest.TypeRequest typeRequest = (RelatedLinkRequest.TypeRequest)relatedLinkRequest;
+  private async Task<IReadOnlyList<RelatedLink>> GetTypeLinksAsync
+  (
+    DiagramCatalog diagramCatalog,
+    RelatedLinkRequest.TypeRequest typeRequest,
+    CancellationToken cancellationToken
+  )
+  {
     RepositoryExplorerResult repositoryExplorerResult = await RepositoryExplorer.LatestAsync(RepositoryExplorer.GetAsync()).WaitAsync(cancellationToken).ConfigureAwait(false);
     RepositoryMap? repositoryMap = repositoryExplorerResult.RepositoryMap;
     return repositoryMap is not null && DiagramTypeLink.IsSameRepository(repositoryMap, diagramCatalog)

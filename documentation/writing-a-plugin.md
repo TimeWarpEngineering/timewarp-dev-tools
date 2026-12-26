@@ -69,7 +69,8 @@ public sealed class RunGraphPlugin : DevToolsPlugin
 ```
 
 - `Id` must match `^[a-z0-9]+(-[a-z0-9]+)*$`. Two plugins cannot share an id, and `about` is taken.
-- `Icon` is optional. An unknown name shows a generic icon.
+- `Icon` is optional. It defaults to `Apps`. An unknown name throws `ArgumentException` when
+  the host adds the plugin.
 - `ConfigureServices` and `MapEndpoints` are optional. `ConfigureServices` runs once, when the host
   adds the plugin. `MapEndpoints` runs once, when the host maps the shell.
 - Each plugin owns its data source. The shell has no shared collector, OTLP receiver, or event
@@ -130,8 +131,10 @@ contract and register it in `ConfigureServices`:
 serviceCollection.TryAddEnumerable(ServiceDescriptor.Singleton<IRelatedLinkContributor, RunGraphLinks>());
 ```
 
-- `GetLinksAsync` gets a `RelatedLinkRequest` for the node on screen: a type (`TypeFullName`,
-  `DeclaringFile`) or a slice's `Folders`, paths relative to `RepositoryRoot`. Return
+- `GetLinksAsync` gets a `RelatedLinkRequest` for the node on screen.
+  `RelatedLinkRequest.TypeRequest` provides `TypeFullName` and an optional `DeclaringFile`.
+  `RelatedLinkRequest.FoldersRequest` provides the slice's `Folders`. Paths are relative to
+  `RepositoryRoot`. Return
   `RelatedLink(label, kind, href)` items, or none. The pane shows them under the contributor's
   `Group` heading, and shows no heading when no contributor returns a link.
 - A contributor that throws, or does not answer within the Repo Explorer's
