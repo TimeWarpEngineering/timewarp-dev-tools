@@ -8,6 +8,7 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:17:50Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:23:56Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:27:34Z
+- Implement oracle: implement-fix-5 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:42:01Z
 
 ## Goal (implementer restatement)
 
@@ -27,6 +28,8 @@ Tell every tab when a repository load ends, in both plugins.
 - Round 3: Blocked — open M7
 - Round 4: Done
 ## Notes
+
+Both attempts of CI run 51997194395 failed at repository-explorer.open.cs line 120. The test checked whether the earlier waiter was still pending after the replacement finished. Task 053 requires only the underlying load to remain pending. Check the waiter before releasing that load, then await its late finish and check the selection again.
 
 M7 addressed the empty-path warning in Repo Explorer. The chooser stays hidden while the map is visible, so the warning now names the Change repository… button.
 
@@ -52,8 +55,8 @@ Clean after 4 rounds with one general reviewer (effort 1 in round 4). All 7 find
 
 - Smoke with two tabs each at /repo-explorer and /diagrams. Open another fixture in one tab, then open a missing path. Clear the path and click Open. Expect the other tab to follow the successful change, retain that view on failure and show the empty-path warning without a Live badge in Diagrams. Verified with Playwright CLI using `./bin/dev run tests/fixtures/repo-explorer/sample-repository` and the Diagrams test host with fake providers. See [Explorer](evidence/repo-explorer-page.png) and [Diagrams](evidence/diagrams-page.png).
 - Smoke with a Door filter on /repo-explorer/matrix. Open a missing path and reopen the last mapped repository. Expect the same URL and filter. Both survived in Playwright.
-- `./bin/dev build` passed with zero warnings and errors in the M7 fix pass.
-- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` passed 6/6.
+- `./bin/dev build` passed with zero warnings and errors in fix pass 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` passed 6/6 in fix pass 5. Smoke with overlapping opens. Expect both waiters to receive the newer result before releasing the first load and the selection to survive its late finish.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.progress.cs` passed 3/3.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.recent.cs` passed 7/7.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-progress.render.cs` passed 5/5 including M6 and M7.
