@@ -2,6 +2,7 @@
 
 - Implementation under ganda task work 063 (2026-12-27).
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:09:10Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session e61bff9b-05f1-4705-95b3-9939dda4ceb2, max-turns 80, artifacts verdict.json — 2026-12-26T21:11:44Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +13,10 @@
 - **Fix:** look the node up once per render and pass it down. Skip rendering the pane when its inputs are unchanged, which becomes possible once the map object is shared (RR-explorer-ui-09). Virtualize the table.
 - Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
