@@ -4,8 +4,6 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:12:02Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 169af6e4-b5cf-44b8-93d4-377229fdbb44, max-turns 80, artifacts verdict.json — 2026-12-26T18:14:14Z
 
-- Resumed 2026-12-27. The implementation in 8b2484a already satisfied the checklist. Git found no conflicts against origin/master at 85b3d86. After pushing the resume note, GitHub reported PR #39 as mergeable. No merge or product edits were needed.
-
 ## Goal (implementer restatement)
 
 - Open plugin links whose last segment contains a dot.
@@ -47,6 +45,6 @@ DevToolsPluginContext.Link now throws ArgumentException for paths the shell rese
 
 - Smoke — call Link with `a.b` and `/v1.2/runs.?file=a.b#item.c`, then request the corresponding probe paths and a missing stylesheet.
 - Expect — the first call throws for relativePath and its URL returns 404. The second preserves the query and fragment and opens the probe page. The missing stylesheet returns 404.
-- `./bin/dev build` passed on resume with zero warnings and zero errors.
-- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-shell.test-host.cs` passed all 13 tests on resume.
-- `ganda repo audit --fix` passed on resume with 48 checks passed, zero failures and three advisories (build code style, OIDC scope and one unmatched path).
+- `./bin/dev build` passed with zero warnings and errors after moving a comment into Design to resolve TWA0053.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-shell.test-host.cs` passed all 13 tests.
+- `ganda repo audit --fix` passed with 47 checks passed, zero failures and four advisories (build code style, task 040 in another walk, OIDC scope and the unmatched _Imports.cs pattern).
