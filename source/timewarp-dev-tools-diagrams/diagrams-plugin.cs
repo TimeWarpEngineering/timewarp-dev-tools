@@ -76,6 +76,7 @@ public sealed class DiagramsPlugin : DevToolsPlugin
 
     serviceCollection.TryAddSingleton<IRepositoryLoader, SolutionRepositoryLoader>();
     serviceCollection.TryAddSingleton<TimeWarp.DevTools.RepoExplorer.RepositoryExplorer>();
+    serviceCollection.TryAddSingleton<RepositoryLoadOwner>();
     serviceCollection.TryAddSingleton<DiagramCatalogBuilder>();
     serviceCollection.TryAddSingleton<DiagramWorkspace>();
     serviceCollection.TryAddEnumerable(ServiceDescriptor.Singleton<IRelatedLinkContributor, DiagramsRelatedLinkContributor>());

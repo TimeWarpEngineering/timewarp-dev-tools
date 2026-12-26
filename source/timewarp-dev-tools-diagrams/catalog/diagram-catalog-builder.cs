@@ -4,8 +4,8 @@
 
 #region Design
 // BuildAsync loads the root .slnx through the Repo Explorer's IRepositoryLoader (MSBuildWorkspace,
-// design-time only), takes the solution's C# documents and project files, and disposes the
-// workspace: the catalog keeps paths and drawings, never the Roslyn solution. Each document is read
+// design-time only), takes the solution's C# documents and project files, and releases its
+// lease: the catalog keeps paths and drawings, never the Roslyn solution. Each document is read
 // from disk and parsed only when its text holds a reader's Marker. Each ISolutionDiagramReader is
 // read once from the same .slnx (ReadSolution). The builder knows no diagram kind: every reader is a
 // provider's registration, and with none registered the catalog is empty.
@@ -27,6 +27,7 @@ namespace TimeWarp.DevTools.Diagrams.Catalog;
 public sealed class DiagramCatalogBuilder
 {
   private readonly IRepositoryLoader RepositoryLoader;
+  private readonly RepositoryLoadOwner? RepositoryLoadOwner;
   private readonly IDiagramModelReader[] DiagramModelReaders;
   private readonly ISolutionDiagramReader[] SolutionDiagramReaders;
 
@@ -36,7 +37,19 @@ public sealed class DiagramCatalogBuilder
     IEnumerable<IDiagramModelReader> diagramModelReaders,
     IEnumerable<ISolutionDiagramReader> solutionDiagramReaders
   )
+    : this(repositoryLoader, diagramModelReaders, solutionDiagramReaders, null)
   {
+  }
+
+  public DiagramCatalogBuilder
+  (
+    IRepositoryLoader repositoryLoader,
+    IEnumerable<IDiagramModelReader> diagramModelReaders,
+    IEnumerable<ISolutionDiagramReader> solutionDiagramReaders,
+    RepositoryLoadOwner? repositoryLoadOwner
+  )
+  {
+    RepositoryLoadOwner = repositoryLoadOwner;
     RepositoryLoader = repositoryLoader ?? throw new ArgumentNullException(nameof(repositoryLoader));
     ArgumentNullException.ThrowIfNull(diagramModelReaders);
     ArgumentNullException.ThrowIfNull(solutionDiagramReaders);
@@ -44,11 +57,16 @@ public sealed class DiagramCatalogBuilder
     SolutionDiagramReaders = [.. solutionDiagramReaders];
   }
 
-  public async Task<DiagramCatalogResult> BuildAsync(string repositoryRoot, long version, CancellationToken cancellationToken)
+  internal IRepositoryLoader Begin(bool replace) => RepositoryLoadOwner?.Begin(replace) ?? RepositoryLoader;
+
+  public Task<DiagramCatalogResult> BuildAsync(string repositoryRoot, long version, CancellationToken cancellationToken) =>
+    BuildAsync(repositoryRoot, version, RepositoryLoader, cancellationToken);
+
+  internal async Task<DiagramCatalogResult> BuildAsync(string repositoryRoot, long version, IRepositoryLoader repositoryLoader, CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(repositoryRoot);
     Stopwatch stopwatch = Stopwatch.StartNew();
-    using RepositoryLoad repositoryLoad = await RepositoryLoader.LoadAsync(repositoryRoot, cancellationToken).ConfigureAwait(false);
+    using RepositoryLoad repositoryLoad = await repositoryLoader.LoadAsync(repositoryRoot, cancellationToken).ConfigureAwait(false);
     if (repositoryLoad.Solution is not Solution solution || repositoryLoad.Source is not string solutionPath)
     {
       return DiagramCatalogResult.FromMessage(repositoryRoot, repositoryLoad.Message ?? $"Nothing to load at {repositoryRoot}.");

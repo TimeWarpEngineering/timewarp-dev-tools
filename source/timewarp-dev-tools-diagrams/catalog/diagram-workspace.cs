@@ -1,12 +1,13 @@
 #region Purpose
-// Holds the repository the Diagrams page draws, loads its catalog, and live-reloads it from disk.
+// Loads the Diagrams catalog from the shared solution, and live-reloads it from disk.
 #endregion
 
 #region Design
 // A replacement wakes LatestAsync without cancelling the previous load. Completion callbacks read the current snapshot on the circuit.
 // Circuits and prerender share one load. OpenAsync replaces the configured repository in memory.
 // LatestAsync follows replacements. Missing paths, missing solutions and loader errors become page messages.
-// When the root has a .slnx, a recursive watcher starts before the first read.
+// When the root has a .slnx, a recursive watcher starts before requesting the catalog.
+// The owner watches before loading so the catalog can reuse an unchanged solution after the map finishes.
 // After DiagramsOptions.DebounceMilliseconds without events, DiagramCatalogBuilder.Reread reads changed
 // .cs files. Folder events remove old entries and scan the new subtree for models.
 // Solution edits and project additions, removals or moves rebuild the catalog to refresh project paths.
@@ -98,7 +99,7 @@ public sealed class DiagramWorkspace : IDisposable
   {
     lock (GateLock)
     {
-      return Current ??= Start(RequestedRoot);
+      return Current ??= Start(RequestedRoot, replace: false);
     }
   }
 
@@ -154,7 +155,7 @@ public sealed class DiagramWorkspace : IDisposable
     }
   }
 
-  private Task<DiagramCatalogResult> Start(string? requestedRoot)
+  private Task<DiagramCatalogResult> Start(string? requestedRoot, bool replace = true)
   {
     ReplacementTaskCompletionSource.SetResult();
     ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -163,17 +164,18 @@ public sealed class DiagramWorkspace : IDisposable
     Overflow = false;
     SnapshotDiagramCatalogResult = null;
     long generation = ++Generation;
+    IRepositoryLoader repositoryLoader = DiagramCatalogBuilder.Begin(replace);
     return Task.Run(async () =>
     {
-      DiagramCatalogResult diagramCatalogResult = await LoadAsync(requestedRoot, generation).ConfigureAwait(false);
+      DiagramCatalogResult diagramCatalogResult = await LoadAsync(requestedRoot, generation, repositoryLoader).ConfigureAwait(false);
       Publish(diagramCatalogResult);
       return diagramCatalogResult;
     });
   }
 
-  private async Task<DiagramCatalogResult> LoadAsync(string? requestedRoot, long generation)
+  private async Task<DiagramCatalogResult> LoadAsync(string? requestedRoot, long generation, IRepositoryLoader repositoryLoader)
   {
-    DiagramCatalogResult diagramCatalogResult = (await BuildAsync(requestedRoot, generation).ConfigureAwait(false)) with { Generation = generation };
+    DiagramCatalogResult diagramCatalogResult = (await BuildAsync(requestedRoot, generation, repositoryLoader).ConfigureAwait(false)) with { Generation = generation };
     lock (GateLock)
     {
       if (generation != Generation || Disposed)
@@ -196,7 +198,7 @@ public sealed class DiagramWorkspace : IDisposable
     return diagramCatalogResult;
   }
 
-  private async Task<DiagramCatalogResult> BuildAsync(string? requestedRoot, long generation)
+  private async Task<DiagramCatalogResult> BuildAsync(string? requestedRoot, long generation, IRepositoryLoader repositoryLoader)
   {
     if (string.IsNullOrWhiteSpace(requestedRoot))
     {
@@ -237,7 +239,7 @@ public sealed class DiagramWorkspace : IDisposable
       }
 
       long version = Interlocked.Increment(ref Version);
-      DiagramCatalogResult diagramCatalogResult = await DiagramCatalogBuilder.BuildAsync(repositoryRoot, version, CancellationToken.None).ConfigureAwait(false);
+      DiagramCatalogResult diagramCatalogResult = await DiagramCatalogBuilder.BuildAsync(repositoryRoot, version, repositoryLoader, CancellationToken.None).ConfigureAwait(false);
       Logger.LogInformation("Diagrams read {RepositoryRoot}: {Count} diagrams.", repositoryRoot, diagramCatalogResult.DiagramCatalog?.Entries.Length ?? 0);
       return diagramCatalogResult;
     }
