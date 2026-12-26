@@ -21,7 +21,7 @@ Tell every tab when a repository load ends, in both plugins.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
-
+- Round 2: Blocked — open M6
 ## Notes
 
 Fix pass for M1–M5 covers cross-tab routes, first-map recovery, failed-path warnings, late Recent entries and same-root view recovery.
