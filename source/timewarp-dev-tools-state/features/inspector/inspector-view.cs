@@ -33,6 +33,10 @@ public sealed class InspectorView
 
   public required IReadOnlyList<FoldedState> States { get; init; }
 
+  public bool IsPaused { get; init; }
+
+  public long OversizedBatchCount { get; init; }
+
   public bool StateAfterAction { get; init; }
 
   public sealed record ActionDiff(ActionLogEntry ActionLogEntry, StateDiff.Result Result);
@@ -43,25 +47,20 @@ public sealed class InspectorView
     ArgumentNullException.ThrowIfNull(inspectorState);
 
     string filter = inspectorState.Filter.Trim();
-    ActionLogEntry? actionLogEntry = SelectedEntry(inspectorLog, inspectorState.SelectedSequence);
-    IReadOnlyList<StoreSummary> stores = inspectorLog.ListStores();
-    string storeId = StoreSelection.Effective(stores, inspectorState.SelectedStoreId);
-    bool stateAfterAction = actionLogEntry is not null
-      && string.Equals(actionLogEntry.StoreId, storeId, StringComparison.Ordinal);
-    IReadOnlyList<FoldedState> folded = actionLogEntry is not null && stateAfterAction
-      ? inspectorLog.FoldThrough(actionLogEntry.Sequence)
-      : inspectorLog.FoldStore(storeId);
-
+    InspectorLog.RenderSnapshot renderSnapshot = inspectorLog.ReadForRender(inspectorState.SelectedSequence, inspectorState.SelectedStoreId);
+    ActionLogEntry? selectedActionLogEntry = renderSnapshot.SelectedActionLogEntry;
     return new InspectorView
     {
-      Entries = FilterEntries(inspectorLog.Snapshot(), filter),
-      SelectedActionLogEntry = actionLogEntry,
-      SelectedDiff = actionLogEntry is null ? null : new ActionDiff(actionLogEntry, DiffFor(inspectorLog, actionLogEntry)),
-      Stores = stores,
-      StoreId = storeId,
-      Folded = folded,
-      States = FilterStates(folded, stores, storeId, filter),
-      StateAfterAction = stateAfterAction
+      Entries = FilterEntries(renderSnapshot.Entries, filter),
+      SelectedActionLogEntry = selectedActionLogEntry,
+      SelectedDiff = selectedActionLogEntry is null ? null : new ActionDiff(selectedActionLogEntry, DiffFor(selectedActionLogEntry)),
+      Stores = renderSnapshot.Stores,
+      StoreId = renderSnapshot.StoreId,
+      Folded = renderSnapshot.Folded,
+      States = FilterStates(renderSnapshot.Folded, renderSnapshot.Stores, renderSnapshot.StoreId, filter),
+      StateAfterAction = renderSnapshot.StateAfterAction,
+      IsPaused = renderSnapshot.IsPaused,
+      OversizedBatchCount = renderSnapshot.OversizedBatchCount
     };
   }
 
@@ -101,20 +100,10 @@ public sealed class InspectorView
       .ToArray();
   }
 
-  private static ActionLogEntry? SelectedEntry(InspectorLog inspectorLog, long sequence)
-  {
-    if (sequence == 0)
-    {
-      return null;
-    }
-
-    return inspectorLog.TryGetEntry(sequence, out ActionLogEntry? actionLogEntry) ? actionLogEntry : null;
-  }
-
-  private static StateDiff.Result DiffFor(InspectorLog inspectorLog, ActionLogEntry actionLogEntry)
+  private static StateDiff.Result DiffFor(ActionLogEntry actionLogEntry)
   {
     string rootName = actionLogEntry.StateTypeName.Length == 0 ? actionLogEntry.Name : actionLogEntry.StateTypeName;
-    inspectorLog.TryGetPreviousSnapshot(actionLogEntry.StateTypeName, actionLogEntry.Sequence, out FoldedState? foldedState);
+    FoldedState? foldedState = actionLogEntry.PreviousFoldedState;
     return StateDiff.Compare
     (
       foldedState?.Json,

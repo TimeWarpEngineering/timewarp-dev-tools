@@ -81,6 +81,8 @@ namespace InspectorLog_
       inspectorLog.TryGetPreviousSnapshot("CounterState", inspectorLog.Snapshot()[2].Sequence, out FoldedState? foldedState).ShouldBeTrue();
       foldedState.ShouldNotBeNull();
       foldedState.Json.ShouldBe("""{"count":0}""");
+      inspectorLog.TryGetPreviousSnapshot("OtherState", inspectorLog.Snapshot()[2].Sequence, out foldedState).ShouldBeTrue();
+      foldedState.ShouldNotBeNull().Json.ShouldBe("""{"name":"a"}""");
       inspectorLog.TryGetPreviousSnapshot("CounterState", firstCounter, out _).ShouldBeFalse();
       await Task.CompletedTask;
     }
@@ -227,6 +229,71 @@ namespace InspectorLog_
       throughB2.Select(foldedState => foldedState.StateTypeName).ShouldBe(["CounterState", "OtherState"]);
       throughB2.ShouldAllBe(foldedState => foldedState.StoreId == storeB);
       throughB2[0].Json.ShouldBe("""{"count":100}""");
+      await Task.CompletedTask;
+    }
+
+    public static async Task RollingRows_Should_KeepFirstSeenOrderUntilClear()
+    {
+      InspectorLog inspectorLog = new();
+      for (int index = 0; index <= InspectorLog.MaxEntries; index++)
+      {
+        inspectorLog.Add(Snap("Counter", "1", "Tick", storeId: index % 2 == 0 ? "older" : "newer"));
+      }
+
+      StoreSelection.Default(inspectorLog.ListStores())!.StoreId.ShouldBe("newer");
+      inspectorLog.FoldThrough(1).ShouldBeEmpty();
+      inspectorLog.FoldThrough(long.MaxValue).ShouldBeEmpty();
+      inspectorLog.Clear();
+      inspectorLog.Add(Snap("Counter", "2", "Tick", storeId: "newer"));
+      inspectorLog.Add(Snap("Counter", "2", "Tick", storeId: "older"));
+      StoreSelection.Default(inspectorLog.ListStores())!.StoreId.ShouldBe("older");
+      await Task.CompletedTask;
+    }
+
+    public static async Task StoreLimit_Should_EvictInvisiblePrerendersBeforeOlderLiveStores()
+    {
+      InspectorLog inspectorLog = new();
+      inspectorLog.Add(Snap("State", "1", "Init", storeId: "live"));
+      inspectorLog.Add(Snap("State", "2", "Init", storeId: "request", render: InspectorCapture.PrerenderRender));
+      for (int index = 0; index < InspectorLog.MaxEntries; index++)
+      {
+        inspectorLog.Add(Entry("Tick"));
+      }
+
+      for (int index = 0; index < InspectorLog.MaxStores - 2; index++)
+      {
+        inspectorLog.Add(Snap("State", "3", "Init", storeId: "store" + index));
+      }
+
+      inspectorLog.ListStores().Count.ShouldBe(InspectorLog.MaxStores);
+      inspectorLog.FoldStore("request").ShouldBeEmpty();
+      inspectorLog.FoldStore("live").ShouldHaveSingleItem();
+      inspectorLog.Add(Snap("State", "4", "Init", storeId: "last"));
+      inspectorLog.FoldStore("live").ShouldBeEmpty();
+      StoreSelection.IsListed(inspectorLog.ListStores(), "").ShouldBeTrue();
+      await Task.CompletedTask;
+    }
+
+    public static async Task PauseOverflow_Should_PublishDroppedSnapshotsOnlyOnResume()
+    {
+      InspectorLog inspectorLog = new();
+      inspectorLog.Add(Snap("Idle", "1", "Init"));
+      inspectorLog.SetPaused(true);
+      inspectorLog.Add(Snap("Idle", "2", "Update"));
+      inspectorLog.Add(Snap("Other", "3", "Init", truncated: true));
+      inspectorLog.Add(Snap("Other", "4", "Update"));
+      for (int index = 1; index < InspectorLog.MaxEntries; index++)
+      {
+        inspectorLog.Add(Entry("Tick"));
+      }
+
+      inspectorLog.FoldStore("").ShouldHaveSingleItem().Json.ShouldBe("1");
+      inspectorLog.SetPaused(false);
+      inspectorLog.FoldStore("").Select(foldedState => foldedState.Json).ShouldBe(["2", "4"]);
+      long first = inspectorLog.Snapshot()[0].Sequence;
+      inspectorLog.TryGetPreviousSnapshot("Other", first, out FoldedState? previousFoldedState).ShouldBeTrue();
+      previousFoldedState.ShouldNotBeNull().Truncated.ShouldBeTrue();
+      previousFoldedState.Json.ShouldBe("3");
       await Task.CompletedTask;
     }
 

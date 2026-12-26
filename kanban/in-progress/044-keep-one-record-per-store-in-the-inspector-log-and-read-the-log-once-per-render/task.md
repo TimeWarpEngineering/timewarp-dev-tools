@@ -10,11 +10,11 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-state-02:** Once the log is full, "Follow live" can switch stores on every span.
-- [ ] **RR-state-03:** The snapshot index grows until someone presses Clear.
-- [ ] **RR-state-04:** Spans that overflow the pause buffer leave the State panel out of date after Resume.
-- [ ] **RR-state-05:** The Diff tab says "No earlier snapshot" when the earlier row was trimmed.
-- [ ] **RR-state-08:** One render can mix several versions of the log.
+- [x] **RR-state-02:** Once the log is full, "Follow live" can switch stores on every span.
+- [x] **RR-state-03:** The snapshot index grows until someone presses Clear.
+- [x] **RR-state-04:** Spans that overflow the pause buffer leave the State panel out of date after Resume.
+- [x] **RR-state-05:** The Diff tab says "No earlier snapshot" when the earlier row was trimmed.
+- [x] **RR-state-08:** One render can mix several versions of the log.
 
 ## What to do
 
