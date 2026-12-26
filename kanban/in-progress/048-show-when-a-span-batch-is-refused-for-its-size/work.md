@@ -20,7 +20,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Confirmed the 1 MiB limit in SpanIngestEndpoint and the declared, streamed and Kestrel 413 paths in IngestRequest. The toolbar previously showed only the filtered action count.
@@ -32,7 +32,8 @@ The State inspector warns that actions are missing and shows how many span batch
 
 ### Review
 
-- Round 1, effort 1, roster general: 0 bugs, 2 suggestions open (M1 stale Design regions, M2 toolbar notice copy and placement). Disposition pending a fix pass. See `review/round-1/`.
+- Round 1, effort 1, roster general: 0 bugs, 2 suggestions open (M1 stale Design regions, M2 toolbar notice copy and placement). Sent to a fix pass. See `review/round-1/`.
+- Round 2, effort 1, roster general, at afd9547: M1 and M2 fixed, no new findings. Final counts: 0 open, 2 fixed (suggestions), 0 wontfix. Disposition: clean. See `review/round-2/`.
 
 ### How to validate
 
