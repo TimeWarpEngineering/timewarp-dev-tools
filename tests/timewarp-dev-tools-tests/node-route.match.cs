@@ -316,7 +316,8 @@ namespace NodeRouteMatch_
           new SliceMap("", SliceTier.Substrate, [Type("App.Features.BaseComponent", "class", "source/app-domain/substrate.cs:3")]),
           new SliceMap("", SliceTier.Outside, [Type("App.Foundation.List`1", "class", "source/app-domain/foundation.cs:3"), Type("App.Foundation.Outer+Inner", "class", "source/app-domain/foundation.cs:5")]),
         ],
-        [new RouteMap("GET", "api/orders/{Id}", queryTypeMap, handlerTypeMap)]
+        [new RouteMap("GET", "api/orders/{Id}", queryTypeMap, handlerTypeMap)],
+        new TestProjectVerdict([], false)
       );
       TypeMap webHostTypeMap = Type("App.Web.WebHost", "class", "source/app-web/program.cs:3");
       TypeMap Request(string fullName) => Type(fullName, "class", "source/app-web/requests.cs:1");
@@ -334,7 +335,8 @@ namespace NodeRouteMatch_
           new RouteMap("GET", "health", Request("App.Web.Health.Query"), null),
           new RouteMap("GET", "api", Request("App.Web.Root.Query"), null),
           new RouteMap("", "api/ping", Request("App.Web.Ping.Query"), null),
-        ]
+        ],
+        new TestProjectVerdict([], false)
       );
       return new RepositoryMap
       (

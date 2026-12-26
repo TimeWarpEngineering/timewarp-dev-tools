@@ -1,0 +1,31 @@
+## Goal (implementer restatement)
+
+- Store the test-project result on the project map, and remove the repeated node lookup.
+- RR-explorer-core-07. Have `ScanProjectAsync` read the frameworks and store a `TestProjectVerdict` on `ProjectMap`.
+- Delete `ReadFrameworks`, `RepositoryExplorerResult.TestFrameworks`, three component parameters, and the extra argument on two views.
+- RR-explorer-core-08. Delete `NodeSummary.PathOf` and `SidebarTree.FocusableCount`.
+- Replace `NodeSummary.Find` and build the header from the `NodePath` already found.
+- Keep `IsOverview` and `Disagrees`.
+- Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+Task 051 follows task 050, merged in PR #41. Confirmed the repeated project selection and the detail header lookup in the claimed tree.
+
+## Results
+
+Repo Explorer now classifies each selected project during the map scan and stores its verdict on ProjectMap. The tree, matrix, detail pane and route handling share that verdict. The detail header uses the resolved NodePath, removing a second map search. Removed the unused PathOf and FocusableCount members and retained IsOverview and Disagrees.
+
+### How to validate
+
+- Smoke with `./bin/dev run` and open [the test project](evidence/repo-explorer-page.png) at `/repo-explorer/projects/timewarp-dev-tools-tests`. Expect the selected row and detail header to agree on the project, with a test badge and the project file path.
+- Open [the matrix](evidence/repo-explorer-matrix.png) at `/repo-explorer/matrix` with Hide tests enabled. Expect both views to show seven projects and report four hidden. Verified both routes with Playwright CLI.
+- `./bin/dev build` passed with zero warnings and errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/test-project-rule.classify.cs` passed 5/5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-route.match.cs` passed 14/14.
+- `dotnet run --file tests/timewarp-dev-tools-tests/node-route.match.cs` passed 10/10.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.render.cs` passed 5/5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs` passed 9/9.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-matrix.render.cs` passed 5/5.
+- `ganda repo audit --fix` passed with 47 checks passed, zero failures and four warnings.

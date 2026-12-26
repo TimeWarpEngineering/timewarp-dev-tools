@@ -16,7 +16,6 @@
   // bar here says how many test projects it hides.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
-  [Parameter, EditorRequired] public ImmutableDictionary<string, ImmutableArray<string>> TestFrameworks { get; set; } = ImmutableDictionary<string, ImmutableArray<string>>.Empty;
 
   /// <summary>The plugin's base path (/repo-explorer); links go under it.</summary>
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
@@ -53,7 +52,7 @@
 }
 
 @{
-  FeatureMatrix featureMatrix = FeatureMatrix.Of(RepositoryMap, TestFrameworks, RepoExplorerState.MatrixFilter, RepoExplorerState.HideTests);
+  FeatureMatrix featureMatrix = FeatureMatrix.Of(RepositoryMap, RepoExplorerState.MatrixFilter, RepoExplorerState.HideTests);
 }
 <section class="matrix-view" data-qa="repo-explorer-matrix-view" aria-label="Features by projects">
   <header class="matrix-bar">

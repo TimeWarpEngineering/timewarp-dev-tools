@@ -301,13 +301,15 @@ namespace RepoExplorerJump_
       (
         "app-domain", "source/app-domain/app-domain.csproj", "App.Features", true,
         [new SliceMap("Orders", SliceTier.Product, [orderTypeMap, orderLineTypeMap, reorderPolicyTypeMap, openRecordDraftEditRequestTypeMap]), new SliceMap("Roles", SliceTier.Product, [createRoleHandlerTypeMap])],
-        []
+        [],
+        new TestProjectVerdict([], false)
       );
       ProjectMap appWebProjectMap = new
       (
         "app-web", "source/app-web/app-web.csproj", "App.Features", true,
         [new SliceMap("Orders", SliceTier.Product, [webOrderTypeMap, ordersPageTypeMap, getOrderQueryTypeMap]), new SliceMap("", SliceTier.Outside, [webHostTypeMap])],
-        [new RouteMap("GET", "api/orders/{id}", getOrderQueryTypeMap, null)]
+        [new RouteMap("GET", "api/orders/{id}", getOrderQueryTypeMap, null)],
+        new TestProjectVerdict([], false)
       );
       return new RepositoryMap("/repo", "repo.slnx", TimeSpan.Zero, [appDomainProjectMap, appWebProjectMap], []);
     }

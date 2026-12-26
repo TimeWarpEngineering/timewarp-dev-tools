@@ -91,7 +91,7 @@
       ProjectNode projectNode = projectRow.ProjectNode;
       bool projectSelected = projectRow.Key == SelectedNodeKey;
       <div class="tree-node project-node" role="none" data-qa="repo-explorer-project" data-key="@projectRow.Key" data-project="@projectNode.ProjectMap.Name"
-           data-open="@Bool(projectRow.IsOpen)" data-test="@Bool(projectNode.TestProjectVerdict.IsTestProject)"
+           data-open="@Bool(projectRow.IsOpen)" data-test="@Bool(projectNode.ProjectMap.TestProjectVerdict.IsTestProject)"
            data-slice-root-matched="@Bool(projectNode.ProjectMap.SliceRootMatched)">
         <button type="button" class="tree-row level-1 @(projectSelected ? "selected" : "")" data-qa="repo-explorer-node" data-node-key="@projectRow.Key" data-row-key="@projectRow.Key"
                 role="treeitem" aria-level="1" aria-posinset="@projectRow.PositionInSet" aria-setsize="@projectRow.SetSize"
@@ -102,9 +102,9 @@
                 @onfocus="() => OnFocus.InvokeAsync(projectRow)">
           <span class="twisty" aria-hidden="true"></span>
           <span class="node-name">@projectNode.ProjectMap.Name</span>
-          @if (projectNode.TestProjectVerdict.IsTestProject)
+          @if (projectNode.ProjectMap.TestProjectVerdict.IsTestProject)
           {
-            <span class="test-mark" title="Test project: @projectNode.TestProjectVerdict.Reason">test</span>
+            <span class="test-mark" title="Test project: @projectNode.ProjectMap.TestProjectVerdict.Reason">test</span>
           }
           @if (!projectNode.ProjectMap.SliceRootMatched)
           {

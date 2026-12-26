@@ -184,7 +184,8 @@ public static class RepositoryMapBuilder
           .SelectMany(typeEntry => typeEntry.Routes.Select(pendingRoute => new RouteMap(pendingRoute.Verb, pendingRoute.Template, typeEntry.TypeMap!, handlers.GetValueOrDefault(pendingRoute.RequestKey))))
           .OrderBy(routeMap => routeMap.Template, StringComparer.Ordinal)
           .ThenBy(routeMap => routeMap.Verb, StringComparer.Ordinal),
-      ]
+      ],
+      projectScan.TestProjectVerdict
     );
   }
 
@@ -199,10 +200,17 @@ public static class RepositoryMapBuilder
     string sliceRoot = SliceRootOf(project);
     string projectName = Path.GetFileNameWithoutExtension(project.FilePath) ?? project.Name;
     string relativeProjectPath = RelativePath(repositoryRoot, project.FilePath ?? project.Name);
+    ImmutableArray<string> frameworks = TestProjectRule.FrameworksOf
+    (
+      project.MetadataReferences.OfType<PortableExecutableReference>()
+        .Select(portableExecutableReference => portableExecutableReference.FilePath)
+        .OfType<string>()
+    );
+    TestProjectVerdict testProjectVerdict = TestProjectRule.Classify(relativeProjectPath, projectName, frameworks);
     Compilation? compilation = await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
     if (compilation is null)
     {
-      return new ProjectScan(projectName, relativeProjectPath, sliceRoot, []);
+      return new ProjectScan(projectName, relativeProjectPath, sliceRoot, testProjectVerdict, []);
     }
 
     Dictionary<INamedTypeSymbol, TypeEntry> typeEntryBySymbol = new(SymbolEqualityComparer.Default);
@@ -248,7 +256,7 @@ public static class RepositoryMapBuilder
       }
     }
 
-    return new ProjectScan(projectName, relativeProjectPath, sliceRoot, typeEntries);
+    return new ProjectScan(projectName, relativeProjectPath, sliceRoot, testProjectVerdict, typeEntries);
   }
 
   private static async Task<ImmutableArray<(INamedTypeSymbol NamedTypeSymbol, int Line)>> DeclarationsAsync(Compilation compilation, SyntaxTree syntaxTree, CancellationToken cancellationToken)
@@ -334,7 +342,7 @@ public static class RepositoryMapBuilder
 
   private sealed record PendingRoute(string Verb, string Template, string RequestKey);
 
-  private sealed record ProjectScan(string Name, string RelativePath, string SliceRoot, List<TypeEntry> TypeEntries);
+  private sealed record ProjectScan(string Name, string RelativePath, string SliceRoot, TestProjectVerdict TestProjectVerdict, List<TypeEntry> TypeEntries);
 
   private sealed class TypeEntry(string fullName, string name, string kind, string? @namespace)
   {

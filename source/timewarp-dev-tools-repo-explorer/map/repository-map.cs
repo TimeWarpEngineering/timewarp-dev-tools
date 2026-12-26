@@ -55,7 +55,8 @@ public sealed record ProjectMap
   string SliceRoot,
   bool SliceRootMatched,
   ImmutableArray<SliceMap> Slices,
-  ImmutableArray<RouteMap> Routes
+  ImmutableArray<RouteMap> Routes,
+  TestProjectVerdict TestProjectVerdict
 )
 {
   public int TypeCount => Slices.Sum(sliceMap => sliceMap.Types.Length);

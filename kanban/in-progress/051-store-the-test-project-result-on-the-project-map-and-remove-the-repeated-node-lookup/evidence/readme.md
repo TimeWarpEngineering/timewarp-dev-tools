@@ -1,0 +1,2 @@
+- evidence/repo-explorer-page.png route /repo-explorer/projects/timewarp-dev-tools-tests principal local anonymous user look at the selected test project, badge and header path covers RepoExplorerPage, RepoExplorerTree, RepoExplorerTreeRow, RepoExplorerDetail
+- evidence/repo-explorer-matrix.png route /repo-explorer/matrix principal local anonymous user look at the four hidden test projects and seven remaining columns covers RepoExplorerMatrix
