@@ -88,6 +88,7 @@ namespace DiagramsSidebar_
 
       await diagramWorkspace.OpenAsync(SidebarHost.Fixture("missing"));
       renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=diagrams-out-of-date]").TextContent.ShouldContain(SidebarHost.Fixture("missing")), Wait);
+      renderedComponent.Find("[data-qa=diagrams-out-of-date]").TextContent.ShouldContain("Diagrams could not load");
       renderedComponent.Find("[data-qa=diagrams-selected-name]").TextContent.ShouldBe(selection);
       (await diagramWorkspace.ReloadAsync()).RepositoryRoot.ShouldBe(SidebarHost.Fixture("missing"));
 

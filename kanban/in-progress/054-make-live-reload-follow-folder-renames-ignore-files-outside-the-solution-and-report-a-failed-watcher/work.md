@@ -25,6 +25,8 @@ Make live reload follow folder renames, ignore files outside the solution, and r
 - M2. Skip recursive watching when the root has no .slnx.
 - M3. Check the rendered warning and edit a moved file to check for duplicates.
 - M4. Document the watcher and project rules in the design notes and plugin readme.
+- M6. Keep the watcher and queued repairs after a failed load. Retry on solution or project changes and remove the attribution to another tab.
+- M7. Update the Reload design note to describe automatic recovery and manual watcher restarts.
 
 ## Review
 
@@ -32,18 +34,22 @@ Make live reload follow folder renames, ignore files outside the solution, and r
 - Round 2: Blocked — open M6, M7
 ## Notes
 
-The current page delegates version checks to DiagramsState.RefreshCatalogActionSet. It already hides Live and shows LiveReloadMessage when the workspace supplies a newer catalog. No page change was needed.
+The current page delegates version checks to DiagramsState.RefreshCatalogActionSet. It already hides Live and shows LiveReloadMessage when the workspace supplies a newer catalog. The page attributes load failures to Diagrams so an automatic retry does not blame another tab.
 
 ## Results
 
-Diagrams now follows renamed folders, removes models at their old paths, and reads new files only under solution project folders. Solution edits and project moves, additions or removals rebuild the project list. The watcher starts only for a root with a .slnx and queues edits during the first read. Failures publish a newer catalog with a warning, and buffer overflow triggers a full reload with a fresh watcher.
+Diagrams now follows renamed folders, removes models at their old paths, and reads new files only under solution project folders. Solution edits and project moves, additions or removals rebuild the project list. The watcher starts only for a root with a .slnx and queues edits during the first read. After an unreadable solution fails to load, the watcher retains queued repairs and retries on the next solution or project change. Watcher failures publish a newer catalog with a warning, and buffer overflow triggers a full reload with a fresh watcher.
+
+[Diagrams warning during a solution conflict](evidence/diagrams-page.png)
 
 ### How to validate
 
 - Smoke — Rename a nested model folder and edit the moved file. Rename its project folder and update the .slnx. Copy a model into a sibling folder outside the project and then into the project.
 - Expect — Each moved model appears once under its new path. Only the copy inside the project appears. The focused tests also raise watcher errors during startup and after loading to verify warning versions and recovery after overflow. The rendered page must replace Live with the failure reason.
-- `./bin/dev build` passed with zero warnings and zero errors after fixing a brace and extracting DiagramFolderScan to meet the file length limit.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all nine tests.
+- Smoke — In a temporary sample repository, save conflict markers in the root .slnx, then restore its original contents without pressing Reload.
+- Expect — Live disappears and the last view shows a load warning. Restoring the solution clears the warning and brings Live back. Playwright confirmed both transitions with the real solution loader. The standalone `./bin/dev run` host omits Diagrams, so this check used a temporary host with AddDiagrams and no domain readers.
+- `./bin/dev build` passed with zero warnings and zero errors after trimming the workspace design notes to meet the 500-line limit.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all ten tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed all seven tests.
 - `ganda repo audit --fix` passed 48 checks with no failures and three advisories covering build style enforcement, OIDC permissions and the unmatched _Imports.cs pattern.
 

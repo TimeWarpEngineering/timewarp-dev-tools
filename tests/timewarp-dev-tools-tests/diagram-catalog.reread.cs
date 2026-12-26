@@ -284,6 +284,45 @@ namespace DiagramCatalog_
       movedDiagramCatalog.Entries.Length.ShouldBe(initialDiagramCatalog.Entries.Length);
     }
 
+    public static async Task BrokenSolution_Should_ReloadAutomaticallyAfterRepair()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      string solution = Directory.GetFiles(temporaryCopy.Root, "*.slnx").Single();
+      string original = await File.ReadAllTextAsync(solution);
+      FolderRepositoryLoader folderRepositoryLoader = new();
+      folderRepositoryLoader.BeforeLoad = () =>
+      {
+        if (File.ReadAllText(solution) != original)
+        {
+          throw new InvalidDataException("Broken solution");
+        }
+      };
+      using DiagramWorkspace diagramWorkspace = Workspace(temporaryCopy.Root, folderRepositoryLoader);
+      DiagramCatalog initialDiagramCatalog = (await diagramWorkspace.GetAsync()).DiagramCatalog!;
+      TaskCompletionSource failedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      TaskCompletionSource<DiagramCatalog> repairedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      diagramWorkspace.CatalogChanged += diagramCatalogResult =>
+      {
+        if (diagramCatalogResult.Message?.Contains("Broken solution", StringComparison.Ordinal) == true)
+        {
+          failedTaskCompletionSource.TrySetResult();
+        }
+        else if (diagramCatalogResult.DiagramCatalog is DiagramCatalog diagramCatalog)
+        {
+          repairedTaskCompletionSource.TrySetResult(diagramCatalog);
+        }
+      };
+
+      await File.WriteAllTextAsync(solution, "<<<<<<< HEAD");
+      await failedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      diagramWorkspace.IsWatching.ShouldBeTrue();
+      await File.WriteAllTextAsync(solution, original);
+      DiagramCatalog repairedDiagramCatalog = await repairedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(20));
+      repairedDiagramCatalog.Version.ShouldBeGreaterThan(initialDiagramCatalog.Version);
+      Machine(repairedDiagramCatalog).Id.ShouldBe(Machine(initialDiagramCatalog).Id);
+      diagramWorkspace.IsWatching.ShouldBeTrue();
+    }
+
     public static async Task MissingSolution_Should_SkipWatchingDuringLoad()
     {
       using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));

@@ -4,21 +4,17 @@
 
 #region Design
 // A replacement wakes LatestAsync without cancelling the previous load. Completion callbacks read the current snapshot on the circuit.
-// The same shape as the Repo Explorer's RepositoryExplorer: the first repository is the configured
-// one, OpenAsync replaces it for the life of the host (in memory only), one load per repository is
-// shared by every circuit and the prerender, and LatestAsync follows a later Open so a slow earlier
-// load never wins. A missing path, a folder without a .slnx, and a load that throws each become a
-// DiagramCatalogResult message, so the page renders a message and never the shell's error panel.
-// Live reload: when the root has a .slnx, before the first read, one FileSystemWatcher watches the repository root (subfolders
-// included). Events are debounced (DiagramsOptions.DebounceMilliseconds): the timer restarts on
-// each event and, when it fires, the changed .cs files are re-read one by one (DiagramCatalogBuilder.
-// Reread). Folder events remove old entries and scan the new subtree for models.
+// Circuits and prerender share one load. OpenAsync replaces the configured repository in memory.
+// LatestAsync follows replacements. Missing paths, missing solutions and loader errors become page messages.
+// When the root has a .slnx, a recursive watcher starts before the first read.
+// After DiagramsOptions.DebounceMilliseconds without events, DiagramCatalogBuilder.Reread reads changed
+// .cs files. Folder events remove old entries and scan the new subtree for models.
 // Solution edits and project additions, removals or moves rebuild the catalog to refresh project paths.
 // Other project, props and targets edits redraw the solution diagrams. Editors
 // that save through a temp file and a rename raise Renamed, which counts as a change of the target.
 // The new catalog replaces Snapshot and CatalogChanged fires on the timer thread; the page marshals
 // it onto its circuit and dispatches a TimeWarp.State action. Start, StopWatching and StartWatching run with
-// GateLock held. Events queue until a catalog is available. ReloadLock runs one re-read
+// GateLock held. Events queue during a load. After failure, a solution or project edit retries the load. ReloadLock runs one re-read
 // at a time: an event during a re-read restarts the timer, and its callback waits for the first. A generation number drops a timer that
 // belongs to a repository the page has since left. The watcher is disposed when another repository
 // is opened or reloaded, and when the container disposes this singleton at shutdown. A watcher that
@@ -185,11 +181,7 @@ public sealed class DiagramWorkspace : IDisposable
         return diagramCatalogResult;
       }
 
-      if (diagramCatalogResult.DiagramCatalog is null)
-      {
-        StopWatching();
-      }
-      else if (WatchProblem is not null)
+      if (WatchProblem is not null)
       {
         diagramCatalogResult = WithWarning(diagramCatalogResult);
       }
@@ -283,7 +275,9 @@ public sealed class DiagramWorkspace : IDisposable
   }
 
   private DiagramCatalogResult WithWarning(DiagramCatalogResult diagramCatalogResult) =>
-    diagramCatalogResult with { DiagramCatalog = diagramCatalogResult.DiagramCatalog! with { LiveReloadMessage = WatchProblem, Version = Interlocked.Increment(ref Version) } };
+    diagramCatalogResult.DiagramCatalog is DiagramCatalog diagramCatalog
+      ? diagramCatalogResult with { DiagramCatalog = diagramCatalog with { LiveReloadMessage = WatchProblem, Version = Interlocked.Increment(ref Version) } }
+      : diagramCatalogResult with { Message = $"{diagramCatalogResult.Message} {WatchProblem}" };
 
   private void OnWatcherError(Exception exception, long generation)
   {
@@ -404,8 +398,14 @@ public sealed class DiagramWorkspace : IDisposable
     DiagramCatalogResult? diagramCatalogResult;
     lock (GateLock)
     {
-      if (generation != Generation)
+      if (generation != Generation || Disposed)
       {
+        return;
+      }
+
+      if (PendingSolution && SnapshotDiagramCatalogResult is { DiagramCatalog: null })
+      {
+        Current = Start(RequestedRoot);
         return;
       }
 
