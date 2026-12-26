@@ -2,6 +2,7 @@
 
 - Implementation by Codex in the task 056 claim on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:04:35Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 98413d41-2255-4dbf-a422-168c5ef1cb19, max-turns 80, artifacts verdict.json — 2026-12-26T19:06:12Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +13,10 @@ Make Browse work during a load, and report a folder that cannot be read.
 - Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 Browse remains enabled during loading. The handler read the state before awaiting the disk listing, and the nonrecursive directory enumeration used the default options that skip access errors.
@@ -19,6 +24,12 @@ Browse remains enabled during loading. The handler read the state before awaitin
 ## Results
 
 Repo Explorer now writes the folder listing to the current state after the disk read completes, so a concurrent repository load can replace the state without losing the Browse result. Opening an unreadable folder reports the access error and preserves the parent path. A Unix regression test checks this behavior when the process lacks read access.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewed at e648f65b: clean. No findings (0 bug, 0 suggestion, 0 nit).
+- No automated test covers the Browse-during-load fix. The review checked it by reading the code; the smoke step below covers it by hand.
+- Review files: `review/review-framework.md` and `review/round-1/`.
 
 ### How to validate
 
