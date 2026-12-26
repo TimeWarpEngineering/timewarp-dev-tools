@@ -10,6 +10,7 @@ Highlight the right participant box and the right source line.
 ## Session
 
 Task 060 implementation. Confirmed the viewport takes the first token or text match and the source pane collects line numbers across all files. The existing outline applies to every selected shape.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:20:07Z
 
 ## Results
 
