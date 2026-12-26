@@ -7,6 +7,7 @@
 
 - Fix pass 2 on 2026-12-27 addresses M1 through M5 from round 1.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T21:47:51Z
+- Review round 2 on 2026-12-27: general axis, effort 2, claude-opus-5-6, reviewed 7909586. Result: M1 to M5 fixed, no new findings. The goal restatement matches the task.
 
 ## Goal (implementer restatement)
 
@@ -24,7 +25,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
-
+- Round 2: Done
 ## Notes
 
 - Checked the current checkout against both findings. The jump box already sends a subpath to the page, so JumpAsync now uses the same NodeRoute.Link as the other navigation paths.
@@ -38,6 +39,12 @@
 ## Results
 
 Repo Explorer now resolves each URL to one of six pane cases and renders each case in its own component. The matrix keeps the tree selection for the return to Detail. Tree actions share expansion logic, navigation and related links share a site-path check, and the Explorer uses one link builder and one formatter for boolean attributes. Folding a selected row skips the detail redraw, and reloading the same repository avoids a flash of the overview.
+
+### Review disposition
+
+- Outcome: clean after two rounds, general axis (round 2 at effort 2).
+- Final counts: 0 open, 5 fixed (2 bugs, 2 suggestions, 1 nit), 0 wontfix.
+- Trail: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ### How to validate
 
