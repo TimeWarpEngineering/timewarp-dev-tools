@@ -13,7 +13,7 @@
 
 #region Design
 // Pure: DiagramRoute reads a DiagramCatalog and DiagramTypeLink a RepositoryMap, so both are built
-// from records with no Roslyn load and no provider. The catalog has a solution diagram (no file), two
+// from records with no Roslyn load and no provider. The catalog has a solution diagram (app.slnx), two
 // kinds, two models in one file, a name with characters a URL must escape, and an element whose name
 // has a space. The map has namesakes placed to exercise each tier: Order in the model's folder and in
 // another project, Customer twice in the model's project but outside its folder, Invoice once in
@@ -44,7 +44,7 @@ namespace DiagramRouteMatch_
 
       DiagramRoute.DiagramSlug(diagramCatalog.Find(SampleCatalog.MachineId)!).ShouldBe("source-app-models-order-machine-order");
       DiagramRoute.SubPath(diagramCatalog.Find(SampleCatalog.MachineId)!).ShouldBe("state-machine/source-app-models-order-machine-order");
-      DiagramRoute.SubPath(diagramCatalog.Find(SampleCatalog.PackageId)!).ShouldBe("observed-package/packages");
+      DiagramRoute.SubPath(diagramCatalog.Find(SampleCatalog.PackageId)!).ShouldBe("observed-package/app-observed-packages");
       DiagramRoute.ElementSubPath(diagramCatalog.Find(SampleCatalog.ClassModelId)!, "Order Line").ShouldBe("class-model/source-app-models-order-classes-orders/elements/order-line");
       DiagramRoute.SubPath(diagramCatalog.Find(SampleCatalog.OddNameId)!).ShouldBe("class-model/source-app-models-order-classes-50%25%3F-off");
       await Task.CompletedTask;
@@ -140,7 +140,7 @@ namespace DiagramRouteMatch_
     {
       DiagramTypeLink.ForElement(SampleMap.Create(), ModelPath, "Order").ShouldNotBeNull().FullName.ShouldBe("App.Models.Order");
       DiagramTypeLink.ForElement(SampleMap.Create(), "source/other/model.cs", "Order").ShouldBeNull("from another folder and project both Orders are candidates");
-      DiagramTypeLink.ForElement(SampleMap.Create(), null, "Order").ShouldBeNull("a solution diagram has no folder");
+      DiagramTypeLink.ForElement(SampleMap.Create(), "app.slnx", "Order").ShouldBeNull("neither Order is in the solution folder");
       await Task.CompletedTask;
     }
 
@@ -210,7 +210,7 @@ namespace DiagramRouteMatch_
 
   file static class SampleCatalog
   {
-    public const string PackageId = "observed-package::packages";
+    public const string PackageId = "observed-package:app.slnx:Observed packages";
     public const string MachineId = "state-machine:source/app/models/order-machine.cs:order";
     public const string ClassModelId = "class-model:source/app/models/order-classes.cs:orders";
     public const string OddNameId = "class-model:source/app/models/order-classes.cs:50%? off";
@@ -225,7 +225,7 @@ namespace DiagramRouteMatch_
         "/repositories/app",
         "app.slnx",
         [
-          Entry(ObservedPackageDiagramKind, null, "packages", true, "app", "billing"),
+          Entry(ObservedPackageDiagramKind, "app.slnx", "Observed packages", true, "app", "billing"),
           Entry(StateMachineDiagramKind, "source/app/models/order-machine.cs", "order", false, "Placed", "Shipped"),
           Entry(ClassModelDiagramKind, "source/app/models/order-classes.cs", "orders", false, "Order", "Order Line", "Customer"),
           Entry(ClassModelDiagramKind, "source/app/models/order-classes.cs", "50%? off", false),

@@ -23,13 +23,16 @@ detail pane, each scrolling on its own.
 
 - The tree lists **Routes** by area, then **Projects → slices → types** in map order, with counts.
   It opens collapsed: areas and projects closed. A row opens or closes with a click, Enter or Space.
+  Use Up and Down to move between rows, Home and End to reach the first and last rows.
+  Right expands a row or moves to its first child. Left collapses it or moves to its parent.
 - An area is the first template segment after `api/` (`api/admin/roles` is in `admin`); a template
   with one segment is its own area (`health`). An area row lists its routes (verb and template) and
   says how many have no handler; a route with no handler is marked `no handler`. A repository with
   no routes has no Routes group.
 - The filter box matches a route (verb and template, request or handler name), an area, a project
   name, a slice label or a type name, ignoring case. Counts follow the filter, and clearing it brings
-  back the tree as you left it.
+  back the tree as you left it. Press `/` outside a text field to focus the filter. Escape clears
+  the filter and returns focus to the tree.
 - **Jump to…** (`Ctrl+K`, `Cmd+K` on a Mac, anywhere on the page) opens a search over every type,
   route, slice and project, test projects included. Exact names rank first, then prefixes, then
   substrings, then capital initials (`CRH` finds `CreateRoleHandler`); ties go by the project's
@@ -47,6 +50,14 @@ detail pane, each scrolling on its own.
   turns it off. Generators run only when the project's analyzer references resolve, so a
   repository that is not restored may show less generated code; an analyzer reference that does
   not resolve is listed in the workspace diagnostics.
+- Slices follow TWA0009: the namespace under `TimeWarpSliceRoot` (default `{RootNamespace}.Features`),
+  with trailing `Pages`, `Components` and `Application` segments stripped.
+- A project whose slice root matches no namespace in it carries an **unmatched root** mark in the tree
+  and the overview, with a hint naming the root it looked for and saying to set
+  `TimeWarpSliceRoot`. The overview says how many projects have an unmatched slice root out of the total.
+  Their types still list under **Outside slices**.
+- Routes are types with `[ApiRoute("api/...", HttpVerb.X)]`. Handlers are types that implement
+  `IRequestHandler<TRequest, TResponse>`, matched on `TRequest`.
 - The detail pane shows the node the URL names, under breadcrumbs (repository › project › slice ›
   type, each a link, or repository › Routes › area › route) and the node's name, kind and
   `path:line`:
@@ -125,20 +136,13 @@ repository without a host restart. With no repository mapped they show on the pa
   browser's own folder picker does not give the server a path. Walk into a folder, then press
   **Open this folder**. Folders only; hidden folders are not listed (type their path instead). A
   folder with a `.slnx` at its root is marked `.slnx` and has its own **Open** button.
+- **Recent** lists up to eight distinct repositories mapped during this host session, most recent
+  first. Select a path to reopen it. The list clears when the host restarts.
 - A path that does not exist, cannot be read, or has no `.slnx` at its root shows the message, and
   the chooser stays usable.
 - The choice is held in memory for the running host: every page and a browser reload show it, and
   **Reload** maps it again. It is not written to a settings file, and a host restart goes back to
   the configured path.
-
-- Slices follow TWA0009: the namespace under `TimeWarpSliceRoot` (default `{RootNamespace}.Features`),
-  with trailing `Pages`, `Components` and `Application` segments stripped.
-- A project whose slice root matches no namespace in it carries an **unmatched root** mark in the tree
-  and the overview, with a hint naming the root it looked for and saying to set
-  `TimeWarpSliceRoot`. The overview says how many projects have an unmatched slice root out of the total.
-  Their types still list under **Outside slices**.
-- Routes are types with `[ApiRoute("api/...", HttpVerb.X)]`. Handlers are types that implement
-  `IRequestHandler<TRequest, TResponse>`, matched on `TRequest`.
 
 The repository must be restored (`dotnet restore`) for types from packages to resolve.
 Localhost only: no network call, no AI, no cache on disk. Development only. No authentication.

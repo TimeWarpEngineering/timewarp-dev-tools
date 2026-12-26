@@ -9,8 +9,8 @@
 //   {kind}/{diagram}/elements/{element}    a drawn element of that diagram, by the slug of its name
 // The empty sub-path is the page with its default selection. DiagramSlug is NodeRoute.Slug of the
 // relative path without its extension, a /, and the model name (source/door-model/door-machine.cs
-// and door give source-door-model-door-machine-door); a solution diagram, which has no file, is the
-// slug of its name. The shell routes a plugin with {*SubPath:nonfile}, which refuses a last segment
+// and door give source-door-model-door-machine-door). A solution diagram uses the .slnx path
+// and the diagram name. The shell routes a plugin with {*SubPath:nonfile}, which refuses a last segment
 // with a dot, and the slug folds every dot. A segment is escaped when the link is built, since a name
 // can carry ? # or %, and unescaped then slugged when matched, so an upper-case or escaped link still
 // finds its diagram. Matching walks the catalog's Groups order and takes the first entry whose kind

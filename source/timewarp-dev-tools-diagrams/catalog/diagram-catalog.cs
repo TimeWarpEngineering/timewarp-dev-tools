@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// Immutable. DiagramWorkspace swaps in a new catalog after each load or live reload, and Version
-// grows by one each time, so the page can tell a newer catalog from the one it shows.
+// DiagramWorkspace replaces the immutable catalog on load or live reload. A higher Version
+// identifies a newer snapshot. All files in a live reload batch share one version.
 // HasModelDiagrams drives the empty state: it is true when any entry was read from a C# file, not
 // from the solution. Groups orders the kinds by DiagramKind.Order, then Slug.
 #endregion

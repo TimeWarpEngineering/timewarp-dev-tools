@@ -3,9 +3,8 @@
 #endregion
 #region Design
 // Nuru promotion pipeline (replaces the verify-only scaffold, task 004).
-// PR/merge: clean → build → test → pack. Pack writes the IsPackable set
-// (TimeWarp.DevTools.Abstractions, .Shell, .Hosting, .State) to artifacts/packages and
-// verifies file names with CiRunPromotion; workflow.yml uploads that folder as
+// PR/merge: clean → build → test → pack. Pack writes all packable projects
+// to artifacts/packages and verifies file names with CiRunPromotion. workflow.yml uploads that folder as
 // the Packages-<run> artifact.
 // Release: tag-gate → check-version → locate-run → download-artifact → verify → push.
 // Release promotes the CI Packages-* artifact (Nuru 458 build-once/promote) — no rebuild.
@@ -19,8 +18,8 @@
 // the classifier's message and exits 0 without clean, build, test, or pack.
 // Push, release, dispatch, and a local run always build. workflow.yml has no
 // paths filter on pull_request, so every pull request reports CI. This repo's
-// additions to the rule go in .timewarp/dev.jsonc under pullRequestBuild; the
-// rule is not copied here. The dev-workflow-classifier audit check looks for the call.
+// additions to the rule go in the pullRequestBuild section of .tools/timewarp/dev-cli/dev.jsonc.
+// The dev-workflow-classifier audit check looks for the call.
 #endregion
 
 namespace DevCli.Commands;

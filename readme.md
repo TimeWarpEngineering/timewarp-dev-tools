@@ -39,10 +39,8 @@ has the full rule.
 Each app owns a small host project and registers the plugins it wants with
 `AddTimeWarpDevTools`. `TimeWarp.DevTools.Hosting` adds that project from an Aspire AppHost
 (`AddTimeWarpDevTools<TProject>()`), in run mode only. This repository publishes no default
-host package. timewarp-architecture task 595 adds the template's host. Task 422 in that
-repository registers the run-graph plugin there. `TimeWarp.State.DevTools.App` and
-`TimeWarp.State.DevTools.Hosting` stay until that template host composes
-`TimeWarp.DevTools.State`.
+host package. The timewarp-architecture template host registers the State inspector with
+`AddState()`. It does not register the run-graph plugin.
 
 ## Packages
 
