@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-12:** Some contract members are unused, and some facts are written more than once.
+- [x] **RR-diagrams-12:** Some contract members are unused, and some facts are written more than once.
 
 ## What to do
 
