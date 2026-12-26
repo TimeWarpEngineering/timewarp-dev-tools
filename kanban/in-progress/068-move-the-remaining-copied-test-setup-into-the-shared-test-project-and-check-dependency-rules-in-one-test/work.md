@@ -2,6 +2,7 @@
 
 - Implementation on 2026-12-27 in the claimed task 068 worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:18:02Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ed8415be-d72f-413b-b983-fcece9d4e063, max-turns 200, artifacts verdict.json — 2026-12-26T22:21:16Z
 
 ## Goal (implementer restatement)
 
@@ -23,6 +24,10 @@ Move the remaining copied test setup into the shared test project, and check dep
 - Poll the scale instead of a fixed 100 ms pause.
 - Delete tests/.gitkeep.
 - Check each place before changing it. Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -85,3 +90,9 @@ Moved browser startup and cleanup, bUnit rendering and routing, repository fixtu
 - `dotnet run --file tests/timewarp-dev-tools-tests/store-badge.label.cs` passed 8.
 - `dotnet run --file tests/timewarp-dev-tools-tests/timewarp-dev-tools-hosting.add-timewarp-dev-tools.cs` passed 3.
 - `ganda repo audit --fix` passed with 48 checks passed, zero failures and three advisories (build-code-style, pull-request-id-token and written-paths).
+
+### Review
+
+- Round 1 on 7858192 (effort 3, roster: general): 0 bugs, 2 suggestions and 2 nits, all open. No disposition yet; a fix pass is needed for M1, M2, M3 and M4.
+- The goal restatement matches the task. No misread.
+- Files: `review/review-framework.md` and `review/round-1/`.
