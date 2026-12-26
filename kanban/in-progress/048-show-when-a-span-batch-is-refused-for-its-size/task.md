@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-state-10:** A span batch over 1 MiB is refused whole, with no sign in the inspector.
+- [x] **RR-state-10:** A span batch over 1 MiB is refused whole, with no sign in the inspector.
 
 ## What to do
 

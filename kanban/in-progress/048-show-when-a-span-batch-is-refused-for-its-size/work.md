@@ -1,0 +1,33 @@
+## Goal (implementer restatement)
+
+- Show when a span batch is refused for its size.
+- RR-state-10: A span batch over 1 MiB is refused whole, with no sign in the inspector.
+- First check whether any org app sends a batch over 1 MiB.
+- If none does, only add the refused count to the toolbar.
+- If one does, splitting batches is a change to the export package in timewarp-state. Put the body limit in the Export package beside `IngestSchema`, and have the exporters split a batch that exceeds it.
+- In this repository, count refused posts and show the count in the toolbar.
+- Check that each place still looks as described before changing it.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implementation: Codex, task 048, 2026-12-27.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T23:03:18Z
+
+## Notes
+
+- Confirmed the 1 MiB limit in SpanIngestEndpoint and the declared, streamed and Kestrel 413 paths in IngestRequest. The toolbar previously showed only the filtered action count.
+- A search of local org master checkouts found exporter registrations in timewarp-architecture and timewarp-dev-tools-app (web-server-state-dev-tools.cs and web-spa/program.cs). Both enable development snapshots with Export 12.0.0-beta.26. At that tag, 64 WASM snapshots of 16,384 characters can fill 1 MiB before JSON overhead. Neither the checked-in material nor review 036 showed an actual oversized app post. Runtime traffic was unavailable. No exporter change.
+
+## Results
+
+The State inspector now shows how many span batches exceeded 1 MiB. Each HTTP 413 from span ingest updates open inspectors without adding an action. Clear resets the shared count, and the toolbar hides the notice at zero. See the [inspector screenshot](evidence/inspector.png).
+
+### How to validate
+
+- Smoke — Open /state in a host with AddState, send two application/json posts over 1 MiB to /ingest/spans, then click Clear. For Playwright CLI I enabled AddState in a temporary copy of the Diagrams test host because the standalone host omits State.
+- Expect — Both requests return 413. The open toolbar shows “2 batches refused (over 1 MiB)” with zero actions and Clear removes the notice. Verified live. The host logged a 404 for hot-reload-settings.json, which did not affect the circuit.
+- `./bin/dev build` passed with zero warnings and errors after correcting three TWA0023 test variable names.
+- `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` passed 13/13.
+- `dotnet run --file tests/timewarp-dev-tools-tests/state-plugin.render.cs` passed 4/4.
+- `ganda repo audit --fix` passed with 47 checks, 0 failures and 4 warnings (build code style, task 040 landing, OIDC scope and written paths).
