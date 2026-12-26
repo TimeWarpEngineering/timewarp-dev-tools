@@ -2,6 +2,7 @@
 
 - Task 041, implementer-codex, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:12:02Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 169af6e4-b5cf-44b8-93d4-377229fdbb44, max-turns 80, artifacts verdict.json — 2026-12-26T18:14:14Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +13,10 @@
 - If a missing asset then reaches the page, keep the constraint and have `Link` refuse the path.
 - If `:nonfile` is removed, change the comment in DevToolsPage.razor, the Design regions in node-route.cs and diagram-route.cs, and documentation/writing-a-plugin.md.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -29,6 +34,12 @@ The literal framework URL was unavailable in this host. The missing stylesheet r
 ## Results
 
 DevToolsPluginContext.Link now throws ArgumentException for paths the shell reserves for static files. Keeping the nonfile constraint preserves HTTP 404 for missing assets. The plugin guide describes the exception and the test host checks link generation against routing.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`: accepted-exceptions. 0 open, 0 fixed, 1 wontfix (M1, suggestion). Files are under `review/round-1/`.
+- M1: the page that prompted RR-shell-01, timewarp-ganda's `/board/TimeWarpEngineering/timewarp.enterprises`, still returns 404. The board calls `Link(null)` and appends the scope itself (`BoardPage.razor:50`, `board-ui-state.show-scope.cs:23-26`), so the new exception never fires there. This card's measurement chose the fallback, and the remaining fix belongs in timewarp-ganda, so M1 does not hold this task.
+- Follow-up, not filed: a timewarp-ganda task to give the board a scope path whose last segment has no dot, for example a trailing slash (`/probe/a.b/` was served here) or a query value.
 
 ### How to validate
 
