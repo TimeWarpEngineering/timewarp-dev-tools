@@ -57,8 +57,10 @@ services.AddSolutionDiagramReader<MyPackageDiagramReader>();
   `new DiagramKind("state-machine", "State Machines", 10)`. One reader can return several kinds.
   The slug is part of each entry's id, so keep it stable. Lower `Order` groups list first.
 - A reader works on syntax and files only. It never compiles, restores, or runs the repository's
-  code, and it never throws for a model it cannot read: it returns a `ModelReading` with error
-  diagnostics and no `Svg`, and the page keeps the last good drawing, dimmed.
+  code. Return error diagnostics and no `Svg` to keep the last good drawing dimmed. The catalog
+  also reports unexpected reader exceptions on the input file and continues with other readers.
+- List other files the drawing uses in `ModelReading.DependencyPaths`. Use absolute paths or paths
+  relative to the repository root. Changes under the watched root trigger a new read of the input.
 - `ModelReading.Elements` maps an SVG element's `data-id` to the reference a click copies
   (`DiagramReferences.Format(relativePath, line, name)`).
 

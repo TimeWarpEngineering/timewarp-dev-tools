@@ -8,8 +8,8 @@
 // that adds the provider sees its kinds in the sidebar with no catalog or page change.
 // A reader works on syntax only: it never compiles or runs the repository's code. Marker is a
 // plain-text hint (`Machine.Named`, `ClassModel.Named`): a file without it is not parsed for this
-// reader, which keeps a large repository fast. A reader must not throw for a bad model; it returns a
-// reading with error diagnostics. Each ModelReading names its own kind, so one reader
+// reader, which keeps a large repository fast. The catalog reports reader failures on the source file.
+// ModelReading.DependencyPaths lists other files whose edits should trigger another read. Each ModelReading names its own kind, so one reader
 // may return more than one.
 #endregion
 

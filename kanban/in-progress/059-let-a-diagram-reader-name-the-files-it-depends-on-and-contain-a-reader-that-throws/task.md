@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-07:** A reader cannot name the other files its drawing depends on.
-- [ ] **RR-diagrams-11:** One reader that throws takes down the whole load.
+- [x] **RR-diagrams-07:** A reader cannot name the other files its drawing depends on.
+- [x] **RR-diagrams-11:** One reader that throws takes down the whole load.
 
 ## What to do
 
