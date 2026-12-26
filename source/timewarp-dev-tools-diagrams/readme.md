@@ -53,7 +53,8 @@ services.AddDiagramModelReader<MyStateMachineReader>();
 services.AddSolutionDiagramReader<MyPackageDiagramReader>();
 ```
 
-- A reader declares its `DiagramKind`: `new DiagramKind("state-machine", "State Machines", 10)`.
+- Set the `DiagramKind` on each `ModelReading`, for example
+  `new DiagramKind("state-machine", "State Machines", 10)`. One reader can return several kinds.
   The slug is part of each entry's id, so keep it stable. Lower `Order` groups list first.
 - A reader works on syntax and files only. It never compiles, restores, or runs the repository's
   code, and it never throws for a model it cannot read: it returns a `ModelReading` with error

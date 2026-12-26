@@ -30,11 +30,13 @@ Diagrams links, catalog refresh and Repo Explorer history now compare roots with
 
 ### How to validate
 
-- Smoke — Run the build and the two standalone test files below in order.
-- Expect — Equivalent root spellings match, Linux preserves case distinctions, two null roots compare equal, and a missing map offers no link. A model under `app-tests/` alone stays visible. The plugin falls back to Repo Explorer's configured root.
+- Smoke — Run the build and the four standalone test files below in order.
+- Expect — Equivalent root spellings match, Linux preserves case distinctions, two null roots compare equal, and a missing map offers no link. A model under `app-tests/` alone stays visible. The plugin falls back to Repo Explorer's configured root. Test projects match either a tests folder or a -tests suffix. Equivalent roots appear only once in recent repositories.
 - `./bin/dev build` passed with zero warnings and errors.
+- `dotnet run --file tests/timewarp-dev-tools-tests/test-project-rule.classify.cs` passed 5 of 5.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.recent.cs` passed 7 of 7.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-route.match.cs` passed 16 of 16.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs` passed 13 of 13.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs` passed 13 of 13 on retry without edits. The first fix-pass run passed 12 of 13 because Selection_Should_SwapTheViewportDiagram hit a stale onclick handler (UnknownEventHandlerIdException).
 - `fake-class-model-reader.cs` has no standalone Jaribu guard. The provider project compiled and the plugin tests exercised it.
 - `fake-observed-package-reader.cs` has no standalone Jaribu guard. The provider project compiled and the plugin tests exercised it.
 - `fake-state-machine-reader.cs` has no standalone Jaribu guard. The provider project compiled and the plugin tests exercised it.
@@ -46,4 +48,4 @@ Diagrams links, catalog refresh and Repo Explorer history now compare roots with
 - Open: 2 suggestions (M1, M2). Fixed: 0. Wontfix: 0. No bugs.
 - M1: the packaged Diagrams readme still says a reader declares its `DiagramKind`.
 - M2: the recorded tests leave out the two existing files that cover the changed `TestProjectRule` and `RepositoryExplorer` code.
-- Disposition: pending a fix pass. The round is under `review/round-1/`, and the framework is `review/review-framework.md`.
+- Fix pass 2 addressed M1 by documenting the kind on each reading and M2 by running and recording both missing suites. The round is under `review/round-1/`, and the framework is `review/review-framework.md`.
