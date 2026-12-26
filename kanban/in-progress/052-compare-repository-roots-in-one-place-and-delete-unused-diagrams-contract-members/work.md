@@ -14,6 +14,11 @@
 
 Implementer walk for task 052 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:44:04Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 43830dc6-6bb1-488d-951d-ed55528dd02c, max-turns 80, artifacts verdict.json — 2026-12-26T18:45:39Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -34,3 +39,11 @@ Diagrams links, catalog refresh and Repo Explorer history now compare roots with
 - `fake-observed-package-reader.cs` has no standalone Jaribu guard. The provider project compiled and the plugin tests exercised it.
 - `fake-state-machine-reader.cs` has no standalone Jaribu guard. The provider project compiled and the plugin tests exercised it.
 - `ganda repo audit --fix` passed with 48 checks, zero failures and three warnings (build-code-style, pull-request-id-token and written-paths).
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewed commit `16e176cda138decdef72dae2a0f41f770a6e28b5`.
+- Open: 2 suggestions (M1, M2). Fixed: 0. Wontfix: 0. No bugs.
+- M1: the packaged Diagrams readme still says a reader declares its `DiagramKind`.
+- M2: the recorded tests leave out the two existing files that cover the changed `TestProjectRule` and `RepositoryExplorer` code.
+- Disposition: pending a fix pass. The round is under `review/round-1/`, and the framework is `review/review-framework.md`.
