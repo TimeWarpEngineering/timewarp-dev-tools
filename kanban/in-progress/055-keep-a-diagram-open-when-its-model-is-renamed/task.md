@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-04:** Renaming a model while its diagram is open replaces the diagram with a "not found" note.
+- [x] **RR-diagrams-04:** Renaming a model while its diagram is open replaces the diagram with a "not found" note.
 
 ## What to do
 
