@@ -1,5 +1,6 @@
 # Repository review state
 
+- Verified RR-tests-02 round 2: Revise gpt-6.3-astra challenge/round-2/rr-tests-02.md
 - Verified RR-diagrams-09 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-diagrams-09.md
 - Verified RR-diagrams-08 round 2: Revise gpt-6.3-astra challenge/round-2/rr-diagrams-08.md
 - Verified RR-diagrams-03 round 2: Revise gpt-6.3-astra challenge/round-2/rr-diagrams-03.md
@@ -9,14 +10,14 @@
 - Verified RR-state-11 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-state-11.md
 - Verified RR-state-07 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-state-07.md
 - Verified RR-state-02 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-state-02.md
-- Challenge replies this run: 4
-- Challenge calls this run: 5 of 192
+- Challenge replies this run: 5
+- Challenge calls this run: 6 of 192
 - Verified RR-explorer-core-08 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-explorer-core-08.md
 - Decisions: unknown
-- Verification: awaiting RR-shell-01, RR-shell-02, RR-shell-03, RR-shell-04, RR-shell-05, RR-shell-06, RR-shell-07, RR-state-01, RR-state-02, RR-state-03, RR-state-04, RR-state-05, RR-state-06, RR-state-07, RR-state-08, RR-state-09, RR-state-10, RR-state-11, RR-state-12, RR-state-13, RR-state-14, RR-explorer-core-01, RR-explorer-core-02, RR-explorer-core-03, RR-explorer-core-04, RR-explorer-core-05, RR-explorer-core-06, RR-explorer-core-07, RR-explorer-core-08, RR-explorer-core-09, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-04, RR-diagrams-05, RR-diagrams-06, RR-diagrams-07, RR-diagrams-08, RR-diagrams-09, RR-diagrams-10, RR-diagrams-11, RR-diagrams-12, RR-diagrams-13, RR-explorer-ui-01, RR-explorer-ui-02, RR-explorer-ui-03, RR-explorer-ui-04, RR-explorer-ui-06, RR-explorer-ui-07, RR-explorer-ui-08, RR-explorer-ui-10, RR-explorer-ui-11, RR-explorer-ui-12, RR-explorer-ui-13, RR-explorer-ui-14, RR-explorer-ui-15, RR-delivery-01, RR-delivery-02, RR-delivery-03, RR-delivery-04, RR-delivery-05, RR-delivery-06, RR-delivery-07, RR-delivery-08, RR-delivery-09, RR-delivery-10, RR-delivery-11, RR-delivery-12, RR-tests-01, RR-tests-02, RR-tests-03, RR-tests-04, RR-tests-05, RR-tests-06, RR-x-01, RR-x-02 (not double-checked: 0, correction not confirmed: 4)
+- Verification: awaiting RR-shell-01, RR-shell-02, RR-shell-03, RR-shell-04, RR-shell-05, RR-shell-06, RR-shell-07, RR-state-01, RR-state-02, RR-state-03, RR-state-04, RR-state-05, RR-state-06, RR-state-07, RR-state-08, RR-state-09, RR-state-10, RR-state-11, RR-state-12, RR-state-13, RR-state-14, RR-explorer-core-01, RR-explorer-core-02, RR-explorer-core-03, RR-explorer-core-04, RR-explorer-core-05, RR-explorer-core-06, RR-explorer-core-07, RR-explorer-core-08, RR-explorer-core-09, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-04, RR-diagrams-05, RR-diagrams-06, RR-diagrams-07, RR-diagrams-08, RR-diagrams-09, RR-diagrams-10, RR-diagrams-11, RR-diagrams-12, RR-diagrams-13, RR-explorer-ui-01, RR-explorer-ui-02, RR-explorer-ui-03, RR-explorer-ui-04, RR-explorer-ui-06, RR-explorer-ui-07, RR-explorer-ui-08, RR-explorer-ui-10, RR-explorer-ui-11, RR-explorer-ui-12, RR-explorer-ui-13, RR-explorer-ui-14, RR-explorer-ui-15, RR-delivery-01, RR-delivery-02, RR-delivery-03, RR-delivery-04, RR-delivery-05, RR-delivery-06, RR-delivery-07, RR-delivery-08, RR-delivery-09, RR-delivery-10, RR-delivery-11, RR-delivery-12, RR-tests-01, RR-tests-02, RR-tests-03, RR-tests-04, RR-tests-05, RR-tests-06, RR-x-01, RR-x-02 (not double-checked: 0, correction not confirmed: 3)
 - Coverage: partial (see coverage.md)
 - Delivery: incomplete
-- Correction not confirmed: 4 RR-delivery-02, RR-delivery-05, RR-tests-02, RR-x-01
+- Correction not confirmed: 3 RR-delivery-02, RR-delivery-05, RR-x-01
 - Not double-checked: 0
 - Verified RR-x-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-x-02
 - Revised RR-x-01: grok-4.7
