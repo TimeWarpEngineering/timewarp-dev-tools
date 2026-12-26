@@ -14,6 +14,8 @@
 #endregion
 
 #region Design
+// The standalone host omits State, so the contrast test loads its actual palette beside the shell
+// and Explorer styles. Canvas composites translucent row highlights over the inspector paper.
 // SetupOnce restores the Repo Explorer fixture (no package, so no network), builds the standalone
 // host (Release), and starts it with dotnet run --no-build on a free loopback port in Development
 // with RepoExplorer__RepositoryRoot set to the fixture, then installs Chromium (a no-op when it is
@@ -259,6 +261,76 @@ namespace RepoExplorerLayout_
       locatorBoundingBoxResult.Y.ShouldBeGreaterThanOrEqualTo(0, $"{what} starts above the window");
       (locatorBoundingBoxResult.X + locatorBoundingBoxResult.Width).ShouldBeLessThanOrEqualTo(width, $"{what} ends right of the window");
       (locatorBoundingBoxResult.Y + locatorBoundingBoxResult.Height).ShouldBeLessThanOrEqualTo(height, $"{what} ends below the window");
+    }
+
+    public static async Task ThemeTokens_Should_KeepTextContrastInBothThemes()
+    {
+      IPage page = await OpenRepoExplorerAsync(ColorScheme.Dark, ViewportWidth, ViewportHeight);
+      try
+      {
+        await page.AddStyleTagAsync(new PageAddStyleTagOptions
+        {
+          Path = Path.Combine(RepoRoot(), "source", "timewarp-dev-tools-state", "wwwroot", "tokens.css")
+        });
+        string[] failures = await page.EvaluateAsync<string[]>
+        (
+          """
+          () => {
+            const failures = [];
+            const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            const style = getComputedStyle(document.querySelector('.repo-explorer'));
+            function luminance(...layers) {
+              for (const token of layers) {
+                const color = style.getPropertyValue('--' + token).trim();
+                if (!CSS.supports('color', color)) throw Error('Invalid color for ' + token);
+                canvas.fillStyle = color;
+                canvas.fillRect(0, 0, 1, 1);
+              }
+              const [r, g, b] = Array.from(canvas.getImageData(0, 0, 1, 1).data, byte => {
+                const c = byte / 255;
+                return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            }
+            for (const theme of ['light', 'dark']) {
+              // Fluent removes the attribute for Light, even on a dark OS.
+              if (theme === 'light') document.body.removeAttribute('data-theme');
+              else document.body.dataset.theme = theme;
+              if (style.colorScheme !== theme) failures.push(theme + ' color-scheme');
+              if ((luminance('twe-paper') > 0.5) !== (theme === 'light')) failures.push(theme + ' inspector paper');
+              function check(text, ...background) {
+                const a = luminance(text);
+                const b = luminance(...background);
+                const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+                if (ratio < 4.5) failures.push(theme + ' ' + text + ' on ' + background + ': ' + ratio);
+              }
+              for (const surface of ['surface', 'chrome', 'hover', 'selected']) {
+                for (const verb of ['get', 'post', 'put', 'delete'])
+                  check('repo-verb-' + verb, 'devtools-' + surface);
+                for (const ink of ['ink', 'ink-muted']) check('devtools-' + ink, 'devtools-' + surface);
+              }
+              for (const ink of ['ink', 'ink-soft', 'muted', 'warning', 'status-ok', 'status-error',
+                                 'json-key', 'json-string', 'json-number', 'json-bool']) {
+                for (const surface of ['paper', 'background', 'background-soft'])
+                  check('twe-' + ink, 'twe-' + surface);
+              }
+              for (const surface of ['paper-2', 'selected', 'init'])
+                check('twe-ink', 'twe-paper', 'twe-' + surface);
+              check('twe-header-ink', 'twe-header');
+              for (const change of ['added', 'removed', 'changed'])
+                check('twe-diff-' + change, 'twe-paper', 'twe-diff-' + change + '-bg');
+              for (let i = 0; i < 8; i++) check('twe-store-ink', 'twe-store-hue-' + i);
+            }
+            return failures;
+          }
+          """
+        );
+        failures.ShouldBeEmpty();
+      }
+      finally
+      {
+        await page.Context.CloseAsync();
+      }
     }
 
     private static async Task<IPage> OpenRepoExplorerAsync(ColorScheme colorScheme, int width, int height)

@@ -1,36 +1,18 @@
-/* Routes (task 021). The verb colours match the tree's route rows. */
 .verb-get {
-  color: #2f8f5b;
+  color: var(--repo-verb-get);
 }
 
 .verb-post {
-  color: #3b6fd4;
+  color: var(--repo-verb-post);
 }
 
 .verb-put,
 .verb-patch {
-  color: #b7791f;
+  color: var(--repo-verb-put);
 }
 
 .verb-delete {
-  color: #d64545;
-}
-
-body[data-theme="dark"] .verb-get {
-  color: #5cc28a;
-}
-
-body[data-theme="dark"] .verb-post {
-  color: #8aa4f0;
-}
-
-body[data-theme="dark"] .verb-put,
-body[data-theme="dark"] .verb-patch {
-  color: #e0a84a;
-}
-
-body[data-theme="dark"] .verb-delete {
-  color: #f07a7a;
+  color: var(--repo-verb-delete);
 }
 
 /* The chain card: route → request → handler in one row of three cards; under 760 px of pane width

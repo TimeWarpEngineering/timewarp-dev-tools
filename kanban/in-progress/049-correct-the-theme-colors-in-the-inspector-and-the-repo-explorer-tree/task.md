@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-state-01:** With a dark OS and the Light theme chosen, the inspector stays dark.
-- [ ] **RR-state-13:** Hint text has 3.19 to 1 contrast in the light theme.
-- [ ] **RR-explorer-ui-08:** The verb colors in the tree's route rows are hard to read, most of all in the dark theme.
+- [x] **RR-state-01:** With a dark OS and the Light theme chosen, the inspector stays dark.
+- [x] **RR-state-13:** Hint text has 3.19 to 1 contrast in the light theme.
+- [x] **RR-explorer-ui-08:** The verb colors in the tree's route rows are hard to read, most of all in the dark theme.
 
 ## What to do
 
