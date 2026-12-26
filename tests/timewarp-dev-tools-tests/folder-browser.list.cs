@@ -12,6 +12,7 @@
 #region Design
 // Reads the fixture folders under tests/fixtures/repo-explorer: sample-repository has a .slnx,
 // browse/without-solution has none, browse/.hidden-folder is hidden, and browse/readme.md is a file.
+// The Unix permission test probes for actual denial because privileged users may still list the folder.
 #endregion
 
 #if !JARIBU_MULTI
@@ -61,6 +62,37 @@ namespace FolderBrowser_
       folderListing.FolderPath.ShouldBe(Path.Combine(FixturesRoot(), "sample-repository"));
       folderListing.HasSolution.ShouldBeTrue();
       folderListing.Folders.Select(folderEntry => folderEntry.Name).ShouldContain("source");
+      await Task.CompletedTask;
+    }
+
+    public static async Task UnreadableFolder_Should_BeAMessage()
+    {
+      if (OperatingSystem.IsWindows()) return;
+
+      DirectoryInfo directoryInfo = Directory.CreateTempSubdirectory();
+      try
+      {
+        File.SetUnixFileMode(directoryInfo.FullName, UnixFileMode.UserExecute);
+        try
+        {
+          Directory.GetDirectories(directoryInfo.FullName);
+          return;
+        }
+        catch (UnauthorizedAccessException)
+        {
+          FolderListing folderListing = FolderBrowser.List(directoryInfo.FullName);
+
+          folderListing.Message.ShouldNotBeNull();
+          folderListing.Message.ShouldContain("cannot be read");
+          folderListing.Folders.ShouldBeEmpty();
+          folderListing.ParentPath.ShouldBe(directoryInfo.Parent?.FullName);
+        }
+      }
+      finally
+      {
+        directoryInfo.Delete();
+      }
+
       await Task.CompletedTask;
     }
 

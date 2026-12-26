@@ -5,8 +5,8 @@
 #region Design
 // A browser's own folder picker does not give the server an absolute path, so the server reads the
 // file system and the page walks it. Directories only: files are never listed. Hidden and system
-// folders are skipped (the default EnumerationOptions), and so are folders the host cannot read; a
-// typed path still reaches them. HasSolution marks a folder with a .slnx at its root, the same
+// folders are skipped. Report access errors for the folder being listed, but tolerate them when
+// probing children. HasSolution marks a folder with a .slnx at its root, the same
 // pattern SolutionRepositoryLoader opens. A folder that does not exist or cannot be read is a
 // listing with a message, so the browse control stays usable. Nothing is cached or written.
 // StartFolder picks where browsing opens: the given path, else its nearest existing ancestor, else
@@ -17,7 +17,10 @@ namespace TimeWarp.DevTools.RepoExplorer.Browsing;
 
 public static class FolderBrowser
 {
-  private static readonly EnumerationOptions FolderEnumerationOptions = new();
+  private static readonly EnumerationOptions FolderEnumerationOptions = new()
+  {
+    IgnoreInaccessible = false
+  };
 
   private static readonly EnumerationOptions SolutionEnumerationOptions = new()
   {
