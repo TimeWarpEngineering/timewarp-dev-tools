@@ -1,0 +1,30 @@
+## Session
+
+- Implementer, task 050, 2026-12-27.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:30:31Z
+
+## Goal (implementer restatement)
+
+- List the right types and projects in the map, and give each one a link that opens it.
+- RR-explorer-core-01 — Skip ExtensionBlockDeclarationSyntax in DeclarationsAsync.
+- RR-explorer-core-02 — Give a later handwritten type its own slug too, for example `{slug}-2`. The first type keeps its link.
+- RR-explorer-core-04 — Use the project file's name without its extension when the project has a file path. The framework leaves the name and URL.
+- Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed the declaration filter included extension blocks, the route allocator let handwritten duplicates reuse the first slug, and both scan returns used Roslyn's target-specific name. Kept anchors separate because existing generated links use a different suffix.
+
+## Results
+
+Repo Explorer now lists the containing type once without listing its extension blocks. The first handwritten type keeps its URL and later namesakes get numbered links that open their own declarations. Multi-targeted projects use the project filename without its extension for the display name and URL, so links containing a framework change.
+
+### How to validate
+
+- Smoke — Build the in-memory map for two targets of app-a and one of app-b, then follow each project and Clock link.
+- Expect — Two projects and two types. The links `projects/app-a` and `projects/app-b` open the corresponding projects. The links `types/app-shared-clock` and `types/app-shared-clock-2` open their respective Clock declarations.
+- `./bin/dev build` passed with zero warnings and errors after moving the regression into a standalone file and fixing analyzer naming diagnostics.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repository-map-builder.links.cs` passed 1/1.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated.render.cs` passed 13/13.
+- `ganda repo audit --fix` passed on retry after GitHub rate-limited the visibility lookup. 47 passed, 0 failed, 4 warnings.

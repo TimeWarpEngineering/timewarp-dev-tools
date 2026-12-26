@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-explorer-core-01:** Each C# `extension` block is listed as a type of its own.
-- [ ] **RR-explorer-core-02:** Of two handwritten types with the same full name, only one has a working link.
-- [ ] **RR-explorer-core-04:** A multi-targeted project shows a target framework in its name and URL.
+- [x] **RR-explorer-core-01:** Each C# `extension` block is listed as a type of its own.
+- [x] **RR-explorer-core-02:** Of two handwritten types with the same full name, only one has a working link.
+- [x] **RR-explorer-core-04:** A multi-targeted project shows a target framework in its name and URL.
 
 ## What to do
 
