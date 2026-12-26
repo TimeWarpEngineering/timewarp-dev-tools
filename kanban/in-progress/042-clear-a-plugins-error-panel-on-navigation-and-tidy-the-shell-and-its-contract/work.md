@@ -36,6 +36,7 @@ Two contract changes break callers on purpose: an unknown icon name throws at re
 Task 042 implementation in the claimed worktree.
 
 Confirmed all six findings in the claimed checkout. The first build flagged TWA0023 names in the tests. Renamed the variables and cascading parameter to match their types.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:27:16Z
 
 ## Results
 
