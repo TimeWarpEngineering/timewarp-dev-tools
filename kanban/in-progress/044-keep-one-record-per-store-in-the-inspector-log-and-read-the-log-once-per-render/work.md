@@ -24,7 +24,7 @@ Keep one record per store in the inspector log, and read the log once per render
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 M1 removed the unused public TryGetPreviousSnapshot lookup. Tests and Diff now read ActionLogEntry.PreviousFoldedState directly, so trimming earlier rows cannot change the answer. M2 added six test runs covering the toolbar, state changes, ingestion and store selection.
@@ -36,6 +36,12 @@ MaxStores matches the 500-row cap so every visible store fits. The first paused 
 ## Results
 
 The inspector keeps Follow live on the newest live store as rows roll off. It retains at most 500 stores, evicting invisible prerenders first. Resume publishes snapshots from spans that overflowed the pause buffer. Each row carries its prior snapshot for Diff. The page reads rows, selection, stores, fold and toolbar values under one lock, and an unknown sequence yields an empty fold.
+
+### Review disposition
+
+- Clean after two rounds with one general reviewer (effort 2, then effort 1).
+- Two suggestions were raised and both are fixed: M1 (test-only lookup deleted) and M2 (six more test files recorded). None are open or wontfix.
+- The framework is `review/review-framework.md`. The last round is under `review/round-2/`.
 
 ### How to validate
 
