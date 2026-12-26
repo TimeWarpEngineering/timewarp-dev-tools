@@ -24,7 +24,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Task 053 is in done. Verified that DiagramCatalogBuilder.Reread retains the id for a single same-kind rename, DiagramRoute.DiagramSlug includes the model name, and Adopt reapplies the old link.
@@ -36,6 +36,7 @@ When a live catalog update renames a model with the same ID, the Diagrams page k
 ### Review
 
 - Round 1, effort 1, roster general: 1 bug open (M1), 1 nit open (M2). Fix pass 2 addressed M1 by matching the link before falling back to the selected id and M2 by documenting live rename behavior in the state and page Design sections. Findings are in `review/round-1/`.
+- Round 2, effort 1, roster general: M1 and M2 fixed, no new findings. Final counts: 1 bug fixed, 1 nit fixed, 0 open, 0 wontfix. Disposition: clean. The round is in `review/round-2/`.
 
 ### How to validate
 
