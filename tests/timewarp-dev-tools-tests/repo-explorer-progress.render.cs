@@ -78,6 +78,11 @@ namespace RepoExplorerProgress_
       renderedComponent.Find("[data-qa=repo-explorer-root]").TextContent.ShouldBe(root);
       renderedComponent.Find("[data-qa=repo-explorer-summary]").ShouldNotBeNull();
 
+      await repositoryExplorer.OpenAsync("");
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=repo-explorer-out-of-date]").TextContent.ShouldContain("empty path"), Wait);
+      renderedComponent.Find("[data-qa=repo-explorer-root]").TextContent.ShouldBe(root);
+      renderedComponent.Find("[data-qa=repo-explorer-summary]").ShouldNotBeNull();
+
       Task<RepositoryExplorerResult> later = repositoryExplorer.OpenAsync(laterRoot);
       await scriptedRepositoryLoader.StartedAsync(laterRoot).WaitAsync(Wait);
       scriptedRepositoryLoader.Finish(laterRoot);

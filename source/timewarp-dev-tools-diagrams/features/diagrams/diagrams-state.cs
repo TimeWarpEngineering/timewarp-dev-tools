@@ -37,7 +37,7 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   public string? LastDrawnRoot { get; private set; }
 
-  public string? FailedRepositoryRoot { get; private set; }
+  public DiagramCatalogResult? FailedDiagramCatalogResult { get; private set; }
 
   public bool Loading { get; private set; }
 
@@ -70,7 +70,7 @@ public sealed partial class DiagramsState : State<DiagramsState>
   {
     DiagramCatalogResult = null;
     LastDrawnRoot = null;
-    FailedRepositoryRoot = null;
+    FailedDiagramCatalogResult = null;
     Loading = false;
     FolderListing = null;
     SelectedId = null;
@@ -95,7 +95,7 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   private void Adopt(DiagramCatalogResult diagramCatalogResult)
   {
-    FailedRepositoryRoot = null;
+    FailedDiagramCatalogResult = null;
     DiagramCatalogResult = diagramCatalogResult;
     DiagramCatalog? diagramCatalog = diagramCatalogResult.DiagramCatalog;
     if (diagramCatalog is null)

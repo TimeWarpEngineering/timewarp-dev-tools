@@ -72,6 +72,11 @@ namespace DiagramsSidebar_
       renderedComponent.Find("[data-qa=diagrams-selected-name]").TextContent.ShouldBe(selection);
       (await diagramWorkspace.ReloadAsync()).RepositoryRoot.ShouldBe(SidebarHost.Fixture("missing"));
 
+      await diagramWorkspace.OpenAsync("");
+      renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=diagrams-out-of-date]").TextContent.ShouldContain("empty path"), Wait);
+      renderedComponent.Find("[data-qa=diagrams-selected-name]").TextContent.ShouldBe(selection);
+      renderedComponent.FindAll("[data-qa=diagrams-live]").ShouldBeEmpty();
+
       string laterRoot = SidebarHost.Fixture("many-repository");
       await diagramWorkspace.OpenAsync(laterRoot);
       renderedComponent.WaitForAssertion(() => renderedComponent.Find("[data-qa=diagrams-root]").TextContent.ShouldBe(laterRoot), Wait);

@@ -31,7 +31,7 @@ partial class RepoExplorerState
         {
           if (repositoryExplorerResult.RepositoryMap is null && shownRepositoryExplorerResult.RepositoryMap is not null)
           {
-            repoExplorerState.FailedRepositoryRoot = repositoryExplorerResult.RepositoryRoot;
+            repoExplorerState.FailedRepositoryExplorerResult = repositoryExplorerResult;
           }
           else
           {

@@ -1,2 +1,2 @@
-- evidence/repo-explorer-page.png route /repo-explorer principal local standalone user look at the failed path and Reload warning above the retained filtered map
-- evidence/diagrams-page.png route /diagrams principal local test host user look at the failed path and Reload warning and the retained catalog without the Live badge
+- evidence/repo-explorer-page.png route /repo-explorer principal local standalone user look at the empty-path warning above the retained map
+- evidence/diagrams-page.png route /diagrams principal local test host user look at the empty-path warning and the retained catalog without the Live badge

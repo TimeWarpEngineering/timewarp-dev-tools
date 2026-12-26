@@ -59,7 +59,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   public string? LastMappedRoot { get; private set; }
 
-  public string? FailedRepositoryRoot { get; private set; }
+  public RepositoryExplorerResult? FailedRepositoryExplorerResult { get; private set; }
 
   public bool Loading { get; private set; }
 
@@ -106,7 +106,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
   public override void Initialize()
   {
     RepositoryExplorerResult = null;
-    FailedRepositoryRoot = null;
+    FailedRepositoryExplorerResult = null;
     LastMappedRoot = null;
     Loading = false;
     RepositoryLoadStatus = null;
@@ -153,7 +153,7 @@ public sealed partial class RepoExplorerState : State<RepoExplorerState>
 
   private void Adopt(RepositoryExplorerResult repositoryExplorerResult, ImmutableArray<string> recentRepositories)
   {
-    FailedRepositoryRoot = null;
+    FailedRepositoryExplorerResult = null;
     RepositoryExplorerResult = repositoryExplorerResult;
     RecentRepositories = recentRepositories;
     Loading = false;

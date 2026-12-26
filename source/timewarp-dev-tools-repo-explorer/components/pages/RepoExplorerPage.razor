@@ -414,9 +414,20 @@
       </div>
     }
   </header>
-  @if (!loading && RepoExplorerState.FailedRepositoryRoot is string failedRoot)
+  @if (!loading && RepoExplorerState.FailedRepositoryExplorerResult is { } failedRepositoryExplorerResult)
   {
-    <p class="message" role="status" data-qa="repo-explorer-out-of-date">This view is out of date. Another tab could not load <strong>@failedRoot</strong>. This view still shows the last repository that loaded. Reload retries the failed path.</p>
+    <p class="message" role="status" data-qa="repo-explorer-out-of-date">
+      This view is out of date.
+      @if (failedRepositoryExplorerResult.RepositoryRoot is string failedRoot)
+      {
+        <text>Another tab could not load <strong>@failedRoot</strong>. Reload retries the failed path.</text>
+      }
+      else
+      {
+        <text>Another tab opened an empty path. Enter a repository path and click Open.</text>
+      }
+      This view still shows the last repository that loaded.
+    </p>
   }
 
   @if (loading && RepoExplorerState.RepositoryLoadStatus is RepositoryLoadStatus repositoryLoadStatus)
