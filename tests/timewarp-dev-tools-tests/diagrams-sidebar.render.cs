@@ -46,6 +46,7 @@ namespace DiagramsSidebar_
   using TimeWarp.DevTools.Diagrams;
   using TimeWarp.DevTools.Diagrams.Catalog;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
+  using TimeWarp.DevTools.Diagrams.Features.Diagrams;
   using TimeWarp.DevTools.Diagrams.TestProviders;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.Shell;
@@ -133,9 +134,15 @@ namespace DiagramsSidebar_
       await using BunitContext bunitContext = SidebarHost.NewContext(SidebarHost.Fixture("many-repository"));
       IRenderedComponent<DiagramsPage> renderedComponent = await RenderAsync(bunitContext);
 
+      IStore store = bunitContext.Services.GetRequiredService<IStore>();
+      DiagramsState beforeDiagramsState = store.GetState<DiagramsState>();
+      beforeDiagramsState.DiagramCatalogResult.ShouldNotBeNull();
       await renderedComponent.InvokeAsync(() => renderedComponent.Find("[data-qa=diagrams-filter]").InputAsync(new ChangeEventArgs { Value = "INVOICE" }));
 
       renderedComponent.WaitForAssertion(() => ItemNames(renderedComponent).ShouldBe(["invoice-approval"]), Wait);
+      DiagramsState afterDiagramsState = store.GetState<DiagramsState>();
+      afterDiagramsState.DiagramCatalogResult.ShouldBeSameAs(beforeDiagramsState.DiagramCatalogResult);
+      afterDiagramsState.CollapsedKinds.ShouldBeSameAs(beforeDiagramsState.CollapsedKinds);
       renderedComponent.Find("[data-qa=diagrams-match-count]").TextContent.Trim().ShouldBe("1 of 45");
       renderedComponent.Find("[data-qa=diagrams-hidden-tests]").TextContent.ShouldBe("1 test model hidden");
       KindCounts(renderedComponent).ShouldBe(["state-machine=1"]);

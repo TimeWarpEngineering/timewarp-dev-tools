@@ -49,6 +49,7 @@ namespace RepoExplorerRelatedLinks_
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools;
   using TimeWarp.DevTools.RepoExplorer;
+  using TimeWarp.DevTools.RepoExplorer.Components;
   using TimeWarp.DevTools.RepoExplorer.Components.Pages;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.Shell;
@@ -120,6 +121,21 @@ namespace RepoExplorerRelatedLinks_
 
       RelatedLinkRequest.FoldersRequest foldersRequest = fakeRelatedLinkContributor.RequestConcurrentQueue.ShouldHaveSingleItem().ShouldBeOfType<RelatedLinkRequest.FoldersRequest>();
       foldersRequest.Folders.ShouldBe(["source/app-domain/orders", "source/app-domain/orders/pages"]);
+    }
+
+    public static async Task FilteringTree_Should_SkipRedrawingSlicePaneWithRelatedLinks()
+    {
+      FakeRelatedLinkContributor fakeRelatedLinkContributor = new("Diagrams", FakeRelatedLinkContributor.OrdersAnswer);
+      await using BunitContext bunitContext = RelatedLinksHost.NewContext(RepositoryRoot, fakeRelatedLinkContributor);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, OrdersSlice);
+      routedPage.WaitForAssertion(() => routedPage.Links("Diagrams").Length.ShouldBe(2));
+
+      IRenderedComponent<RepoExplorerDetail> detailRenderedComponent = routedPage.DetailRenderedComponent;
+      int renderCount = detailRenderedComponent.RenderCount;
+      await detailRenderedComponent.InvokeAsync(() => routedPage.Find("[data-qa=repo-explorer-filter]").InputAsync(new ChangeEventArgs { Value = "Invoice" }));
+
+      routedPage.WaitForAssertion(() => routedPage.FindAll("[data-qa=repo-explorer-type]").ShouldHaveSingleItem().GetAttribute("data-type").ShouldBe("App.Features.Billing.Invoice"));
+      detailRenderedComponent.RenderCount.ShouldBe(renderCount);
     }
 
     public static async Task NodeWithNoLinks_Should_ShowNoGroup()
@@ -340,6 +356,8 @@ namespace RepoExplorerRelatedLinks_
     }
 
     public static RoutedPage Render(BunitContext bunitContext, string subPath) => new(bunitContext, subPath);
+
+    public IRenderedComponent<RepoExplorerDetail> DetailRenderedComponent => RenderedComponent.FindComponent<RepoExplorerDetail>();
 
     public IElement Find(string selector) => RenderedComponent.Find(selector);
 
