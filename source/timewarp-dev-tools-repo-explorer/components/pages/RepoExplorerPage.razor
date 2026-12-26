@@ -448,6 +448,18 @@
       </div>
     }
   </header>
+  @if (shownRepositoryMap is not null)
+  {
+    @foreach (IRelatedLinkContributor contributor in RelatedLinkContributors)
+    {
+      @if (contributor.RepositoryRoot is string otherRoot && !RepositoryRoots.AreEqual(otherRoot, shownRepositoryMap.RepositoryRoot))
+      {
+        <p class="message" role="status" data-qa="repo-explorer-repository-mismatch">
+          @contributor.Group is using <span class="mono">@otherRoot</span>. Open the same repository in both plugins to see links.
+        </p>
+      }
+    }
+  }
   @if (!loading && RepoExplorerState.FailedRepositoryExplorerResult is { } failedRepositoryExplorerResult)
   {
     <p class="message" role="status" data-qa="repo-explorer-out-of-date">

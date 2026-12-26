@@ -39,6 +39,8 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
 
   public string Group => GroupName;
 
+  public string? RepositoryRoot => RepositoryRoots.Resolve(DiagramWorkspace.RepositoryRoot);
+
   public async Task<IReadOnlyList<RelatedLink>> GetLinksAsync(RelatedLinkRequest relatedLinkRequest, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(relatedLinkRequest);
@@ -70,6 +72,11 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
     CancellationToken cancellationToken
   )
   {
+    if (!RepositoryRoots.AreEqual(diagramCatalog.RepositoryRoot, RepositoryRoots.Resolve(RepositoryExplorer.RepositoryRoot)))
+    {
+      return [];
+    }
+
     RepositoryExplorerResult repositoryExplorerResult = await RepositoryExplorer.LatestAsync(RepositoryExplorer.GetAsync()).WaitAsync(cancellationToken).ConfigureAwait(false);
     RepositoryMap? repositoryMap = repositoryExplorerResult.RepositoryMap;
     return repositoryMap is not null && DiagramTypeLink.IsSameRepository(repositoryMap, diagramCatalog)

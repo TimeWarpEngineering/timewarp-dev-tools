@@ -35,8 +35,19 @@ partial class DiagramsState
           return;
         }
 
+        string? catalogRoot = DiagramsState.DiagramCatalogResult?.DiagramCatalog?.RepositoryRoot;
+        if (catalogRoot is null || !RepositoryRoots.AreEqual(catalogRoot, RepositoryRoots.Resolve(repositoryExplorer.RepositoryRoot)))
+        {
+          DiagramsState.RepositoryMap = null;
+          return;
+        }
+
         RepositoryExplorerResult repositoryExplorerResult = await repositoryExplorer.LatestAsync(repositoryExplorer.GetAsync());
-        DiagramsState.RepositoryMap = repositoryExplorerResult.RepositoryMap;
+        if (RepositoryRoots.AreEqual(catalogRoot, DiagramsState.DiagramCatalogResult?.DiagramCatalog?.RepositoryRoot)
+          && RepositoryRoots.AreEqual(catalogRoot, RepositoryRoots.Resolve(repositoryExplorer.RepositoryRoot)))
+        {
+          DiagramsState.RepositoryMap = repositoryExplorerResult.RepositoryMap;
+        }
       }
     }
   }

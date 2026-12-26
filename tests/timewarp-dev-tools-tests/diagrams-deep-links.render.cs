@@ -195,6 +195,27 @@ namespace DiagramsDeepLinks_
       routedPage.FindAll("[data-qa=diagrams-not-found]").ShouldBeEmpty();
     }
 
+    public static async Task ChangingExplorerRoot_Should_RefreshAnOpenDiagramWithoutMappingAnotherRepository()
+    {
+      string otherRoot = DeepLinksHost.Fixture("plain-repository");
+      await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: true, explorerRoot: otherRoot);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, ClassModel + "/elements/lock");
+      routedPage.WaitForSelected("door-parts");
+      RepositoryExplorer repositoryExplorer = bunitContext.Services.GetRequiredService<RepositoryExplorer>();
+      await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-repository-mismatch]").TextContent.ShouldContain(otherRoot));
+      routedPage.FindAll("[data-qa=diagrams-open-in-repo-explorer]").ShouldBeEmpty();
+      repositoryExplorer.RepositoryLoadStatus.ShouldBeNull();
+      repositoryExplorer.RecentRepositories.ShouldBeEmpty();
+
+      await repositoryExplorer.OpenAsync(DeepLinksHost.Fixture("sample-repository"));
+      await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-open-in-repo-explorer]").GetAttribute("href").ShouldBe("/repo-explorer/types/door-parts-lock"));
+      routedPage.FindAll("[data-qa=diagrams-repository-mismatch]").ShouldBeEmpty();
+
+      await repositoryExplorer.OpenAsync(otherRoot);
+      await routedPage.WaitForAssertionAsync(() => routedPage.Find("[data-qa=diagrams-repository-mismatch]").TextContent.ShouldContain(otherRoot));
+      routedPage.FindAll("[data-qa=diagrams-open-in-repo-explorer]").ShouldBeEmpty();
+    }
+
     public static async Task ElementLink_Should_ShowTheElementWithItsRepoExplorerLink()
     {
       await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: true);
@@ -318,6 +339,8 @@ namespace DiagramsDeepLinks_
 
     public IReadOnlyList<IElement> FindAll(string selector) => RenderedComponent.FindAll(selector);
 
+    public Task WaitForAssertionAsync(Action assertion) => RenderedComponent.WaitForAssertionAsync(assertion, Wait);
+
     public void WaitForAssertion(Action assertion) => RenderedComponent.WaitForAssertion(assertion, Wait);
 
     public void WaitForSelected(string name) =>
@@ -365,7 +388,7 @@ namespace DiagramsDeepLinks_
 
   file static class DeepLinksHost
   {
-    public static BunitContext NewContext(bool withRepoExplorer)
+    public static BunitContext NewContext(bool withRepoExplorer, string? explorerRoot = null)
     {
       string repositoryRoot = Fixture("sample-repository");
       HostApplicationBuilder hostApplicationBuilder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
@@ -377,7 +400,7 @@ namespace DiagramsDeepLinks_
         {
           if (withRepoExplorer)
           {
-            devToolsBuilder.AddRepoExplorer(repositoryRoot);
+            devToolsBuilder.AddRepoExplorer(explorerRoot ?? repositoryRoot);
           }
 
           devToolsBuilder.AddDiagrams(repositoryRoot);

@@ -1,5 +1,6 @@
 @namespace TimeWarp.DevTools.Diagrams.Components.Pages
 @inherits TimeWarpStateComponent
+@inject IServiceProvider Services
 @inject DiagramWorkspace DiagramWorkspace
 @inject IJSRuntime JSRuntime
 
@@ -41,6 +42,8 @@
   private string PathDraft = "";
   private ElementReference PageElementReference;
   private bool Subscribed;
+  private RepositoryExplorer? Explorer;
+  private string? CheckedCatalogRoot;
 
   private DiagramsState DiagramsState => GetState<DiagramsState>();
 
@@ -61,24 +64,41 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
-    if (!firstRender || !RendererInfo.IsInteractive)
+    if (!RendererInfo.IsInteractive)
     {
       return;
     }
 
-    DiagramWorkspace.CatalogChanged += OnCatalogChanged;
-    Subscribed = true;
-    await RefreshCatalogAsync();
-    try
+    if (firstRender)
     {
-      await using IJSObjectReference moduleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", DiagramViewport.ModulePath);
-      await moduleJSObjectReference.InvokeVoidAsync("attachCopy", PageElementReference);
-    }
-    catch (JSDisconnectedException)
-    {
+      if (Services.GetService<IDevToolsPluginRegistry>()?.Find(RepoExplorerPlugin.PluginId) is not null)
+      {
+        Explorer = Services.GetService<RepositoryExplorer>();
+        if (Explorer is not null)
+        {
+          Explorer.LoadCompleted += OnExplorerLoaded;
+        }
+      }
+
+      DiagramWorkspace.CatalogChanged += OnCatalogChanged;
+      Subscribed = true;
+      await RefreshCatalogAsync();
+      try
+      {
+        await using IJSObjectReference moduleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", DiagramViewport.ModulePath);
+        await moduleJSObjectReference.InvokeVoidAsync("attachCopy", PageElementReference);
+      }
+      catch (JSDisconnectedException)
+      {
+      }
     }
 
-    await DiagramsState.LoadTypeMap();
+    string? catalogRoot = DiagramsState.DiagramCatalogResult?.DiagramCatalog?.RepositoryRoot;
+    if (!IsLoading && !RepositoryRoots.AreEqual(CheckedCatalogRoot, catalogRoot))
+    {
+      CheckedCatalogRoot = catalogRoot;
+      await DiagramsState.LoadTypeMap();
+    }
   }
 
   protected override async Task OnParametersSetAsync()
@@ -105,12 +125,26 @@
     if (Subscribed)
     {
       DiagramWorkspace.CatalogChanged -= OnCatalogChanged;
+      if (Explorer is not null)
+      {
+        Explorer.LoadCompleted -= OnExplorerLoaded;
+      }
+
       Subscribed = false;
     }
 
     base.Dispose();
     GC.SuppressFinalize(this);
   }
+
+  private void OnExplorerLoaded() =>
+    _ = InvokeAsync(async () =>
+    {
+      if (Subscribed && DiagramsState.DiagramCatalogResult?.DiagramCatalog is not null)
+      {
+        await DiagramsState.LoadTypeMap();
+      }
+    });
 
   private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult) =>
     _ = InvokeAsync(RefreshCatalogAsync);
@@ -271,6 +305,13 @@
     }
     <button type="button" class="reload" data-qa="diagrams-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
   </header>
+  @if (!loading && diagramCatalogResult?.DiagramCatalog is { } shownCatalog
+    && RepositoryRoots.Resolve(Explorer?.RepositoryRoot) is string otherRoot && !RepositoryRoots.AreEqual(otherRoot, shownCatalog.RepositoryRoot))
+  {
+    <p class="message" role="status" data-qa="diagrams-repository-mismatch">
+      Repo Explorer is using <span class="mono">@otherRoot</span>. Open the same repository in both plugins to see links.
+    </p>
+  }
   @if (!loading && DiagramsState.FailedDiagramCatalogResult is { } failedDiagramCatalogResult)
   {
     <p class="message" role="status" data-qa="diagrams-out-of-date">

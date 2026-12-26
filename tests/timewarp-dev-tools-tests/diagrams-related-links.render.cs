@@ -111,6 +111,23 @@ namespace DiagramsRelatedLinks_
       routedPage.FindAll("[data-qa=repo-explorer-related-failure]").ShouldBeEmpty();
     }
 
+    public static async Task ChangingDiagramRoot_Should_ExplainAndRestoreLinksInAnOpenPane()
+    {
+      await using BunitContext bunitContext = RelatedLinksHost.NewContext(RepositoryRoot, withDiagrams: true);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, LockType);
+      await routedPage.WaitForAssertionAsync(() => routedPage.Groups().ShouldBe(["Diagrams"]));
+      DiagramWorkspace diagramWorkspace = bunitContext.Services.GetRequiredService<DiagramWorkspace>();
+
+      string otherRoot = RelatedLinksHost.Fixture("sample-repository");
+      (await diagramWorkspace.OpenAsync(otherRoot)).DiagramCatalog.ShouldNotBeNull();
+      await routedPage.WaitForAssertionAsync(() => routedPage.Groups().ShouldBeEmpty());
+      routedPage.Find("[data-qa=repo-explorer-repository-mismatch]").TextContent.ShouldContain(otherRoot);
+
+      (await diagramWorkspace.OpenAsync(RepositoryRoot)).DiagramCatalog.ShouldNotBeNull();
+      await routedPage.WaitForAssertionAsync(() => routedPage.Links("Diagrams").ShouldBe(["door-parts|Class Models|/diagrams/" + ClassModel + "/elements/lock"]));
+      routedPage.FindAll("[data-qa=repo-explorer-repository-mismatch]").ShouldBeEmpty();
+    }
+
     public static async Task SliceWhoseFolderDeclaresModels_Should_ListThem()
     {
       await using BunitContext bunitContext = RelatedLinksHost.NewContext(RepositoryRoot, withDiagrams: true);
@@ -253,6 +270,8 @@ namespace DiagramsRelatedLinks_
     public IElement Find(string selector) => RenderedComponent.Find(selector);
 
     public IReadOnlyList<IElement> FindAll(string selector) => RenderedComponent.FindAll(selector);
+
+    public Task WaitForAssertionAsync(Action assertion) => RenderedComponent.WaitForAssertionAsync(assertion, Wait);
 
     public void WaitForAssertion(Action assertion) => RenderedComponent.WaitForAssertion(assertion, Wait);
 
