@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 Verified in Ramani that RamaniSourceCompilation emits empty stand-ins and ReadMethodGroup needs an ordinary static IMethodSymbol. This task supplies the DevTools contract. Ramani must adopt it separately. No release.
@@ -44,6 +44,9 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 ### Review
 
 - Round 1 (effort 2, roster `general`), reviewed at f0f9110: 2 bugs and 1 suggestion, all open. Fix pass 2 addresses M1, M2 and M3 with regression coverage.
-- The first load meets the card. The open findings are about live reload with the retained compilations: M1 dependent models are not re-read, M2 edits in a referenced project are not seen, M3 a deleted and restored file loses its compilation.
-- No build, test, or audit was run by the reviewer. The findings come from reading the code.
-- Findings: `review/round-1/merged.md` (written by the host).
+- The first load meets the card. The round 1 findings were about live reload with the retained compilations: M1 dependent models were not re-read, M2 edits in a referenced project were not seen, M3 a deleted and restored file lost its compilation.
+- Round 2 (effort 2, roster `general`), reviewed the fix delta at 5c7276e: M1, M2 and M3 are fixed. One new nit, M4, is `wontfix`.
+- M4: after a live edit, a model file linked into two retained projects can be read from the second project instead of the first owner. It needs a second project that also owns a model of its own. The linked `-model.cs` files in timewarp-architecture and timewarp-dev-tools-app do not meet that condition, so the trigger is constructed.
+- Final counts: bug 2 fixed, suggestion 1 fixed, nit 1 wontfix, 0 open. Disposition: `accepted-exceptions` (M4).
+- No build, test, or audit was run by the reviewer in either round. The findings come from reading the code.
+- Findings: `review/round-1/merged.md` and `review/round-2/merged.md` (written by the host).
