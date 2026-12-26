@@ -15,6 +15,8 @@ Task 051 follows task 050, merged in PR #41. Confirmed the repeated project sele
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:47:08Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 758b11a8-c065-4c10-be57-2cbbf2804982, max-turns 120, artifacts verdict.json — 2026-12-26T18:48:48Z
 
+- Fix pass 2 covers M1 (test-project route validation), M2 (Razor parameter spacing) and M3 (why the builder records the verdict).
+
 ## Results
 
 Repo Explorer now classifies each selected project during the map scan and stores its verdict on ProjectMap. The tree, matrix, detail pane and route handling share that verdict. The detail header uses the resolved NodePath, removing a second map search. Removed the unused PathOf and FocusableCount members and retained IsOverview and Disagrees.
@@ -30,7 +32,8 @@ Repo Explorer now classifies each selected project during the map scan and store
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-jump.render.cs` passed 5/5.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-tree.render.cs` passed 9/9.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-matrix.render.cs` passed 5/5.
-- `ganda repo audit --fix` passed with 47 checks passed, zero failures and four warnings.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-routes.render.cs` passed 7/7 on the fix pass. `TestProjectLink_Should_ShowTestProjectsSoItsRowShows` verified that following a type link clears Hide tests and selects the target node without a checkbox click.
+- `ganda repo audit --fix` passed on the fix pass with 48 checks passed, zero failures and three advisory warnings (build code style, pull request OIDC permissions and the unmatched _Imports.cs pattern in .editorconfig).
 
 ## Review
 
