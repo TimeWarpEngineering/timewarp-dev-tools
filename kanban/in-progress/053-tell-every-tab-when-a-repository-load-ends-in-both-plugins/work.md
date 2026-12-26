@@ -25,7 +25,7 @@ Tell every tab when a repository load ends, in both plugins.
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 - Round 2: Blocked — open M6
 - Round 3: Blocked — open M7
-
+- Round 4: Done
 ## Notes
 
 M7 addressed the empty-path warning in Repo Explorer. The chooser stays hidden while the map is visible, so the warning now names the Change repository… button.
@@ -41,6 +41,10 @@ Confirmed that both shared loaders waited for the earlier task and that only fil
 ## Results
 
 Explorer and Diagrams now notify idle tabs when a repository load finishes. Tabs adopt the current successful result or keep their view with an out-of-date warning after a failure. Both warnings name the path that Reload will retry when one exists. An empty path directs Explorer users to Change repository…, and Diagrams hides Live while the watcher is stopped. Diagrams resets a deep link when the repository changes. Explorer follows the original link on its first successful map and updates Recent even when an older load finishes late. Waiters follow a replacement immediately while the previous load finishes for Recents. Explorer keeps the filter, expanded nodes and route when the same repository returns after a failure.
+
+### Review disposition
+
+Clean after 4 rounds with one general reviewer (effort 1 in round 4). All 7 findings are fixed: 3 bugs (M1, M2, M6) and 4 suggestions (M3, M4, M5, M7). None are open or wontfix. See [the framework](review/review-framework.md) and `review/round-4/merged.md`.
 
 ### How to validate
 
