@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-state-06:** An action that changed nothing is reported as snapshots not enabled.
-- [ ] **RR-state-07:** The tab strips never expose the selected tab to assistive technology.
-- [ ] **RR-state-14:** Constructed: an out-of-range span start time answers 500 after a partial store.
+- [x] **RR-state-06:** An action that changed nothing is reported as snapshots not enabled.
+- [x] **RR-state-07:** The tab strips never expose the selected tab to assistive technology.
+- [x] **RR-state-14:** Constructed: an out-of-range span start time answers 500 after a partial store.
 
 ## What to do
 
