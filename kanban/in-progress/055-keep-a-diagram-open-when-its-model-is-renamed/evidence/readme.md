@@ -1,1 +1,1 @@
-- evidence/diagrams-page.png route /diagrams/state-machine/source-door-model-door-machine-gate/elements/closed principal anonymous look at gate selected after renaming door with Closed still highlighted, covers DiagramsPage
+- evidence/diagrams-page.png route /diagrams/state-machine/source-door-model-door-machine-gate/elements/closed principal anonymous look at gate selected after renaming door and adding a new door with Closed still highlighted, covers DiagramsPage

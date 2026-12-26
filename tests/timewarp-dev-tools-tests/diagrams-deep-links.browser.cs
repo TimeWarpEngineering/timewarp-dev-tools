@@ -17,6 +17,8 @@
 #endregion
 
 #region Design
+// After the rename, adding a second machine named door gives it the id that gate kept through
+// the rename. Wait for door to reappear before checking that the open link still selects gate.
 // SetupOnce copies tests/fixtures/diagrams/sample-repository to a temporary folder, restores it (no
 // package, so no network), builds the Diagrams test host (Release), and starts it on a free loopback
 // port with both Diagrams__RepositoryRoot and RepoExplorer__RepositoryRoot set to the copy, so the
@@ -250,11 +252,29 @@ namespace DiagramsDeepLinksBrowser_
         await page.Locator("[data-qa=viewport-stage] [data-id=Closed]").ClickAsync();
         await WaitForPathAsync(page, "/diagrams/" + Machine + "/elements/closed");
 
-        await File.WriteAllTextAsync(file, original.Replace("\"door\"", "\"gate\"", StringComparison.Ordinal));
+        string renamed = original.Replace("\"door\"", "\"gate\"", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(file, renamed);
         await WaitForPathAsync(page, "/diagrams/state-machine/source-door-model-door-machine-gate/elements/closed");
         await WaitForSelectedAsync(page, "gate");
         await page.Locator("[data-qa=diagram-viewport][data-highlighted=Closed]").WaitForAsync();
         (await page.Locator("[data-qa=diagrams-not-found]").CountAsync()).ShouldBe(0);
+
+        string gateUrl = page.Url;
+        await File.WriteAllTextAsync(file, renamed + """
+
+          public static class AnotherDoorMachine
+          {
+            public static object Definition() =>
+              Machine.Named<DoorState, DoorLog>("door")
+                .Initial(DoorState.Closed)
+                .State(DoorState.Closed).Done()
+                .Build();
+          }
+          """);
+        await page.Locator("[data-qa=diagrams-item][data-name=door]").WaitForAsync();
+        await WaitForSelectedAsync(page, "gate");
+        page.Url.ShouldBe(gateUrl);
+        await page.Locator("[data-qa=diagram-viewport][data-highlighted=Closed]").WaitForAsync();
 
         await GoBackToAsync(page, "/diagrams/" + ClassModel);
         await WaitForSelectedAsync(page, "door-parts");

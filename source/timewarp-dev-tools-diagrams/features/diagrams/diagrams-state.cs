@@ -7,7 +7,7 @@
 #region Design
 // Per circuit. Which repository the host draws is DiagramWorkspace's (a singleton), so every circuit
 // and a browser reload see the same choice; this state holds what this page shows of it.
-// SelectedId survives a live reload because entry ids are stable. Adopt picks a selection when the
+// Entry ids can be reused on live reload. Adopt picks a selection when the
 // current one is gone: the first model outside test code, else the first model, else the first
 // solution diagram (DiagramEntry.IsSolutionDiagram).
 // FolderListing is null while the browse control is closed.
@@ -16,8 +16,8 @@
 // repository's list. ListHidden collapses the whole sidebar.
 // Deep links (task 028): RouteSubPath is the plugin sub-path last followed (null before the first
 // FollowRoute), RouteMessage the not-found note for it, SelectedElement the drawn element it names.
-// Adopt follows a renamed model by stable id, updating its link before matching the element again.
-// Otherwise it matches the original link, so a removed diagram still shows the not-found note.
+// Adopt matches the open link first because another model can take the old id. Only when the link
+// no longer names a diagram does Adopt follow the retained id and match the element again.
 // The empty sub-path is the default selection Adopt picks.
 // Following the empty sub-path keeps a selection that is still in the catalog when the route before
 // it was empty too (null on a cold load): the first FollowRoute of a cold load of /diagrams runs after
@@ -95,7 +95,6 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   private void Adopt(DiagramCatalogResult diagramCatalogResult)
   {
-    DiagramEntry? previousDiagramEntry = SelectedDiagramEntry;
     FailedDiagramCatalogResult = null;
     DiagramCatalogResult = diagramCatalogResult;
     DiagramCatalog? diagramCatalog = diagramCatalogResult.DiagramCatalog;
@@ -112,19 +111,20 @@ public sealed partial class DiagramsState : State<DiagramsState>
     LastDrawnRoot = diagramCatalog.RepositoryRoot;
     if (!string.IsNullOrEmpty(RouteSubPath))
     {
-      string subPath = RouteSubPath;
-      if (previousDiagramEntry is not null && diagramCatalog.Find(SelectedId) is DiagramEntry currentDiagramEntry
-        && DiagramRoute.SubPath(previousDiagramEntry) != DiagramRoute.SubPath(currentDiagramEntry))
+      DiagramRouteMatch diagramRouteMatch = DiagramRoute.Match(diagramCatalog, RouteSubPath);
+      if (diagramRouteMatch.DiagramEntry is null && diagramCatalog.Find(SelectedId) is DiagramEntry currentDiagramEntry)
       {
-        string[] segments = subPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        subPath = DiagramRoute.SubPath(currentDiagramEntry);
+        string[] segments = RouteSubPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        string subPath = DiagramRoute.SubPath(currentDiagramEntry);
         if (segments.Length == 4)
         {
           subPath += "/" + DiagramRoute.ElementsSegment + "/" + segments[3];
         }
+
+        diagramRouteMatch = DiagramRoute.Match(diagramCatalog, subPath);
       }
 
-      ApplyRoute(diagramCatalog, subPath);
+      ApplyRoute(diagramCatalog, diagramRouteMatch);
       return;
     }
 
@@ -134,9 +134,8 @@ public sealed partial class DiagramsState : State<DiagramsState>
     }
   }
 
-  private void ApplyRoute(DiagramCatalog diagramCatalog, string subPath)
+  private void ApplyRoute(DiagramCatalog diagramCatalog, DiagramRouteMatch diagramRouteMatch)
   {
-    DiagramRouteMatch diagramRouteMatch = DiagramRoute.Match(diagramCatalog, subPath);
     bool keepsSelection = diagramRouteMatch.IsDefault && string.IsNullOrEmpty(RouteSubPath) && diagramCatalog.Find(SelectedId) is not null;
     RouteSubPath = diagramRouteMatch.SubPath;
     RouteMessage = diagramRouteMatch.Message;

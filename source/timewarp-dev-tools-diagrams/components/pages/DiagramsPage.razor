@@ -20,7 +20,9 @@
   // Deep links (task 028): the plugin sub-path names a diagram, and may name one of its drawn elements
   // (DiagramRoute). A sidebar click dispatches SelectDiagram, then Navigate with the diagram's link,
   // which adds a history entry with no reload. A click on a drawn element (DiagramViewport's
-  // OnElementSelected) replaces the entry with the element's link. The shell hands every new sub-path
+  // OnElementSelected) replaces the entry with the element's link. When a live reload renames the open
+  // model, the page replaces the current history entry with its new link.
+  // The shell hands every new sub-path
   // (those clicks, Back, Forward, a cold load) to this page as a new cascaded DevToolsPluginContext,
   // and the page dispatches FollowRoute once per sub-path while a catalog is on screen; on a cold load
   // that is after LoadRepository. Opening another repository goes back to /diagrams. A URL that names
