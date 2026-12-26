@@ -35,7 +35,7 @@
 - M5 and M6. Checked the prerender and map sequence and the owner’s retirement on completion. The owner now watches before loading and checks input metadata again at handoff to catch writes whose events are still queued. This adds two directory scans for a shared read. If observation fails, readers load independently.
 - Round 3: Blocked — open M7
 - M7. The watcher and handoff comparison use the same input filter. Both include Razor components and views because the map lists their generated types.
-
+- Round 4: Done
 ## Notes
 
 The catalog builder and explorer each called the loader and disposed its result. LoadTypeMap already asks the explorer for its map, so the shared owner sits below both consumers. Both pages already used FolderBrowser.List but duplicated the listing markup and isolated CSS. The standalone host omits Diagrams, so the browser smoke used the repository's Diagrams test host with both plugins.
@@ -75,3 +75,9 @@ Repo Explorer and Diagrams share one solution load for an unchanged root, even w
 - Smoke with the Diagrams test host configured for tests/fixtures/diagrams/sample-repository. In [Diagrams](evidence/diagrams-page.png) and [Repo Explorer](evidence/repo-explorer-page.png), choose Browse and then Up. Open plain-repository from Repo Explorer and return to Diagrams.
 - Expect both listings to mark the three fixture solutions and offer Open. Repo Explorer changes to plain-repository while Diagrams stays on sample-repository. Verified with playwright-cli in Chromium.
 - `ganda repo audit --fix` passed 48 checks with zero failures and three warnings about build code style, workflow OIDC scope and an unmatched path.
+
+### Review disposition
+
+- Outcome: clean after 4 rounds at effort 2 with the `general` axis.
+- Final counts: 6 bugs fixed (M1, M2, M3, M5, M6, M7), 1 suggestion fixed (M4), 0 open, 0 wontfix.
+- Files: `review/review-framework.md` and `review/round-1/` to `review/round-4/`.
