@@ -4,7 +4,8 @@
 
 #region Design
 // The page dispatches this when it initializes. RepositoryExplorer shares one load per
-// repository, so the prerender and the circuit read the same map.
+// repository. Prerender starts the load and reads only a finished snapshot. Only the circuit
+// waits for the latest load, which another tab can replace.
 // The state is read after the await: TimeWarp.State clones the state for each action, so a
 // RefreshLoadStatus during the load (task 024) replaces the instance, and a reference taken before
 // the await would adopt the result into a state the store no longer holds.
@@ -16,7 +17,12 @@ partial class RepoExplorerState
 {
   public static class LoadRepositoryActionSet
   {
-    public sealed class Action : IAction;
+    public sealed class Action : IAction
+    {
+      public Action(bool waitForLoad) => WaitForLoad = waitForLoad;
+
+      public bool WaitForLoad { get; }
+    }
 
     public sealed class Handler(IStore store, RepositoryExplorer repositoryExplorer) : StateActionHandler<Action>(store)
     {
@@ -24,8 +30,14 @@ partial class RepoExplorerState
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        RepositoryExplorerResult repositoryExplorerResult = await repositoryExplorer.LatestAsync(repositoryExplorer.GetAsync());
-        RepoExplorerState.Adopt(repositoryExplorerResult, repositoryExplorer.RecentRepositories);
+        Task<RepositoryExplorerResult> load = repositoryExplorer.GetAsync();
+        RepositoryExplorerResult? repositoryExplorerResult = action.WaitForLoad
+          ? await repositoryExplorer.LatestAsync(load)
+          : repositoryExplorer.LatestRepositoryExplorerResult;
+        if (repositoryExplorerResult is not null)
+        {
+          RepoExplorerState.Adopt(repositoryExplorerResult, repositoryExplorer.RecentRepositories);
+        }
       }
     }
   }
