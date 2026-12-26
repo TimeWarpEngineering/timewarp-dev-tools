@@ -1,0 +1,3 @@
+- evidence/tokens.png route /state principal local developer look at the truncated snapshot hint with Light selected on a dark OS covers tokens
+- evidence/repo-explorer-tree-row.png route /repo-explorer/routes/get/api-todos-todoid principal local developer look at the dark tree verbs and selected GET row covers RepoExplorerTreeRow, RepoExplorerPage, RepoExplorerRoute
+- evidence/repo-explorer-route.png route /repo-explorer/routes/get/api-todos-todoid principal local developer look at the matching light GET colors in the tree, heading and chain covers RepoExplorerRoute, RepoExplorerPage, RepoExplorerTreeRow
