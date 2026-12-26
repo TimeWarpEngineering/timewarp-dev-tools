@@ -17,6 +17,13 @@ Correct the outdated documentation and source comments. This one covers only tex
 
 - Implementation: 01a2b469-1c5b-7d02-ad10-839a59bbd19d (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T22:20:13Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 5d902bfc-7931-477e-8888-846205116611, max-turns 80, artifacts verdict.json — 2026-12-26T22:22:27Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T22:24:16Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+- Fix pass 2 addressed M1 and M2. The plugin guide keeps shell theme state outside the contract. The Diagrams readme restores the localhost and network guidance alongside the MSBuild warning. M3 remains out of scope.
 
 ## Notes
 
@@ -28,8 +35,8 @@ Updated the host and plugin guides, CLI comments, and Diagrams and Repo Explorer
 
 ### How to validate
 
-- `./bin/dev build` passed with zero warnings and zero errors.
+- `./bin/dev build` passed with zero warnings and zero errors on the initial implementation and the documentation fix pass. No test files changed or were named for the fix pass.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagram-route.match.cs` passed all 16 tests, including the observed-package/app-observed-packages route.
 - Smoke with `./bin/dev run tests/fixtures/repo-explorer/sample-repository`. Visit `/repo-explorer`, press `/` and Escape, then use Change repository to open the absolute path to `tests/fixtures`. Select the sample under Recent.
 - Expect the filter to receive focus, the missing-solution message to end after the folder path, and the recent entry to reopen the map. Playwright CLI confirmed these behaviors. See the [Repo Explorer screenshot](evidence/repo-explorer-page.png).
-- `ganda repo audit --fix` passed 48 checks with no failures. Three advisory warnings concern build code style, PR workflow OIDC permissions and the unmatched `_Imports.cs` pattern in `.editorconfig`.
+- `ganda repo audit --fix` passed 48 checks with no failures. Three advisory warnings concern build code style, PR workflow OIDC permissions and the unmatched `_Imports.cs` pattern in `.editorconfig`. The fix pass had 47 passes, zero failures and four advisories, including a notice about the active task 068 walk.
