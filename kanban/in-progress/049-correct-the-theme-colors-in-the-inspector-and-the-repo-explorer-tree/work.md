@@ -19,7 +19,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Before editing, confirmed the inspector defaulted to dark, repeated the light palette in a media query, and used #d97706 for all three hint selectors. Tree verb colors were fixed across themes.
@@ -35,6 +35,11 @@ Merged origin/master (336a112) into task 049. Kept the newer task log and the up
 ## Results
 
 The inspector now defaults to Light and follows the shell's dark attribute. Hints use a darker amber on light panels. Repo Explorer shares four theme-specific verb colors between tree rows and route details. A browser test checks text contrast of at least 4.5 to 1 across both themes, including selected rows, JSON, diff highlights and store badges.
+
+### Review disposition
+
+- Clean after 2 rounds with the general reviewer (effort 2, then 3). Final counts are 0 open, 2 fixed (M1 suggestion, M2 nit) and 0 wontfix.
+- Details are in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
 
 ### How to validate
 
