@@ -70,7 +70,10 @@
   @{
     InspectorView view = InspectorView.Create(InspectorLog, InspectorState);
   }
-  <InspectorToolbar InspectorState="InspectorState" Paused="InspectorLog.IsPaused" Count="view.Entries.Count" />
+  <InspectorToolbar InspectorState="InspectorState"
+                    Paused="InspectorLog.IsPaused"
+                    Count="view.Entries.Count"
+                    OversizedBatchCount="InspectorLog.OversizedBatchCount" />
 
   <div class="workspace">
     <ActionLogList InspectorState="InspectorState" Entries="view.Entries" />

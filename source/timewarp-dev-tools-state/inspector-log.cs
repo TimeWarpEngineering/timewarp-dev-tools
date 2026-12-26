@@ -44,8 +44,30 @@ public sealed class InspectorLog
   private readonly Dictionary<string, FoldedState> LatestByStoreAndState = new(StringComparer.Ordinal);
   private long NextSequence = 1;
   private bool Paused;
+  private long OversizedBatches;
 
   public event Action? Changed;
+
+  public long OversizedBatchCount
+  {
+    get
+    {
+      lock (Sync)
+      {
+        return OversizedBatches;
+      }
+    }
+  }
+
+  internal void RecordOversizedBatch()
+  {
+    lock (Sync)
+    {
+      OversizedBatches++;
+    }
+
+    Changed?.Invoke();
+  }
 
   public bool IsPaused
   {
@@ -236,7 +258,8 @@ public sealed class InspectorLog
     Action? changed = null;
     lock (Sync)
     {
-      bool hadAny = Entries.Count > 0 || Pending.Count > 0;
+      bool hadAny = Entries.Count > 0 || Pending.Count > 0 || OversizedBatches > 0;
+      OversizedBatches = 0;
       Entries.Clear();
       Pending.Clear();
       LatestByStoreAndState.Clear();

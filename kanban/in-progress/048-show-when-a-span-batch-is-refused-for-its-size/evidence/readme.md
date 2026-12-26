@@ -1,0 +1,1 @@
+- evidence/inspector.png route /state principal anonymous local developer look at two refused batches alongside zero actions covers Inspector, InspectorToolbar

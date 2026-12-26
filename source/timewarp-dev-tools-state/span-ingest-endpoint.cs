@@ -45,6 +45,11 @@ public static class SpanIngestEndpoint
     (IResult? failureResult, byte[]? json) = await IngestRequest.ReadAsync(httpRequest, MaxBodyBytes, cancellationToken);
     if (failureResult is not null || json is null)
     {
+      if (failureResult is IStatusCodeHttpResult { StatusCode: StatusCodes.Status413PayloadTooLarge })
+      {
+        inspectorLog.RecordOversizedBatch();
+      }
+
       return failureResult ?? Results.BadRequest();
     }
 
