@@ -81,6 +81,29 @@ namespace InspectorView_
       inspectorView.States.ShouldBeEmpty();
     }
 
+    public static async Task TrimmedPredecessor_Should_StillSupplyTheSelectedDiff()
+    {
+      await using InspectorHost inspectorHost = await InspectorHost.StartAsync();
+      InspectorLog inspectorLog = inspectorHost.ServiceProvider.GetRequiredService<InspectorLog>();
+      inspectorLog.Add(Entry("Init", """{"Count":0}"""));
+      for (int index = 0; index < InspectorLog.MaxEntries; index++)
+      {
+        inspectorLog.Add(Entry("Increment", """{"Count":1}"""));
+      }
+
+      using IServiceScope serviceScope = inspectorHost.ServiceProvider.CreateScope();
+      ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+      IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
+      await sender.Send(new InspectorState.SelectEntryActionSet.Action(inspectorLog.Snapshot()[0].Sequence));
+      inspectorLog.SetPaused(true);
+      InspectorView inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
+      inspectorLog.Clear();
+      inspectorView.IsPaused.ShouldBeTrue();
+      inspectorView.SelectedActionLogEntry.ShouldBeSameAs(inspectorView.Entries[0]);
+      inspectorView.SelectedDiff.ShouldNotBeNull().Result.Initial.ShouldBeFalse();
+      inspectorView.Folded.Single().Sequence.ShouldBe(inspectorView.Entries[0].Sequence);
+    }
+
     public static async Task StoreMatchOrEmptyFilter_Should_KeepEveryState()
     {
       FoldedState foldedState = new() { StateTypeName = "CounterState", Sequence = 1, Json = "{}", Truncated = false };

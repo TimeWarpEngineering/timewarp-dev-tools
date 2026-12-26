@@ -34,6 +34,8 @@ public sealed class ActionLogEntry
 
   public string SpanId { get; init; } = "";
 
+  public FoldedState? PreviousFoldedState { get; init; }
+
   public string? SnapshotJson { get; init; }
 
   public bool SnapshotTruncated { get; init; }
