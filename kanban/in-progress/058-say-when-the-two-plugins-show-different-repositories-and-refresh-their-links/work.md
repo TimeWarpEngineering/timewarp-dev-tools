@@ -19,7 +19,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 - Fix pass 2 addressed M1 by sharing the live root comparison between the notice and both links. M2 and M3 updated the page and map design comments and the plugin guide for RepositoryRoot.
@@ -32,6 +32,10 @@
 ## Results
 
 Repo Explorer and Diagrams keep independent repository choices. When their roots differ, each page names the other plugin's path and explains how to restore links. Diagrams checks the roots before requesting a type map and refreshes links when either repository changes, including in an open tab. A render during a pending Repo Explorer load hides stale element and source links together.
+
+### Review disposition
+
+Clean after 2 rounds with one general reviewer. All 3 findings are fixed: 1 bug (M1) and 2 nits (M2, M3). None are open or wontfix. Round 2 covered the fix pass (f2b4365) and found nothing new. See [the framework](review/review-framework.md) and `review/round-2/merged.md`.
 
 ### How to validate
 
