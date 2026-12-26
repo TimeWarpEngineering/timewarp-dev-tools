@@ -4,6 +4,10 @@
    already pads the page, so the page adds none. With no map, the chooser and the message sit under
    the bar; .repo-explorer > .message and the in-place chooser keep their height. */
 .repo-explorer {
+  --repo-verb-get: #17623c;
+  --repo-verb-post: #224eab;
+  --repo-verb-put: #804900;
+  --repo-verb-delete: #a22229;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -12,6 +16,13 @@
   min-height: 0;
   overflow: hidden;
   color: var(--devtools-ink, inherit);
+}
+
+body[data-theme="dark"] .repo-explorer {
+  --repo-verb-get: #68d69a;
+  --repo-verb-post: #a3bfff;
+  --repo-verb-put: #f4bd65;
+  --repo-verb-delete: #ff9999;
 }
 
 .repo-explorer > * {
