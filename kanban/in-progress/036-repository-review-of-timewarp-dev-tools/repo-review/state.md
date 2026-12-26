@@ -21,7 +21,7 @@
 - Decisions: none
 - Verification: complete
 - Coverage: partial (see coverage.md)
-- Delivery: incomplete
+- Delivery: partial
 - Correction not confirmed: 0
 - Not double-checked: 0
 - Verified RR-x-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-x-02
@@ -114,11 +114,11 @@
 - Verified RR-shell-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-03
 - Verified RR-shell-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-02
 - Verified RR-shell-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-01
-- Phase: recommendations
+- Phase: complete
 - Status: active
-- Next action: write recommendations.md and proposed-architecture.md from the Accept and Revise rows in disposition.md, fill the Task column in findings.md, then complete
+- Next action: none; the review is complete. The proposed tasks are in recommendations.md
 - Snapshot: 6fb4871b2 (see scope.md, Local change identity)
-- Updated: 2026-12-26 by claude-opus-5-6 / ef1f9dae-7283-478b-9847-66987091b764
+- Updated: 2026-12-26 by claude-opus-5-6 / 9c7d3f6c-1732-46bc-ae6b-22e2e2d3b7c6
 
 ## Budgets
 | Budget | Limit | Used |
@@ -142,6 +142,7 @@
 - 2026-12-23 synthesis done, claude-opus-5-6 / 1962de01-292c-410b-a259-6c619932ba99 -> synthesis.md
 - 2026-12-23 challenge round 1 done, grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df -> challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md
 - 2026-12-26 disposition done, claude-opus-5-6 / ef1f9dae-7283-478b-9847-66987091b764 -> disposition.md
+- 2026-12-26 recommendations done, claude-opus-5-6 / 9c7d3f6c-1732-46bc-ae6b-22e2e2d3b7c6 -> recommendations.md, proposed-architecture.md
 
 ## Failures
 - 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1
