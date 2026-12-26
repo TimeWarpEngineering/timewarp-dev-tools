@@ -54,11 +54,13 @@ namespace DevToolsShell_
     public static async Task SetupOnce()
     {
       WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
+      webApplicationBuilder.WebHost.UseStaticWebAssets();
       webApplicationBuilder.WebHost.UseTestServer();
       webApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin<ProbePlugin>());
       webApplicationBuilder.Services.AddGeneratedMediator<ClientPipeline>();
 
       HostWebApplication = webApplicationBuilder.Build();
+      HostWebApplication.MapStaticAssets();
       HostWebApplication.MapTimeWarpDevTools();
       await HostWebApplication.StartAsync();
       HostHttpClient = HostWebApplication.GetTestClient();
@@ -120,6 +122,33 @@ namespace DevToolsShell_
 
       html.ShouldContain($"<p data-qa=\"probe-page\">{ProbeService.Message} at /probe [runs/42]</p>");
       html.ShouldContain("aria-current=\"page\" data-plugin-id=\"probe\"");
+    }
+
+    [Input("a.b")]
+    [Input("/runs/.hidden")]
+    [Input("runs/a.b.?view=one/two")]
+    [Input("runs/a%2eb#details")]
+    public static async Task FileLink_Should_BeRejectedByContextAndShell(string path)
+    {
+      DevToolsPluginContext devToolsPluginContext = new(new ProbePlugin(), "");
+      Should.Throw<ArgumentException>(() => devToolsPluginContext.Link(path)).ParamName.ShouldBe("relativePath");
+
+      using HttpResponseMessage httpResponseMessage = await HostHttpClient!.GetAsync(new Uri("/probe/" + path.TrimStart('/'), UriKind.Relative));
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    public static async Task Link_Should_AllowDotsOutsideTheExtension()
+    {
+      DevToolsPluginContext devToolsPluginContext = new(new ProbePlugin(), "");
+      string link = devToolsPluginContext.Link("/v1.2/runs.?file=a.b#item.c");
+      link.ShouldBe("/probe/v1.2/runs.?file=a.b#item.c");
+      (await GetPageAsync(link)).ShouldContain("at /probe [v1.2/runs.]");
+    }
+
+    public static async Task MissingAsset_Should_ReturnNotFound()
+    {
+      using HttpResponseMessage httpResponseMessage = await HostHttpClient!.GetAsync(new Uri("/_content/TimeWarp.DevTools.Shell/missing.css", UriKind.Relative));
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     public static async Task AboutRoute_Should_ListBothPlugins()

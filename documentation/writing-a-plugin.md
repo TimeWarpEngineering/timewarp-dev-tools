@@ -108,7 +108,8 @@ The root component is any Razor component. It needs no `@page`. The shell render
   slash (`runs/42` for `/run-graph/runs/42`). Build deep links with `CascadedDevToolsPluginContext.Link(...)` so they
   stay under the plugin's prefix.
 - A sub path whose last segment has a file extension (`/run-graph/a.json`) is not routed to the
-  plugin; it is left for static files.
+  plugin. The shell reserves these paths for static files, so `Link` throws `ArgumentException`.
+  Dots in earlier segments are allowed (`/run-graph/v1.2/runs`).
 - The page renders with interactive server rendering. Styles go in the component's `.razor.css`;
   the host's scoped CSS bundle includes them.
 - The shell fills the window and its content area scrolls, so the header and the navigation stay in
