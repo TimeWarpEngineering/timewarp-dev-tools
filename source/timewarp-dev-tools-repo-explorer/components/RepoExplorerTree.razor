@@ -45,7 +45,8 @@
   // then puts the selection in the URL (OnSelectionChanged). "/" focuses the filter and Escape in the
   // filter clears it and focuses the tree; repo-explorer-tree.js holds the parts the server cannot
   // do (preventDefault, focus, scroll).
-  // Scroll to selected: when SelectedNodeKey changes and this tree did not choose it (a cold link,
+  // A new RevealRequest always scrolls to the selected row, even if the tree chose it.
+  // Otherwise, when SelectedNodeKey changes and this tree did not choose it (a cold link,
   // Back, Forward, a pane link), the row is scrolled to the middle of the sidebar after the render,
   // through showRow, which also finds a row Virtualize has not drawn. A tree click or key sets
   // TreeChosenKey first, so the sidebar does not jump under the pointer. On a cold link the page's
@@ -64,6 +65,9 @@
   // The selected node's key when it names a node of the map; null for none or an unknown link.
   [Parameter] public string? SelectedNodeKey { get; set; }
 
+  // Each jump increments this value, even when the selected node stays the same.
+  [Parameter] public int RevealRequest { get; set; }
+
   // Raised after a row click selected a node, so the page can put it in the URL.
   [Parameter] public EventCallback OnSelectionChanged { get; set; }
 
@@ -72,7 +76,6 @@
   private SidebarTree SidebarTreeOnScreen = new([]);
   private string? ActiveRowKey;
   private string? TreeChosenKey;
-  [Parameter] public int RevealRequest { get; set; }
   private int SeenRevealRequest;
   private string? SeenSelectedNodeKey;
   private bool FocusPending;

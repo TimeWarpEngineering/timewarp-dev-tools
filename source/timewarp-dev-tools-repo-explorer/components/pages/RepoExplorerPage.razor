@@ -42,8 +42,10 @@
   // the tree's actions itself and calls back here after a row click selected a node, so this page
   // keeps the one place that turns the selection into a URL.
   // Jump box (task 025): while a map is on screen the repository bar carries RepoExplorerJumpBox,
-  // whose Ctrl+K / Cmd+K shortcut works anywhere on the page. A result it opens is a deep link
-  // (NavigateToNode), so this page follows it like any other URL.
+  // whose Ctrl+K / Cmd+K shortcut works anywhere on the page. JumpAsync dispatches FollowRoute
+  // to reopen ancestors and increments RevealRequest so the tree scrolls even for the current
+  // selection. It navigates only when the URL changes.
+  // Change repository focuses the path field on open and returns focus to its button on close.
   // Features by projects (task 027): the bar carries a view switch of two links, Detail and Features
   // × projects. The matrix is the URL /repo-explorer/matrix: FollowRoute shows it in the detail area
   // (RepoExplorerMatrix) and keeps the selection, so the tree keeps its row. Detail links back to that

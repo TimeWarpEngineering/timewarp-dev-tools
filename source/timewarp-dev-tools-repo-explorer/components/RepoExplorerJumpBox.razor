@@ -44,6 +44,7 @@
   private ImmutableHashSet<JumpKind> LastScopes = [];
   private bool IsOpen;
   private bool FocusInputPending;
+  private bool SelectQueryOnFocus;
   private bool RestoreFocusPending;
   private bool ShowActivePending;
   private string Query = "";
@@ -78,7 +79,7 @@
       if (FocusInputPending)
       {
         FocusInputPending = false;
-        await ModuleJSObjectReference.InvokeVoidAsync("focusInput", RootElementReference);
+        await ModuleJSObjectReference.InvokeVoidAsync("focusInput", RootElementReference, SelectQueryOnFocus);
       }
 
       if (RestoreFocusPending)
@@ -132,6 +133,7 @@
     }
 
     FocusInputPending = true;
+    SelectQueryOnFocus = true;
     StateHasChanged();
   }
 
@@ -172,6 +174,7 @@
 
   private void ToggleScope(JumpKind jumpKind)
   {
+    SelectQueryOnFocus = false;
     FocusInputPending = true;
     Scopes = Scopes.Contains(jumpKind) ? Scopes.Remove(jumpKind) : Scopes.Add(jumpKind);
     ActiveIndex = 0;

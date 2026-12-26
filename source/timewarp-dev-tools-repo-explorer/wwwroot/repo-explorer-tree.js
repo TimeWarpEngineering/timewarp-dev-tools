@@ -6,8 +6,8 @@
 // #region Design
 // Task 023. The tree's logic (which row a key moves to, what folds) is C# in RepoExplorerTree; this
 // module only does what the server cannot: preventDefault on a key, focus an element, scroll.
-// attach(root) puts two listeners on the sidebar root: keydown on the document for "/" (outside a
-// text field, so typing a path or a filter still types it) and keydown on the root that stops the
+// attach(root) puts two listeners on the sidebar root: keydown on the document for "/" (outside text
+// fields and only when no aria-modal="true" element is present) and keydown on the root that stops the
 // browser's own scroll for the tree's navigation keys. Blazor's @onkeydown still sees the key.
 // showRow(root, key, index, focus, center, restoreOnly) finds the row button by data-row-key. When the row is not
 // in the DOM (virtualized away) it scrolls the sidebar to an estimate of where row `index` sits,

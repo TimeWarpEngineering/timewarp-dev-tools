@@ -194,10 +194,13 @@ namespace RepoExplorerJumpBrowser_
         await page.Locator("[data-qa=repo-explorer-jump-scope][data-kind=type]").ClickAsync();
         await Assertions.Expect(page.Locator("[data-qa=repo-explorer-jump-result][data-kind=type]")).ToHaveCountAsync(0);
         (await page.Locator("[data-qa=repo-explorer-jump-result]").CountAsync()).ShouldBeGreaterThan(0);
+        ILocator queryLocator = page.Locator("[data-qa=repo-explorer-jump-input]");
+        await queryLocator.FillAsync("Get");
         await page.Locator("[data-qa=repo-explorer-jump-scope][data-kind=type]").ClickAsync();
         await WaitForFocusAsync(page, "repo-explorer-jump-input");
-        await page.Keyboard.PressAsync("Control+A");
-        await page.Keyboard.TypeAsync("GetTodoHandler");
+        await page.Keyboard.TypeAsync("Todo");
+        await Assertions.Expect(queryLocator).ToHaveValueAsync("GetTodo");
+        await page.Keyboard.TypeAsync("Handler");
         await Assertions.Expect(firstResultLocator).ToHaveAttributeAsync("data-match", "exact");
 
         await page.Keyboard.PressAsync("Enter");
