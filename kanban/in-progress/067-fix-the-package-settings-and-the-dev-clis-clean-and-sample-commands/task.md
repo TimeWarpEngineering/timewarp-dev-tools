@@ -6,11 +6,11 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-03:** `dev build --clean` cleans the Debug output and then builds Release.
-- [ ] **RR-delivery-04:** `verify-samples` reports success without checking anything.
-- [ ] **RR-delivery-06:** `tools/dev-cli/source/Directory.Build.props` does nothing and holds a second version number.
-- [ ] **RR-delivery-09:** The published packages carry no debug symbols.
-- [ ] **RR-delivery-11:** One project's package reference is hidden in the central version file.
+- [x] **RR-delivery-03:** `dev build --clean` cleans the Debug output and then builds Release.
+- [x] **RR-delivery-04:** `verify-samples` reports success without checking anything.
+- [x] **RR-delivery-06:** `tools/dev-cli/source/Directory.Build.props` does nothing and holds a second version number.
+- [x] **RR-delivery-09:** The published packages carry no debug symbols.
+- [x] **RR-delivery-11:** One project's package reference is hidden in the central version file.
 
 ## What to do
 
