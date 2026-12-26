@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-delivery-07:** Six leftover files from automated CI repairs are tracked at the root.
+- [x] **RR-delivery-07:** Six leftover files from automated CI repairs are tracked at the root.
 
 ## What to do
 
