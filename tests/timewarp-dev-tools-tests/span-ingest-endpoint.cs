@@ -233,7 +233,6 @@ namespace SpanIngestEndpoint_
       actionLogEntry.ActionName.ShouldBe("Increment");
       actionLogEntry.StateTypeName.ShouldBe("CounterState");
       actionLogEntry.StoreId.ShouldBe("store-1");
-      actionLogEntry.SnapshotKind.ShouldBe(InspectorCapture.SnapshotEventName);
       actionLogEntry.SnapshotJson.ShouldBe("""{"count":1}""");
     }
 

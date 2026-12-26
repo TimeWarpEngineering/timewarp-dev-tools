@@ -73,7 +73,7 @@ namespace StoreSelection_
       inspectorLog.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
       StoreSelection.Effective(inspectorLog.ListStores(), NewerLiveStoreId).ShouldBe(LiveStoreId);
 
-      inspectorLog.Clear(raiseChanged: false);
+      inspectorLog.Clear();
       StoreSelection.Effective(inspectorLog.ListStores(), LiveStoreId).ShouldBe("");
       StoreSelection.Default(inspectorLog.ListStores()).ShouldBeNull();
       await Task.CompletedTask;
@@ -98,7 +98,6 @@ namespace StoreSelection_
         DurationMilliseconds = 1,
         StartTimeUtc = DateTime.UtcNow,
         SnapshotJson = """{"count":0}""",
-        SnapshotKind = InspectorCapture.SnapshotEventName,
         StoreId = storeId,
         Render = render
       };
