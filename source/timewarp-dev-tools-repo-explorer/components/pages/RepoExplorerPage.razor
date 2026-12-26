@@ -143,12 +143,31 @@
   private void OnRelatedLinksChanged() =>
     _ = InvokeAsync(() => AskRelatedLinksAsync(force: true));
 
-  private RelatedLinkRequest? ShownRelatedLinkRequest()
+  // The tree, detail pane, matrix link and contributor requests all follow the same selection.
+  // A reload can reuse a key, so invalidate on map identity as well.
+  private RepositoryMap? SelectionMap;
+  private string? SelectionKey;
+  private NodePath? SelectedNode;
+  private RoutePath? SelectedRoute;
+  private RelatedLinkRequest? SelectedRequest;
+
+  private void ResolveSelection(RepositoryMap? repositoryMap)
   {
-    RepositoryMap? repositoryMap = IsLoading ? null : RepoExplorerState.RepositoryExplorerResult?.RepositoryMap;
-    bool nodePaneShown = RepoExplorerState.RouteMessage is null && !RepoExplorerState.MatrixShown && RepoExplorerState.SelectedLabel is null;
-    return nodePaneShown ? RelatedNode.RequestFor(repositoryMap, NodePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)) : null;
+    string? key = RepoExplorerState.RouteMessage is null ? RepoExplorerState.SelectedNodeKey : null;
+    if (ReferenceEquals(SelectionMap, repositoryMap) && SelectionKey == key)
+    {
+      return;
+    }
+
+    SelectionMap = repositoryMap;
+    SelectionKey = key;
+    SelectedNode = NodePath.Find(repositoryMap, key);
+    SelectedRoute = SelectedNode is null ? RoutePath.Find(repositoryMap, key) : null;
+    SelectedRequest = RelatedNode.RequestFor(repositoryMap, SelectedNode);
   }
+
+  private RelatedLinkRequest? ShownRelatedLinkRequest =>
+    RepoExplorerState.MatrixShown || RepoExplorerState.SelectedLabel is not null ? null : SelectedRequest;
 
   private async Task AskRelatedLinksAsync(bool force)
   {
@@ -157,7 +176,8 @@
       return;
     }
 
-    RelatedLinkRequest? relatedLinkRequest = ShownRelatedLinkRequest();
+    ResolveSelection(repositoryMap);
+    RelatedLinkRequest? relatedLinkRequest = ShownRelatedLinkRequest;
     if (!force && AskedRelatedLinksKey == relatedLinkRequest?.Key && ReferenceEquals(AskedRelatedLinksMap, repositoryMap))
     {
       return;
@@ -300,24 +320,21 @@
   // click on the node already in the URL adds no history entry.
   private async Task NavigateToSelectionAsync()
   {
-    string? selectedSubPath = SelectedSubPath(RepoExplorerState.RepositoryExplorerResult?.RepositoryMap);
+    ResolveSelection(RepoExplorerState.RepositoryExplorerResult?.RepositoryMap);
+    string? selectedSubPath = SelectedSubPath;
     if (selectedSubPath is not null && selectedSubPath != SubPath)
     {
       await RepoExplorerState.NavigateToNode(BasePath + "/" + selectedSubPath);
     }
   }
 
-  private string? SelectedSubPath(RepositoryMap? repositoryMap)
-  {
-    string? selectedNodeKey = RepoExplorerState.SelectedNodeKey;
-    return NodePath.Find(repositoryMap, selectedNodeKey)?.SubPath ?? RoutePath.Find(repositoryMap, selectedNodeKey)?.SubPath;
-  }
+  private string? SelectedSubPath => SelectedNode?.SubPath ?? SelectedRoute?.SubPath;
 
   // The Detail link: from the matrix, the selection's URL (or the overview); elsewhere the URL on
   // screen, so it is the current view.
-  private string DetailLink(RepositoryMap repositoryMap)
+  private string DetailLink()
   {
-    string subPath = RepoExplorerState.MatrixShown ? SelectedSubPath(repositoryMap) ?? "" : SubPath;
+    string subPath = RepoExplorerState.MatrixShown ? SelectedSubPath ?? "" : SubPath;
     return subPath.Length == 0 ? BasePath : BasePath.TrimEnd('/') + "/" + subPath;
   }
 
@@ -333,6 +350,7 @@
     RepositoryExplorerResult? repositoryExplorerResult = RepoExplorerState.RepositoryExplorerResult;
     bool loading = IsLoading;
     RepositoryMap? shownRepositoryMap = loading ? null : repositoryExplorerResult?.RepositoryMap;
+    ResolveSelection(shownRepositoryMap);
     bool chooserInPlace = shownRepositoryMap is null;
     bool chooserShown = chooserInPlace || RepoExplorerState.ChooserOpen;
   }
@@ -345,11 +363,11 @@
         @DisplayText.Count(barRepositoryMap.Projects.Length, "project", "projects") · @DisplayText.Count(barRepositoryMap.TypeCount, "type", "types") · @DisplayText.Count(barRepositoryMap.Routes.Count(), "route", "routes") · loaded in <span data-qa="repo-explorer-load-time">@DisplayText.Milliseconds(barRepositoryMap.LoadTime)</span>
       </span>
     }
-    @if (shownRepositoryMap is RepositoryMap viewRepositoryMap)
+    @if (shownRepositoryMap is not null)
     {
       bool matrixShown = RepoExplorerState.MatrixShown && RepoExplorerState.RouteMessage is null;
       <nav class="view-switch" aria-label="Views" data-qa="repo-explorer-views">
-        <a href="@DetailLink(viewRepositoryMap)" data-qa="repo-explorer-view-detail" aria-current="@Current(!matrixShown)">Detail</a>
+        <a href="@DetailLink()" data-qa="repo-explorer-view-detail" aria-current="@Current(!matrixShown)">Detail</a>
         <a href="@MatrixLink" data-qa="repo-explorer-view-matrix" aria-current="@Current(matrixShown)"
            title="Slice labels against projects, with type counts">Features × projects</a>
       </nav>
@@ -461,9 +479,7 @@
   }
   else
   {
-    string? selectedNodeKey = RepoExplorerState.RouteMessage is null
-      ? NodePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)?.Key ?? RoutePath.Find(repositoryMap, RepoExplorerState.SelectedNodeKey)?.Key
-      : null;
+    string? selectedNodeKey = SelectedNode?.Key ?? SelectedRoute?.Key;
     <div class="explorer-body" data-qa="repo-explorer-body">
       <RepoExplorerTree RepositoryMap="repositoryMap" SelectedNodeKey="@selectedNodeKey"
                         RevealRequest="RevealRequest" OnSelectionChanged="NavigateToSelectionAsync" />
@@ -476,10 +492,10 @@
         else
         {
           <RepoExplorerDetail RepositoryMap="repositoryMap"
-                              SelectedNodeKey="@RepoExplorerState.SelectedNodeKey" RouteMessage="@RepoExplorerState.RouteMessage"
+                              SelectedNode="SelectedNode" SelectedRoute="SelectedRoute" RouteMessage="@RepoExplorerState.RouteMessage"
                               SelectedLabel="@RepoExplorerState.SelectedLabel" BasePath="@BasePath"
                               OpenSourceDeclaration="@RepoExplorerState.OpenSourceDeclaration" OnToggleSource="ToggleGeneratedSourceAsync"
-                              RelatedLinkGroups="@RepoExplorerState.RelatedLinkGroupsFor(ShownRelatedLinkRequest())" />
+                              RelatedLinkGroups="@RepoExplorerState.RelatedLinkGroupsFor(ShownRelatedLinkRequest)" />
         }
       </div>
     </div>

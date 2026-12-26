@@ -55,6 +55,7 @@ namespace TimeWarp.DevTools.RepoExplorer.Features.Explorer;
 
 public sealed partial class RepoExplorerState : State<RepoExplorerState>
 {
+  [CloneShared]
   public RepositoryExplorerResult? RepositoryExplorerResult { get; private set; }
 
   public string? LastMappedRoot { get; private set; }

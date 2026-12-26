@@ -1,0 +1,2 @@
+- evidence/repo-explorer-page.png route /repo-explorer/projects/timewarp-dev-tools-repo-explorer principal local standalone user look at the filtered tree beside the full project pane covers RepoExplorerPage, RepoExplorerDetail
+- evidence/repo-explorer-detail.png route /repo-explorer/types/timewarp-devtools-repoexplorer-map-nodepath principal local standalone user look at the NodePath breadcrumbs and declaration after following its type link covers RepoExplorerDetail

@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-09:** Every page action copies the whole catalog, and in the Repo Explorer the whole map.
-- [ ] **RR-explorer-ui-11:** A project's pane draws every type it holds, and redraws them on each page action.
+- [x] **RR-diagrams-09:** Every page action copies the whole catalog, and in the Repo Explorer the whole map.
+- [x] **RR-explorer-ui-11:** A project's pane draws every type it holds, and redraws them on each page action.
 
 ## What to do
 

@@ -33,6 +33,7 @@ namespace TimeWarp.DevTools.Diagrams.Features.Diagrams;
 
 public sealed partial class DiagramsState : State<DiagramsState>
 {
+  [CloneShared]
   public DiagramCatalogResult? DiagramCatalogResult { get; private set; }
 
   public string? LastDrawnRoot { get; private set; }
@@ -51,6 +52,7 @@ public sealed partial class DiagramsState : State<DiagramsState>
 
   public bool HideTestModels { get; private set; } = true;
 
+  [CloneShared]
   public ImmutableHashSet<DiagramKind> CollapsedKinds { get; private set; } = [];
 
   public bool ListHidden { get; private set; }

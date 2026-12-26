@@ -53,6 +53,7 @@ namespace RepoExplorerTree_
   using Microsoft.Extensions.DependencyInjection;
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools.RepoExplorer;
+  using TimeWarp.DevTools.RepoExplorer.Components;
   using TimeWarp.DevTools.RepoExplorer.Components.Pages;
   using TimeWarp.DevTools.RepoExplorer.Loading;
   using TimeWarp.DevTools.RepoExplorer.Map;
@@ -173,9 +174,14 @@ namespace RepoExplorerTree_
       await ClickNodeAsync(renderedComponent, "project:source/app-web/app-web.csproj");
       renderedComponent.WaitForAssertion(() => Project(renderedComponent, "app-web").GetAttribute("data-open").ShouldBe("true"), Wait);
 
+      IRenderedComponent<RepoExplorerDetail> detailRenderedComponent = renderedComponent.FindComponent<RepoExplorerDetail>();
+      int renderCount = detailRenderedComponent.RenderCount;
+      RepositoryMap repositoryMap = detailRenderedComponent.Instance.RepositoryMap;
       await FilterAsync(renderedComponent, "ORDER");
 
       renderedComponent.WaitForAssertion(() => ProjectNames(renderedComponent).ShouldBe(["app-domain", "app-web"]), Wait);
+      detailRenderedComponent.Instance.RepositoryMap.ShouldBeSameAs(repositoryMap);
+      detailRenderedComponent.RenderCount.ShouldBe(renderCount);
       ProjectTypeCounts(renderedComponent).ShouldBe(["app-domain=2", "app-web=1"]);
       renderedComponent.FindAll("[data-qa=repo-explorer-project]").ShouldAllBe(element => element.GetAttribute("data-open") == "true");
       SliceCounts(renderedComponent).ShouldBe(["Orders/Product=2", "Orders/Product=1"]);

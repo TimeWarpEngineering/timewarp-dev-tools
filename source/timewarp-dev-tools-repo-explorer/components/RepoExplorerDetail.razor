@@ -42,7 +42,9 @@
   // pane asks nothing itself.
   [Parameter, EditorRequired] public RepositoryMap RepositoryMap { get; set; } = null!;
 
-  [Parameter] public string? SelectedNodeKey { get; set; }
+  [Parameter] public NodePath? SelectedNode { get; set; }
+
+  [Parameter] public RoutePath? SelectedRoute { get; set; }
 
   [Parameter] public string? RouteMessage { get; set; }
 
@@ -59,6 +61,25 @@
 
   /// <summary>The plugin's base path (/repo-explorer); node links go under it.</summary>
   [Parameter] public string BasePath { get; set; } = "/" + RepoExplorerPlugin.PluginId;
+
+  // Filtering the tree leaves the pane unchanged. Compare with the last actual render,
+  // including prerender, where OnAfterRender does not run.
+  private RepositoryMap? RenderedMap;
+  private PaneInputs RenderedInputs;
+
+  private readonly record struct PaneInputs
+  (
+    string? Key, string? Message, string? Label, string? Declaration, string Path,
+    ImmutableArray<RelatedLinkGroup> Groups, EventCallback<string> ToggleSource
+  );
+
+  private PaneInputs Inputs => new
+  (
+    SelectedNode?.Key ?? SelectedRoute?.Key, RouteMessage, SelectedLabel, OpenSourceDeclaration,
+    BasePath, RelatedLinkGroups, OnToggleSource
+  );
+
+  protected override bool ShouldRender() => !ReferenceEquals(RenderedMap, RepositoryMap) || RenderedInputs != Inputs;
 
   private string Link(string subPath) => subPath.Length == 0 ? BasePath : BasePath.TrimEnd('/') + "/" + subPath;
 
@@ -189,9 +210,11 @@
 }
 
 @{
+  RenderedMap = RepositoryMap;
+  RenderedInputs = Inputs;
   string? label = RouteMessage is null ? SelectedLabel : null;
-  NodePath? nodePath = RouteMessage is null && label is null ? NodePath.Find(RepositoryMap, SelectedNodeKey) : null;
-  RoutePath? routePath = RouteMessage is null && label is null && nodePath is null ? RoutePath.Find(RepositoryMap, SelectedNodeKey) : null;
+  NodePath? nodePath = RouteMessage is null && label is null ? SelectedNode : null;
+  RoutePath? routePath = RouteMessage is null && label is null && nodePath is null ? SelectedRoute : null;
   NodeSummary? nodeSummary = nodePath is null ? null : NodeSummary.Of(nodePath);
   string pane = PaneOf(nodePath, routePath, RouteMessage, label);
 }
