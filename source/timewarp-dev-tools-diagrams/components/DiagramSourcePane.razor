@@ -2,7 +2,7 @@
 
 @code {
   // Purpose: the read-only C# source and diagnostics of one diagram, with copy helpers for an agent.
-  // Design: plain markup, no editor. Each line is numbered; the model's line and each diagnostic's line
+  // Design: plain markup, no editor. Each line is numbered; the model's line and diagnostics in this file
   // are marked. A line number, a diagnostic and Copy source carry data-copy / data-copy-from, which the
   // page's copy script (diagrams-viewport.js attachCopy) turns into a clipboard write, so a copy needs
   // no server round trip. The source is the file as last read, so it follows a live reload.
@@ -16,7 +16,9 @@
 
   private string[] Lines => (DiagramEntry.Source ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
 
-  private HashSet<int> DiagnosticLines => [.. DiagramEntry.Diagnostics.Select(diagramDiagnostic => diagramDiagnostic.Line)];
+  private HashSet<int> DiagnosticLines => [.. DiagramEntry.Diagnostics
+    .Where(diagramDiagnostic => diagramDiagnostic.RelativePath == DiagramEntry.RelativePath)
+    .Select(diagramDiagnostic => diagramDiagnostic.Line)];
 
   private static string SeverityClass(DiagramDiagnostic diagramDiagnostic) => diagramDiagnostic.DiagramDiagnosticSeverity.ToString().ToLowerInvariant();
 }
