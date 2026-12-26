@@ -1,0 +1,2 @@
+- evidence/diagrams-page.png route /diagrams/class-model/source-door-model-door-class-model-door-parts/elements/lock principal local test host user look at the Repo Explorer path above the diagram chooser
+- evidence/repo-explorer-page.png route /repo-explorer principal local test host user look at the Diagrams path above the repository overview

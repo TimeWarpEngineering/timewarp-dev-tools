@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-01:** Repo Explorer and Diagrams remember separate repositories, and their links disappear without a message.
+- [x] **RR-x-01:** Repo Explorer and Diagrams remember separate repositories, and their links disappear without a message.
 
 ## Findings
 
