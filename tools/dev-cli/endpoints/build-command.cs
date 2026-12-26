@@ -21,13 +21,15 @@ public sealed class BuildCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<BuildCommand, Unit>
   {
     private readonly ITerminal Terminal;
+    private readonly IRepoCleanService RepoCleanService;
     private BuildCommand Command = null!;
     private CancellationToken Ct;
     private string RepoRoot = null!;
 
-    public Handler(ITerminal terminal)
+    public Handler(ITerminal terminal, IRepoCleanService repoCleanService)
     {
       Terminal = terminal;
+      RepoCleanService = repoCleanService;
     }
 
     public async ValueTask<Unit> Handle(BuildCommand command, CancellationToken ct)
@@ -36,7 +38,12 @@ public sealed class BuildCommand : ICommand<Unit>
       Ct = ct;
 
       if (!FindRepoRoot()) return Unit.Value;
-      if (!await CleanAsync()) return Unit.Value;
+      if (Command.Clean)
+      {
+        await new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), Ct);
+        if (Environment.ExitCode != 0) return Unit.Value;
+      }
+
       if (!await BuildAsync()) return Unit.Value;
 
       Terminal.WriteLine("\nBuild completed successfully!".Green());
@@ -57,19 +64,6 @@ public sealed class BuildCommand : ICommand<Unit>
       return true;
     }
 
-    private async Task<bool> CleanAsync()
-    {
-      if (!Command.Clean) return true;
-
-      Terminal.WriteLine("\nCleaning before build...");
-      CommandResult command = DotNet.Clean()
-        .WithWorkingDirectory(RepoRoot)
-        .WithNoValidation()
-        .Build();
-
-      return await ExecuteAsync(command, "Clean failed!");
-    }
-
     private async Task<bool> BuildAsync()
     {
       Terminal.WriteLine("\nBuilding...");
@@ -79,10 +73,10 @@ public sealed class BuildCommand : ICommand<Unit>
         .WithNoValidation()
         .Build();
 
-      return await ExecuteAsync(command, "Build failed!");
+      return await ExecuteAsync(command);
     }
 
-    private async Task<bool> ExecuteAsync(CommandResult command, string failureMessage)
+    private async Task<bool> ExecuteAsync(CommandResult command)
     {
       if (Command.Quiet)
       {
@@ -90,7 +84,7 @@ public sealed class BuildCommand : ICommand<Unit>
         if (!result.Success)
         {
           Terminal.WriteErrorLine(result.Combined);
-          Terminal.WriteErrorLine(failureMessage.Red());
+          Terminal.WriteErrorLine("Build failed!".Red());
           Environment.ExitCode = 1;
           return false;
         }
@@ -101,7 +95,7 @@ public sealed class BuildCommand : ICommand<Unit>
       int exitCode = await command.RunAsync(Ct);
       if (exitCode != 0)
       {
-        Terminal.WriteErrorLine(failureMessage.Red());
+        Terminal.WriteErrorLine("Build failed!".Red());
         Environment.ExitCode = exitCode;
         return false;
       }

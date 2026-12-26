@@ -15,6 +15,7 @@
          instead of downgrading either diagnostic. The package readmes and
          documentation/writing-a-plugin.md carry the public contract. -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>embedded</DebugType>
     <PackageOutputPath>$(PackagesDirectory)</PackageOutputPath>
     <SuppressNETCoreSdkPreviewMessage>true</SuppressNETCoreSdkPreviewMessage>
   </PropertyGroup>

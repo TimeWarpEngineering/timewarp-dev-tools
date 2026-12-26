@@ -12,6 +12,9 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <!-- Aspire 17.0.2 brings in YamlDotNet 18.1.0 (GHSA-r5w3-c3gf-w53h).
+         Remove this reference and its central version when Aspire ships a fix. -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <ItemGroup>
