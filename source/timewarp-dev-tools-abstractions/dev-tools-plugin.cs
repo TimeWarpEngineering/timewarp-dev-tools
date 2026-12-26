@@ -8,7 +8,7 @@
 // The host creates the plugin at registration time (build time), so ConfigureServices runs while
 // the service collection is still open and MapEndpoints runs once the app is built.
 // Icon is a FluentUI icon name (Regular variant, size 20) so the contract does not reference
-// FluentUI. The shell falls back to a generic icon when the name is unknown.
+// FluentUI. The shell rejects unknown names at registration. Plugins that omit Icon get DefaultIcon.
 // Each plugin owns its data source. The contract offers no collector, OTLP receiver, or shared store.
 #endregion
 

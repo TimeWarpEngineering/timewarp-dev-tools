@@ -75,6 +75,17 @@ namespace DevToolsBuilder_
       await Task.CompletedTask;
     }
 
+    public static async Task UnknownIcon_Should_ThrowWithName()
+    {
+      HostApplicationBuilder hostApplicationBuilder = NewBuilder();
+      ArgumentException argumentException = Should.Throw<ArgumentException>
+      (
+        () => hostApplicationBuilder.AddTimeWarpDevTools(devToolsBuilder => devToolsBuilder.AddPlugin(new ConfigurablePlugin("probe", icon: "Inbox")))
+      );
+      argumentException.Message.ShouldContain("Inbox");
+      await Task.CompletedTask;
+    }
+
     public static async Task DuplicateId_Should_Throw()
     {
       HostApplicationBuilder hostApplicationBuilder = NewBuilder();
@@ -139,9 +150,11 @@ namespace DevToolsBuilder_
     }
   }
 
-  public sealed class ConfigurablePlugin(string id, Type? rootComponentType = null) : DevToolsPlugin
+  public sealed class ConfigurablePlugin(string id, Type? rootComponentType = null, string icon = DevToolsPlugin.DefaultIcon) : DevToolsPlugin
   {
     public override string Id => id;
+
+    public override string Icon => icon;
 
     public override string DisplayName => "Configurable";
 

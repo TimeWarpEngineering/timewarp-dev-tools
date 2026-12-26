@@ -47,6 +47,8 @@ internal sealed class DevToolsBuilder(IServiceCollection serviceCollection) : ID
       throw new ArgumentException($"DevTools plugin '{devToolsPlugin.Id}' has no display name.", nameof(devToolsPlugin));
     }
 
+    _ = PluginIcon.Resolve(devToolsPlugin.Icon);
+
     if (devToolsPlugin.RootComponentType is null || !typeof(IComponent).IsAssignableFrom(devToolsPlugin.RootComponentType))
     {
       throw new ArgumentException

@@ -1,0 +1,52 @@
+## Goal (implementer restatement)
+
+Clear a plugin's error panel on navigation, and tidy the shell and its contract
+- **RR-shell-02:** A plugin's error panel stays after navigation within that plugin.
+- **RR-shell-03:** An unknown plugin icon name is replaced silently.
+- **RR-shell-04:** `RelatedLinkRequest` holds two shapes behind an enum and nullable members.
+- **RR-shell-05:** `DevToolsShell` cascades itself and nothing receives it.
+- **RR-shell-06:** Two identical `_Imports.razor` files in the shell.
+- **RR-shell-07:** Documentation drift: the builder's Design region names `AddStatePlugin`, which does not exist.
+
+Two contract changes break callers on purpose: an unknown icon name throws at registration, and `RelatedLinkRequest`
+  becomes a closed set of types. timewarp-ganda uses the icon name `Inbox`, which does not exist, so it must change that name
+  when it takes the new version.
+
+- **Fix:** in `PluginHost.OnParametersSet`, call `Boundary?.Recover()` when `SubPath` differs from
+  the previous value. Do not key by sub path: that would rebuild the page on every deep link.
+
+- **Fix:** resolve the icon in `DevToolsBuilder.Validate` and throw with the unknown name.
+  `DefaultIcon` still covers a plugin that sets none. The fallback branch in `PluginIcon.Resolve` can
+  then be deleted. ganda changes `Inbox` to a name that exists when it takes the new version.
+
+- **Fix:** a closed hierarchy with a shared `RepositoryRoot` and `Key`: a type request with a
+  non-null `TypeFullName`, and a folders request with `Folders`. Delete `RelatedNodeKind` and the
+  null check. No sibling repository uses these types yet, so the break stays in this repository.
+
+- **Fix:** delete the `CascadingValue` element and keep its content.
+
+- **Fix:** move one copy to the project root, where it covers both folders, and delete the other.
+
+- **Fix:** change the example to `AddState()`.
+
+- Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
+- Change only what this card names. Stop before a release.
+## Session
+
+Task 042 implementation in the claimed worktree.
+
+Confirmed all six findings in the claimed checkout. The first build flagged TWA0023 names in the tests. Renamed the variables and cascading parameter to match their types.
+
+## Results
+
+Navigation to a new path within a plugin now clears its error panel while preserving the plugin host. Registration rejects unknown icons and keeps Apps as the default. Related-link contributors receive distinct type and folder requests with the same keys and path normalization as before. The shell shares one imports file, drops its unused cascade and documents AddState(). When timewarp-ganda upgrades, it must replace Inbox with a supported icon.
+
+### How to validate
+
+- Smoke with `./bin/dev run` and open `/about`. Expect the shell header, both navigation icons and the installed plugin table as shown in the [Playwright screenshot](evidence/dev-tools-shell.png). Captured at 1280 × 800.
+- Smoke the same-plugin navigation regression below. Expect the failing page to recover at the working subpath with the same host instance.
+- `./bin/dev build` passed with zero warnings and zero errors after the naming fix.
+- `dotnet run --file tests/timewarp-dev-tools-tests/plugin-host.error-boundary.cs` passed 4/4.
+- `dotnet run --file tests/timewarp-dev-tools-tests/dev-tools-builder.add-plugin.cs` passed 12/12, including rejection of Inbox by name.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-related-links.render.cs` passed 10/10.
+- `ganda repo audit --fix` passed 48 checks with zero failures and three advisory warnings covering build code style, OIDC scope and the unmatched `_Imports.cs` pattern in `.editorconfig`.

@@ -66,20 +66,16 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
       return [];
     }
 
-    if (relatedLinkRequest.RelatedNodeKind == RelatedNodeKind.Folder)
+    if (relatedLinkRequest is RelatedLinkRequest.FoldersRequest foldersRequest)
     {
-      return DiagramRelatedLinks.ForFolders(diagramCatalog, relatedLinkRequest.Folders);
+      return DiagramRelatedLinks.ForFolders(diagramCatalog, foldersRequest.Folders);
     }
 
-    if (relatedLinkRequest.TypeFullName is not string typeFullName)
-    {
-      return [];
-    }
-
+    RelatedLinkRequest.TypeRequest typeRequest = (RelatedLinkRequest.TypeRequest)relatedLinkRequest;
     RepositoryExplorerResult repositoryExplorerResult = await RepositoryExplorer.LatestAsync(RepositoryExplorer.GetAsync()).WaitAsync(cancellationToken).ConfigureAwait(false);
     RepositoryMap? repositoryMap = repositoryExplorerResult.RepositoryMap;
     return repositoryMap is not null && DiagramTypeLink.IsSameRepository(repositoryMap, diagramCatalog)
-      ? DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, typeFullName, relatedLinkRequest.DeclaringFile)
+      ? DiagramRelatedLinks.ForType(repositoryMap, diagramCatalog, typeRequest.TypeFullName, typeRequest.DeclaringFile)
       : [];
   }
 

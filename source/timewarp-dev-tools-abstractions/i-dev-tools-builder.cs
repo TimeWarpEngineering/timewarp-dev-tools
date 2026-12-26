@@ -4,7 +4,7 @@
 
 #region Design
 // Lives in the contract so a plugin package can ship its own extension, for example
-// devtools.AddStatePlugin(), without referencing the shell. The shell implements it.
+// devtools.AddState(), without referencing the shell. The shell implements it.
 // Plugins are added by type or instance. There is no runtime assembly discovery.
 #endregion
 
