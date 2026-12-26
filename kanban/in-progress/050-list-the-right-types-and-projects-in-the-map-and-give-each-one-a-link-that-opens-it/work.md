@@ -17,7 +17,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 Round 1 M1 — Updated the Deep links section to explain which handwritten type keeps the original link and how later links are numbered.
@@ -27,6 +27,12 @@ Confirmed the declaration filter included extension blocks, the route allocator 
 ## Results
 
 Repo Explorer now lists the containing type once without listing its extension blocks. The first handwritten type keeps its URL and later namesakes get numbered links that open their own declarations. Multi-targeted projects use the project filename without its extension for the display name and URL, so links containing a framework change.
+
+### Review disposition
+
+- Outcome: clean. Two rounds, effort 1, roster general.
+- Final counts: 1 suggestion fixed (M1, readme Deep links), 0 open, 0 wontfix.
+- Trail: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ### How to validate
 
