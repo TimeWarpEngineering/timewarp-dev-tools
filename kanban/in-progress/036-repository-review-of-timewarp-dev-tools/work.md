@@ -19,6 +19,6 @@
 - Repository review, disposition: claude-opus-5-6 / ef1f9dae-7283-478b-9847-66987091b764, 2026-12-26
 - Repository review, recommendations: claude-opus-5-6 / 9c7d3f6c-1732-46bc-ae6b-22e2e2d3b7c6, 2026-12-26
 
-## Review running
+## Blocked
 
-twe-002
+waiting on Steven: 34 recommendations to decide
