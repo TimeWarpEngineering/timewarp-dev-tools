@@ -23,6 +23,7 @@ Tell every tab when a repository load ends, in both plugins.
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 - Round 2: Blocked — open M6
+- Round 3: Blocked — open M7
 ## Notes
 
 M6 covers an empty path. After a failure, idle tabs keep their view and mark it as out of date even when the failed result has no repository root.
