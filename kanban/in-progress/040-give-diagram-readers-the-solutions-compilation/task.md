@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-static-readers-01:** DevTools cannot draw a machine that names a static method from another file, and both org product machines do.
+- [x] **RR-static-readers-01:** DevTools cannot draw a machine that names a static method from another file, and both org product machines do.
 
 ## What to do
 

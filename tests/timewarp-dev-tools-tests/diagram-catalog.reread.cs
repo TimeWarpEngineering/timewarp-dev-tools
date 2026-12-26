@@ -32,7 +32,9 @@ namespace DiagramCatalog_
 {
   using System.Collections.Immutable;
   using Microsoft.CodeAnalysis;
+  using Microsoft.CodeAnalysis.CSharp.Syntax;
   using Microsoft.CodeAnalysis.Text;
+  using TimeWarp.DevTools.Diagrams.Reading;
   using Microsoft.Extensions.Logging.Abstractions;
   using Microsoft.Extensions.Options;
   using TimeWarp.DevTools.Diagrams;
@@ -48,6 +50,25 @@ namespace DiagramCatalog_
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Reread_Given_>();
+
+    public static async Task ProjectCompilation_Should_BindSiblingMethodGroupsOnLoadAndEdit()
+    {
+      using TemporaryCopy temporaryCopy = TemporaryCopy.Of(Fixture("sample-repository"));
+      string machineFile = Path.Combine(temporaryCopy.Root, MachinePath);
+      string helperFile = Path.Combine(Path.GetDirectoryName(machineFile)!, "guards.cs");
+      await File.WriteAllTextAsync(helperFile, "static class Guards { public static bool Open() => true; }");
+      await File.WriteAllTextAsync(machineFile, "class Door { System.Func<bool> Guard = Guards.Open; }");
+      MethodGroupReader methodGroupReader = new();
+      DiagramCatalogBuilder diagramCatalogBuilder = new(new FolderRepositoryLoader(), [methodGroupReader], []);
+      DiagramCatalog diagramCatalog = (await diagramCatalogBuilder.BuildAsync(temporaryCopy.Root, 1, CancellationToken.None)).DiagramCatalog!;
+      methodGroupReader.MethodNames.ShouldBe(["Open"]);
+
+      await File.WriteAllTextAsync(helperFile, "static class Guards { public static bool Close() => false; }");
+      diagramCatalog = diagramCatalogBuilder.Reread(diagramCatalog, helperFile, 2);
+      await File.WriteAllTextAsync(machineFile, "class Door { System.Func<bool> Guard = Guards.Close; }");
+      diagramCatalogBuilder.Reread(diagramCatalog, machineFile, 3);
+      methodGroupReader.MethodNames.ShouldBe(["Open", "Close"]);
+    }
 
     public static async Task BrokenEdit_Should_KeepTheLastGoodDrawingStale()
     {
@@ -217,6 +238,26 @@ namespace DiagramCatalog_
     }
   }
 
+  file sealed class MethodGroupReader : IDiagramModelReader
+  {
+    public DiagramKind DiagramKind => FakeStateMachineReader.StateMachineDiagramKind;
+
+    public string Marker => "Guards.";
+
+    public List<string> MethodNames { get; } = [];
+
+    public IEnumerable<ModelReading> Read(SourceFile sourceFile)
+    {
+      Compilation compilation = sourceFile.Compilation.ShouldNotBeNull();
+      SemanticModel semanticModel = compilation.GetSemanticModel(sourceFile.SyntaxTree);
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax = sourceFile.SyntaxTree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>().Single();
+      IMethodSymbol methodSymbol = semanticModel.GetSymbolInfo(memberAccessExpressionSyntax).Symbol.ShouldBeAssignableTo<IMethodSymbol>().ShouldNotBeNull();
+      methodSymbol.IsStatic.ShouldBeTrue();
+      MethodNames.Add(methodSymbol.Name);
+      return [];
+    }
+  }
+
   file sealed class FolderRepositoryLoader : IRepositoryLoader
   {
     public Task<RepositoryLoad> LoadAsync(string repositoryRoot, CancellationToken cancellationToken)
@@ -225,11 +266,11 @@ namespace DiagramCatalog_
       AdhocWorkspace adhocWorkspace = new();
       foreach (string projectPath in Directory.GetFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
       {
-        ProjectInfo projectInfo = ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, Path.GetFileNameWithoutExtension(projectPath), Path.GetFileNameWithoutExtension(projectPath), LanguageNames.CSharp, filePath: projectPath);
+        ProjectInfo projectInfo = ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, Path.GetFileNameWithoutExtension(projectPath), Path.GetFileNameWithoutExtension(projectPath), LanguageNames.CSharp, filePath: projectPath, metadataReferences: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
         Project project = adhocWorkspace.AddProject(projectInfo);
         foreach (string documentPath in Directory.GetFiles(Path.GetDirectoryName(projectPath)!, "*.cs", SearchOption.AllDirectories))
         {
-          adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), Path.GetFileName(documentPath), filePath: documentPath, loader: TextLoader.From(TextAndVersion.Create(SourceText.From(""), VersionStamp.Default))));
+          adhocWorkspace.AddDocument(DocumentInfo.Create(DocumentId.CreateNewId(project.Id), Path.GetFileName(documentPath), filePath: documentPath, loader: TextLoader.From(TextAndVersion.Create(SourceText.From(File.ReadAllText(documentPath)), VersionStamp.Default))));
         }
       }
 

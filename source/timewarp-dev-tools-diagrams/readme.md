@@ -45,7 +45,7 @@ registers its readers:
 
 | Seam | Reads | Called |
 |------|-------|--------|
-| `IDiagramModelReader` | one C# file (`SourceFile`: path, text, syntax tree) that holds the reader's `Marker` | on load, and again when that file changes |
+| `IDiagramModelReader` | one C# file (`SourceFile`: path, text, syntax tree, optional project compilation) that holds the reader's `Marker` | on load, and again when that file changes |
 | `ISolutionDiagramReader` | the root `.slnx` and its project paths (`SolutionFile`) | on load, and again when a project, solution, props or targets file changes |
 
 ```csharp
@@ -55,8 +55,12 @@ services.AddSolutionDiagramReader<MyPackageDiagramReader>();
 
 - A reader declares its `DiagramKind`: `new DiagramKind("state-machine", "State Machines", 10)`.
   The slug is part of each entry's id, so keep it stable. Lower `Order` groups list first.
-- A reader works on syntax and files only. It never compiles, restores, or runs the repository's
-  code, and it never throws for a model it cannot read: it returns a `ModelReading` with error
+- Use `sourceFile.Compilation?.GetSemanticModel(sourceFile.SyntaxTree)` to resolve methods and
+  types in other files. The catalog uses the first owning project for a linked file. Live edits
+  update retained project trees and redraw only the edited file. Standalone files and files
+  outside the loaded compilations have syntax only. Reload to pick up project membership changes.
+- A reader never restores, builds, or runs the application. For an unreadable model it returns
+  a `ModelReading` with error
   diagnostics and no `Svg`, and the page keeps the last good drawing, dimmed.
 - `ModelReading.Elements` maps an SVG element's `data-id` to the reference a click copies
   (`DiagramReferences.Format(relativePath, line, name)`).
