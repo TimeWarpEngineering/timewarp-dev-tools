@@ -113,16 +113,25 @@ namespace RepositoryExplorer_
         NullLogger<RepositoryExplorer>.Instance
       );
 
-      Task<RepositoryExplorerResult> earlier = repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(sampleRepository));
+      Task<RepositoryExplorerResult> earlierLoad = repositoryExplorer.OpenAsync(sampleRepository);
+      Task<RepositoryExplorerResult> earlier = repositoryExplorer.LatestAsync(earlierLoad);
       Task<RepositoryExplorerResult> later = repositoryExplorer.LatestAsync(repositoryExplorer.OpenAsync(withoutSolution));
       gatedRepositoryLoader.Release(withoutSolution);
-      RepositoryExplorerResult laterRepositoryExplorerResult = await later.WaitAsync(TimeSpan.FromSeconds(10));
-      earlier.IsCompleted.ShouldBeFalse();
-      gatedRepositoryLoader.Release(sampleRepository);
-      RepositoryExplorerResult earlierRepositoryExplorerResult = await earlier.WaitAsync(TimeSpan.FromSeconds(10));
+      try
+      {
+        RepositoryExplorerResult laterRepositoryExplorerResult = await later.WaitAsync(TimeSpan.FromSeconds(10));
+        RepositoryExplorerResult earlierRepositoryExplorerResult = await earlier.WaitAsync(TimeSpan.FromSeconds(10));
 
-      laterRepositoryExplorerResult.RepositoryRoot.ShouldBe(withoutSolution);
-      earlierRepositoryExplorerResult.ShouldBeSameAs(laterRepositoryExplorerResult);
+        laterRepositoryExplorerResult.RepositoryRoot.ShouldBe(withoutSolution);
+        earlierRepositoryExplorerResult.ShouldBeSameAs(laterRepositoryExplorerResult);
+        earlierLoad.IsCompleted.ShouldBeFalse();
+      }
+      finally
+      {
+        gatedRepositoryLoader.Release(sampleRepository);
+      }
+
+      await earlierLoad.WaitAsync(TimeSpan.FromSeconds(10));
       (await repositoryExplorer.GetAsync()).RepositoryRoot.ShouldBe(withoutSolution);
       repositoryExplorer.RepositoryRoot.ShouldBe(withoutSolution);
     }
