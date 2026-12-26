@@ -21,4 +21,4 @@
 
 ## Blocked
 
-waiting on Steven: 34 recommendations to decide
+waiting on Steven: decisions recorded, ready to close
