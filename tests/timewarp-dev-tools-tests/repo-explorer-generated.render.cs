@@ -144,7 +144,7 @@ namespace RepoExplorerGenerated_
       {
         foreach (TypeMap typeMap in projectMap.Slices.SelectMany(sliceMap => sliceMap.Types))
         {
-          NodePath nodePath = NodeRoute.Match(repositoryMap, NodeRoute.TypeSubPath(typeMap)).NodePath.ShouldNotBeNull();
+          NodePath nodePath = NodeRoute.Match(repositoryMap, NodeRoute.TypeSubPath(typeMap)).ShouldBeOfType<NodeRouteMatch.Node>().NodePath;
           (nodePath.ProjectMap, nodePath.TypeMap).ShouldBe((projectMap, typeMap));
         }
       }

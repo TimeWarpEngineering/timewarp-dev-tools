@@ -17,19 +17,15 @@ body[data-theme="dark"] .detail {
   --repo-explorer-link: #8aa4f0;
 }
 
-.mono {
+.detail ::deep .mono {
   font-family: var(--devtools-font-mono, monospace);
 }
 
-.muted {
+.detail ::deep .muted {
   color: var(--devtools-ink-muted, gray);
 }
 
-.message {
-  margin: 0;
-}
-
-a {
+.detail ::deep a {
   color: var(--repo-explorer-link);
 }
 
@@ -81,21 +77,21 @@ a {
   color: var(--devtools-ink, inherit);
 }
 
-.pane,
-.overview {
+.detail ::deep .pane,
+.detail ::deep .overview {
   display: flex;
   flex-direction: column;
   gap: var(--devtools-space-s, 0.5rem);
 }
 
-.pane-title {
+.detail ::deep .pane-title {
   margin: 0;
   font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
 
-.test-mark,
-.generated-mark {
+.detail ::deep .test-mark,
+.detail ::deep .generated-mark {
   padding: 0 var(--devtools-space-s, 0.5rem);
   border-radius: var(--devtools-radius, 4px);
   background: var(--devtools-selected, #dde7f7);
@@ -104,41 +100,20 @@ a {
   color: var(--devtools-ink-muted, gray);
 }
 
-.route-list,
-.diagnostic-list {
+.detail ::deep .route-list,
+.detail ::deep .diagnostic-list {
   margin: 0;
   padding-left: var(--devtools-space-l, 1.25rem);
 }
 
-.related-list {
-  margin: 0;
-  padding-left: var(--devtools-space-l, 1.25rem);
-}
-
-.related-list li {
+.detail ::deep .route-list li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--devtools-space-s, 0.5rem);
 }
 
-.related-kind {
-  font-size: 0.85em;
-}
-
-.related-failure {
-  margin: var(--devtools-space-xs, 0.25rem) 0 0;
-  color: var(--devtools-danger-border, firebrick);
-}
-
-.route-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--devtools-space-s, 0.5rem);
-}
-
-.diagnostic-list li {
+.detail ::deep .diagnostic-list li {
   overflow-wrap: anywhere;
 }
 
@@ -176,238 +151,53 @@ a {
   white-space: nowrap;
 }
 
-.facts {
+.detail ::deep .facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--devtools-space-xs, 0.25rem) var(--devtools-space-m, 0.75rem);
   margin: 0;
 }
 
-.facts dt {
+.detail ::deep .facts dt {
   color: var(--devtools-ink-muted, gray);
 }
 
-.facts dd {
+.detail ::deep .facts dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.diagnostics > summary {
-  cursor: pointer;
-}
-
-.diagnostics .diagnostic-list {
-  margin-top: var(--devtools-space-xs, 0.25rem);
-}
-
-.section-title {
+.detail ::deep .section-title {
   margin: var(--devtools-space-s, 0.5rem) 0 0;
   font-size: 1rem;
 }
 
-.grid {
+.detail ::deep .grid {
   border-collapse: collapse;
   width: 100%;
 }
 
-.grid th,
-.grid td {
+.detail ::deep .grid th,
+.detail ::deep .grid td {
   text-align: left;
   vertical-align: baseline;
   padding: var(--devtools-space-xs, 0.25rem) var(--devtools-space-s, 0.5rem);
   border-bottom: 1px solid var(--devtools-border, #ccc);
 }
 
-.grid td {
+.detail ::deep .grid td {
   overflow-wrap: anywhere;
 }
 
-.grid .number {
+.detail ::deep .grid .number {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.verb {
+.detail ::deep .verb {
   font-weight: 600;
 }
 
-.missing {
+.detail ::deep .missing {
   color: var(--devtools-danger-border, firebrick);
-}
-
-/* Routes (task 021). The verb colours match the tree's route rows. */
-.verb-get {
-  color: #2f8f5b;
-}
-
-.verb-post {
-  color: #3b6fd4;
-}
-
-.verb-put,
-.verb-patch {
-  color: #b7791f;
-}
-
-.verb-delete {
-  color: #d64545;
-}
-
-body[data-theme="dark"] .verb-get {
-  color: #5cc28a;
-}
-
-body[data-theme="dark"] .verb-post {
-  color: #8aa4f0;
-}
-
-body[data-theme="dark"] .verb-put,
-body[data-theme="dark"] .verb-patch {
-  color: #e0a84a;
-}
-
-body[data-theme="dark"] .verb-delete {
-  color: #f07a7a;
-}
-
-/* The chain card: route → request → handler in one row of three cards; under 760 px of pane width
-   the cards stack and the arrows turn down. A missing handler is a danger-tinted card. */
-.chain {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: var(--devtools-space-s, 0.5rem);
-  align-items: stretch;
-}
-
-.chain-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--devtools-space-s, 0.5rem) var(--devtools-space-m, 0.75rem);
-  border: 1px solid var(--devtools-border, #ccc);
-  border-radius: var(--devtools-radius, 4px);
-  background: var(--devtools-chrome, Canvas);
-}
-
-.chain-title {
-  margin: 0 0 2px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--devtools-ink-muted, gray);
-}
-
-.chain-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.chain-place,
-.chain-location {
-  font-size: 0.85em;
-  overflow-wrap: anywhere;
-}
-
-.chain-missing {
-  border-color: var(--devtools-danger-border, firebrick);
-  background: var(--devtools-danger-tint, transparent);
-}
-
-.chain-arrow {
-  align-self: center;
-  justify-self: center;
-  font-size: 1.2rem;
-  color: var(--devtools-ink-muted, gray);
-}
-
-@container (max-width: 760px) {
-  .chain {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .chain-arrow {
-    transform: rotate(90deg);
-  }
-}
-
-/* A project whose slice root matches no namespace (task 026): a fact, not an error, so dashed. */
-.slice-root-mark {
-  flex: 0 0 auto;
-  padding: 0 var(--devtools-space-xs, 0.25rem);
-  border: 1px dashed var(--devtools-danger-border, firebrick);
-  border-radius: var(--devtools-radius, 4px);
-  font-size: 0.7em;
-  font-weight: normal;
-  color: var(--devtools-ink, inherit);
-  white-space: nowrap;
-  line-height: 1.4;
-  margin-left: var(--devtools-space-xs, 0.25rem);
-}
-
-.slice-root-hint {
-  display: block;
-  font-size: 0.85em;
-  color: var(--devtools-ink-muted, gray);
-}
-
-.slice-root-miss {
-  color: var(--devtools-danger-border, firebrick);
-}
-
-.unmatched-hint {
-  margin-left: var(--devtools-space-xs, 0.25rem);
-}
-
-.generated-mark {
-  white-space: nowrap;
-}
-
-.declaration-list {
-  margin: 0;
-  padding-left: 1.5rem;
-}
-
-.declaration {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--devtools-space-s, 0.5rem);
-  padding: var(--devtools-space-xs, 0.25rem) 0;
-}
-
-.declaration-location {
-  overflow-wrap: anywhere;
-}
-
-.declaration-header {
-  flex-basis: 100%;
-  font-style: italic;
-}
-
-.source-toggle {
-  font-size: 0.85em;
-}
-
-.generated-source {
-  margin: var(--devtools-space-s, 0.5rem) 0 0;
-}
-
-.generated-source figcaption {
-  margin-bottom: var(--devtools-space-xs, 0.25rem);
-  font-size: 0.85em;
-}
-
-.generated-source .source {
-  max-height: 32rem;
-  margin: 0;
-  overflow: auto;
-  padding: var(--devtools-space-s, 0.5rem);
-  border: 1px solid var(--devtools-border, #ccc);
-  border-radius: var(--devtools-radius, 4px);
-  background: var(--devtools-chrome, transparent);
-  color: var(--devtools-ink, inherit);
-  font-size: 0.8em;
-  white-space: pre;
 }

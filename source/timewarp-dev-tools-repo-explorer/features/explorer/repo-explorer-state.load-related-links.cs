@@ -130,9 +130,7 @@ partial class RepoExplorerState
       private static bool IsSiteRelative(RelatedLink relatedLink) =>
         !string.IsNullOrWhiteSpace(relatedLink.Label)
         && relatedLink.Href is string href
-        && href.StartsWith('/')
-        && !href.StartsWith("//", StringComparison.Ordinal)
-        && !href.Contains('\\', StringComparison.Ordinal);
+        && NodeRoute.IsSitePath(href);
     }
 
     private sealed record ContributorAnswer(string Group, ImmutableArray<RelatedLink> Links, string? Failure);

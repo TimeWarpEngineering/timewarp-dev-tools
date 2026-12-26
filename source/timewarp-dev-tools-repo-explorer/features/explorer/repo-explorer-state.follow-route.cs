@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 020. The page dispatches this when the plugin sub-path differs from RouteSubPath and a map is
+// Task 020. The page dispatches this when the plugin sub-path differs from CurrentNodeRouteMatch.SubPath and a map is
 // on screen: on a cold load once the map is in (the loading line shows until then), after a tree
 // click's navigation lands, on Back and Forward, and after a reload. NodeRoute.Match reads the map
 // the host holds now (D2: the URL never names a repository, and following it loads nothing).
@@ -54,17 +54,14 @@ partial class RepoExplorerState
         }
 
         NodeRouteMatch nodeRouteMatch = NodeRoute.Match(repositoryMap, action.SubPath);
-        RepoExplorerState.RouteSubPath = action.SubPath;
-        RepoExplorerState.RouteMessage = nodeRouteMatch.Message;
-        RepoExplorerState.MatrixShown = nodeRouteMatch.IsMatrix;
-        RepoExplorerState.SelectedLabel = nodeRouteMatch.Label;
-        if (nodeRouteMatch.IsMatrix)
+        RepoExplorerState.CurrentNodeRouteMatch = nodeRouteMatch;
+        if (nodeRouteMatch is NodeRouteMatch.Matrix)
         {
           return default;
         }
 
         RepoExplorerState.SelectedNodeKey = nodeRouteMatch.Key;
-        if (nodeRouteMatch.RoutePath is RoutePath routePath)
+        if (nodeRouteMatch is NodeRouteMatch.Route { RoutePath: var routePath })
         {
           RepoExplorerState.ExpandedNodes = RepoExplorerState.ExpandedNodes.Add(routePath.AreaKey);
           if (RepoExplorerState.Filtered && RouteTreeView.Of(repositoryMap, RepoExplorerState.Filter).Areas.FirstOrDefault(areaNode => areaNode.Key == routePath.AreaKey) is AreaNode filteredAreaNode)
@@ -75,7 +72,7 @@ partial class RepoExplorerState
           return default;
         }
 
-        if (nodeRouteMatch.NodePath is not NodePath nodePath)
+        if (nodeRouteMatch is not NodeRouteMatch.Node { NodePath: var nodePath })
         {
           return default;
         }

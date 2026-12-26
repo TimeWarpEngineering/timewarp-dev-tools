@@ -14,6 +14,8 @@ namespace TimeWarp.DevTools.RepoExplorer.Components;
 
 internal static class DisplayText
 {
+  public static string Bool(bool value) => value ? "true" : "false";
+
   public static string Count(int count, string one, string many) =>
     Number(count) + " " + (count == 1 ? one : many);
 

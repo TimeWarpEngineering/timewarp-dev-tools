@@ -59,12 +59,12 @@ namespace RepositoryMapBuilderLinks_
       {
         ProjectMap projectMap = repositoryMap.Projects.Single(candidateProjectMap => candidateProjectMap.Name == name);
         NodeRoute.ProjectSubPath(projectMap).ShouldBe("projects/" + name);
-        NodeRoute.Match(repositoryMap, "projects/" + name).NodePath.ShouldNotBeNull().ProjectMap.ShouldBe(projectMap);
+        NodeRoute.Match(repositoryMap, "projects/" + name).ShouldBeOfType<NodeRouteMatch.Node>().NodePath.ProjectMap.ShouldBe(projectMap);
         TypeMap clockTypeMap = projectMap.Slices.SelectMany(sliceMap => sliceMap.Types).Single();
         clockTypeMap.FullName.ShouldBe("App.Shared.Clock");
         string link = "types/app-shared-clock" + suffix;
         NodeRoute.TypeSubPath(clockTypeMap).ShouldBe(link);
-        NodePath nodePath = NodeRoute.Match(repositoryMap, link).NodePath.ShouldNotBeNull();
+        NodePath nodePath = NodeRoute.Match(repositoryMap, link).ShouldBeOfType<NodeRouteMatch.Node>().NodePath;
         (nodePath.ProjectMap, nodePath.TypeMap).ShouldBe((projectMap, clockTypeMap));
       }
     }

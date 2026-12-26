@@ -237,8 +237,6 @@
     _ => "initials match",
   };
 
-  private static string Bool(bool value) => value ? "true" : "false";
-
   private static RenderFragment WrapAtSeparators(string text) => renderTreeBuilder =>
   {
     int start = 0;
@@ -276,7 +274,7 @@
     <div class="jump-box" role="dialog" aria-modal="true" aria-label="Jump to a type, route, slice or project" data-qa="repo-explorer-jump"
          data-query="@jumpResult.Query" data-active="@activeIndex" data-total="@jumpResult.Total" data-shown="@hits.Length" @onkeydown="OnBoxKeyDown">
       <div class="jump-query-row">
-        <input type="text" class="jump-input" role="combobox" aria-expanded="@Bool(!hits.IsEmpty)" aria-controls="repo-explorer-jump-list"
+        <input type="text" class="jump-input" role="combobox" aria-expanded="@DisplayText.Bool(!hits.IsEmpty)" aria-controls="repo-explorer-jump-list"
                aria-autocomplete="list" aria-activedescendant="@(activeIndex >= 0 ? OptionId(activeIndex) : null)"
                aria-label="Search types, routes, slices and projects" placeholder="Type a name: CreateRoleHandler, CRH, api/roles…"
                spellcheck="false" autocomplete="off" data-qa="repo-explorer-jump-input"
@@ -289,7 +287,7 @@
         {
           bool scopeOn = Scopes.Contains(jumpKind);
           int count = jumpResult.CountOf(jumpKind);
-          <button type="button" class="jump-scope" aria-pressed="@Bool(scopeOn)" data-qa="repo-explorer-jump-scope" data-kind="@KindName(jumpKind)"
+          <button type="button" class="jump-scope" aria-pressed="@DisplayText.Bool(scopeOn)" data-qa="repo-explorer-jump-scope" data-kind="@KindName(jumpKind)"
                   data-count="@count" title="@(scopeOn ? "Hide" : "Show") @KindLabel(jumpKind).ToLowerInvariant()" @onclick="() => ToggleScope(jumpKind)">
             @KindLabel(jumpKind) <span class="jump-count">@DisplayText.Number(count)</span>
           </button>
@@ -321,7 +319,7 @@
             JumpHit jumpHit = hits[index];
             JumpEntry jumpEntry = jumpHit.JumpEntry;
             bool active = index == activeIndex;
-            <li id="@OptionId(index)" class="jump-result" role="option" aria-selected="@Bool(active)" data-qa="repo-explorer-jump-result"
+            <li id="@OptionId(index)" class="jump-result" role="option" aria-selected="@DisplayText.Bool(active)" data-qa="repo-explorer-jump-result"
                 data-kind="@KindName(jumpEntry.JumpKind)" data-key="@jumpEntry.Key" data-name="@jumpEntry.Name" data-match="@jumpHit.JumpMatch.ToString().ToLowerInvariant()"
                 @onclick="() => OpenAsync(jumpHit)">
               <span class="jump-kind kind-@KindName(jumpEntry.JumpKind)">@KindName(jumpEntry.JumpKind)</span>
