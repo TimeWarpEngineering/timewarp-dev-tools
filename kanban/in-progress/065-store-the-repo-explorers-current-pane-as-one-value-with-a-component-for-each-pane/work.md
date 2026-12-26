@@ -2,6 +2,8 @@
 
 - Implementation under ganda task work 065 on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T21:35:48Z
+- Review round 1 on 2026-12-27: general axis, effort 3, claude-opus-5-6, reviewed 2c8ad72. Result: fix pass needed for M1 to M5 (2 bugs, 2 suggestions, 1 nit). The goal restatement matches the task.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fb672807-e718-407f-becd-2648fc478598, max-turns 200, artifacts verdict.json — 2026-12-26T21:39:35Z
 
 ## Goal (implementer restatement)
 
@@ -15,6 +17,10 @@
 - Share Bool(value) across the tree, the tree row, and the jump box.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
 
 ## Notes
 
