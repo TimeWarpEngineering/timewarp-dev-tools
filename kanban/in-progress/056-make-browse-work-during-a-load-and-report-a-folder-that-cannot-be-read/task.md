@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-explorer-ui-02:** Browse can do nothing when it is used while a repository is loading.
-- [ ] **RR-explorer-core-03:** The browse control shows a folder it cannot read as empty.
+- [x] **RR-explorer-ui-02:** Browse can do nothing when it is used while a repository is loading.
+- [x] **RR-explorer-core-03:** The browse control shows a folder it cannot read as empty.
 
 ## Findings
 
