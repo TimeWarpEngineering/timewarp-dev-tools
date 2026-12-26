@@ -173,7 +173,16 @@ namespace RepoExplorerLargeTree_
           afterEscape.GetProperty("tabStop").GetBoolean().ShouldBeTrue();
           afterEscape.GetProperty("focusVisible").GetBoolean().ShouldBeTrue();
 
-          await page.Keyboard.PressAsync("End");
+          await page.EvaluateAsync
+          (
+            """
+            () => {
+              for (const key of ['End', 'ArrowDown', 'ArrowDown']) {
+                document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+              }
+            }
+            """
+          );
           await WaitForAsync(page, $"() => document.activeElement?.closest('[data-row-index]')?.dataset.rowIndex === '{rowCount - 1}'");
           await WaitForRevealedAsync(page);
           JsonElement atEnd = await ActiveAsync(page);
