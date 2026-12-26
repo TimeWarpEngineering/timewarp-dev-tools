@@ -21,7 +21,7 @@
 
 - Fix pass 2 addressed M1 by sharing immutable related-link groups and testing a slice with a fake contributor. The test dispatches filter input on the renderer to avoid a stale bUnit handler.
 - M2 updated the state and record design comments. M3 added the four missing suite results below.
-
+- Round 2: Done
 ## Notes
 
 The current state properties lacked CloneShared. The page, contributor request and detail pane each resolved the key, and the project pane flattened every slice on each render. The map and catalog are immutable snapshots and toggling a kind replaces the immutable set.
@@ -43,3 +43,9 @@ State actions now share the catalog, collapsed kinds, repository result and rela
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-routes.render.cs` passed 9/9 including route selection.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-generated.render.cs` passed 13/13 including View source.
 - `ganda repo audit --fix` passed 48 checks with zero failures. Advisory warnings remain for build-code-style, pull-request-id-token and the existing _Imports.cs pattern in .editorconfig.
+
+### Review disposition
+
+- Two rounds, effort 1, general reviewer. Disposition: accepted-exceptions, 0 open.
+- Fixed: M1 (bug), M2 (nit), M3 (suggestion). Wontfix: M4 (nit), a leftover clone sentence in the Design region of `related-link.cs`; the rationale is in the disposition.
+- Files: `review/review-framework.md`, `review/round-2/merged.md` (written by the host), `review/disposition.md`.
