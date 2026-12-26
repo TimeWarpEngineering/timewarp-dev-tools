@@ -29,7 +29,7 @@ Make live reload follow folder renames, ignore files outside the solution, and r
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Blocked — open M6, M7
 ## Notes
 
 The current page delegates version checks to DiagramsState.RefreshCatalogActionSet. It already hides Live and shows LiveReloadMessage when the workspace supplies a newer catalog. No page change was needed.
@@ -53,3 +53,7 @@ Diagrams now follows renamed folders, removes models at their old paths, and rea
 - Open: M1 (bug), M2 (suggestion), M3 (suggestion), M4 (nit).
 - Accepted: M5 (suggestion, wontfix). The card fixes the project-folder rule, and no org model is affected today.
 - The findings are in `review/round-1/`.
+- Round 2 (effort 2, axis general) reviewed 77e3fea. Result: fix pass needed.
+- Fixed: M1, M2, M3, M4. Still accepted: M5 (wontfix).
+- Open: M6 (bug, an unreadable .slnx stops live reload for good) and M7 (nit, an outdated Design note on Reload).
+- The findings are in `review/round-2/`.
