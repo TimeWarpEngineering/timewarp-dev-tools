@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-shell-01:** The shell refuses deep links ending in a dotted segment that the contract's `Link` builds.
+- [x] **RR-shell-01:** The shell refuses deep links ending in a dotted segment that the contract's `Link` builds.
 
 ## What to do
 
