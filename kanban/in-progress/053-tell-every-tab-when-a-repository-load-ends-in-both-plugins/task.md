@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-diagrams-03:** Opening or reloading a repository in one tab leaves other tabs on the old one, in both plugins.
-- [ ] **RR-explorer-core-05:** A replaced load runs to the end, and another tab keeps waiting for it.
-- [ ] **RR-explorer-ui-06:** One failed load clears the filter and the open nodes of an unchanged repository.
+- [x] **RR-diagrams-03:** Opening or reloading a repository in one tab leaves other tabs on the old one, in both plugins.
+- [x] **RR-explorer-core-05:** A replaced load runs to the end, and another tab keeps waiting for it.
+- [x] **RR-explorer-ui-06:** One failed load clears the filter and the open nodes of an unchanged repository.
 
 ## What to do
 
