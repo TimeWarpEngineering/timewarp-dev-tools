@@ -47,6 +47,21 @@ internal sealed class DevToolsBuilder(IServiceCollection serviceCollection) : ID
       throw new ArgumentException($"DevTools plugin '{devToolsPlugin.Id}' has no display name.", nameof(devToolsPlugin));
     }
 
+    string icon = devToolsPlugin.Icon;
+    try
+    {
+      _ = PluginIcon.Resolve(icon);
+    }
+    catch (ArgumentException argumentException)
+    {
+      throw new ArgumentException
+      (
+        $"DevTools plugin '{devToolsPlugin.Id}' has unknown icon '{icon}' (FluentUI Regular, size 20).",
+        nameof(devToolsPlugin),
+        argumentException
+      );
+    }
+
     if (devToolsPlugin.RootComponentType is null || !typeof(IComponent).IsAssignableFrom(devToolsPlugin.RootComponentType))
     {
       throw new ArgumentException

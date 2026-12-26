@@ -12,55 +12,57 @@
 // ordinal order without repeats: a slice is a namespace, and its types may sit in more than one
 // folder. Key names the request (kind, root and node) so a view can tell an answer for the node it
 // shows from an answer for one it has left.
+// The closed set lets the compiler check that contributors handle every request kind.
 #endregion
 
 namespace TimeWarp.DevTools;
 
-public enum RelatedNodeKind
+public closed class RelatedLinkRequest
 {
-  Type,
-  Folder,
-}
-
-public sealed class RelatedLinkRequest
-{
-  private RelatedLinkRequest(string repositoryRoot, RelatedNodeKind relatedNodeKind, string? typeFullName, string? declaringFile, IReadOnlyList<string> folders)
-  {
-    RepositoryRoot = repositoryRoot;
-    RelatedNodeKind = relatedNodeKind;
-    TypeFullName = typeFullName;
-    DeclaringFile = declaringFile;
-    Folders = folders;
-  }
+  private RelatedLinkRequest(string repositoryRoot) => RepositoryRoot = repositoryRoot;
 
   public string RepositoryRoot { get; }
 
-  public RelatedNodeKind RelatedNodeKind { get; }
+  public abstract string Key { get; }
 
-  public string? TypeFullName { get; }
+  public sealed class TypeRequest : RelatedLinkRequest
+  {
+    internal TypeRequest(string repositoryRoot, string typeFullName, string? declaringFile) : base(repositoryRoot)
+    {
+      TypeFullName = typeFullName;
+      DeclaringFile = declaringFile;
+    }
 
-  public string? DeclaringFile { get; }
+    public string TypeFullName { get; }
 
-  public IReadOnlyList<string> Folders { get; }
+    public string? DeclaringFile { get; }
 
-  public string Key => RelatedNodeKind == RelatedNodeKind.Type
-    ? "type|" + RepositoryRoot + "|" + TypeFullName + "|" + DeclaringFile
-    : "folder|" + RepositoryRoot + "|" + string.Join("|", Folders);
+    public override string Key => "type|" + RepositoryRoot + "|" + TypeFullName + "|" + DeclaringFile;
+  }
 
-  public static RelatedLinkRequest ForType(string repositoryRoot, string typeFullName, string? declaringFile)
+  public sealed class FoldersRequest : RelatedLinkRequest
+  {
+    internal FoldersRequest(string repositoryRoot, IReadOnlyList<string> folders) : base(repositoryRoot) => Folders = folders;
+
+    public IReadOnlyList<string> Folders { get; }
+
+    public override string Key => "folder|" + RepositoryRoot + "|" + string.Join("|", Folders);
+  }
+
+  public static TypeRequest ForType(string repositoryRoot, string typeFullName, string? declaringFile)
   {
     ArgumentNullException.ThrowIfNull(repositoryRoot);
     ArgumentException.ThrowIfNullOrWhiteSpace(typeFullName);
     string? normalized = declaringFile is null ? null : Normalize(declaringFile);
-    return new RelatedLinkRequest(repositoryRoot, RelatedNodeKind.Type, typeFullName, normalized, []);
+    return new TypeRequest(repositoryRoot, typeFullName, normalized);
   }
 
-  public static RelatedLinkRequest ForFolders(string repositoryRoot, IEnumerable<string> folders)
+  public static FoldersRequest ForFolders(string repositoryRoot, IEnumerable<string> folders)
   {
     ArgumentNullException.ThrowIfNull(repositoryRoot);
     ArgumentNullException.ThrowIfNull(folders);
     string[] normalized = [.. folders.Select(Normalize).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-    return new RelatedLinkRequest(repositoryRoot, RelatedNodeKind.Folder, null, null, normalized);
+    return new FoldersRequest(repositoryRoot, normalized);
   }
 
   private static string Normalize(string path) => path.Replace('\\', '/').Trim('/');

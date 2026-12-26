@@ -102,11 +102,10 @@ namespace RepoExplorerRelatedLinks_
       routedPage.Find("[data-qa=repo-explorer-related] h3").TextContent.ShouldBe("Diagrams");
       routedPage.FindAll("[data-qa=repo-explorer-related-failure]").ShouldBeEmpty();
 
-      RelatedLinkRequest relatedLinkRequest = fakeRelatedLinkContributor.RequestConcurrentQueue.ShouldHaveSingleItem();
-      relatedLinkRequest.RelatedNodeKind.ShouldBe(RelatedNodeKind.Type);
-      relatedLinkRequest.TypeFullName.ShouldBe(OrderFullName);
-      relatedLinkRequest.DeclaringFile.ShouldBe("source/app-domain/orders/order.cs");
-      relatedLinkRequest.RepositoryRoot.ShouldBe(RepositoryRoot);
+      RelatedLinkRequest.TypeRequest typeRequest = fakeRelatedLinkContributor.RequestConcurrentQueue.ShouldHaveSingleItem().ShouldBeOfType<RelatedLinkRequest.TypeRequest>();
+      typeRequest.TypeFullName.ShouldBe(OrderFullName);
+      typeRequest.DeclaringFile.ShouldBe("source/app-domain/orders/order.cs");
+      typeRequest.RepositoryRoot.ShouldBe(RepositoryRoot);
     }
 
     public static async Task SlicePane_Should_AskWithTheSlicesFoldersAndListTheLinks()
@@ -119,10 +118,8 @@ namespace RepoExplorerRelatedLinks_
       routedPage.WaitForAssertion(() => routedPage.Links("Diagrams").ShouldBe(["order-machine|State Machines|/diagrams/state-machine/order", "order-parts|Class Models|/diagrams/class-model/order-parts"]));
       routedPage.FindAll("[data-qa=repo-explorer-pane-type]").Count.ShouldBe(2);
 
-      RelatedLinkRequest relatedLinkRequest = fakeRelatedLinkContributor.RequestConcurrentQueue.ShouldHaveSingleItem();
-      relatedLinkRequest.RelatedNodeKind.ShouldBe(RelatedNodeKind.Folder);
-      relatedLinkRequest.Folders.ShouldBe(["source/app-domain/orders", "source/app-domain/orders/pages"]);
-      relatedLinkRequest.TypeFullName.ShouldBeNull();
+      RelatedLinkRequest.FoldersRequest foldersRequest = fakeRelatedLinkContributor.RequestConcurrentQueue.ShouldHaveSingleItem().ShouldBeOfType<RelatedLinkRequest.FoldersRequest>();
+      foldersRequest.Folders.ShouldBe(["source/app-domain/orders", "source/app-domain/orders/pages"]);
     }
 
     public static async Task NodeWithNoLinks_Should_ShowNoGroup()
@@ -136,7 +133,7 @@ namespace RepoExplorerRelatedLinks_
 
       routedPage.WaitForPane("type");
       routedPage.WaitForAssertion(() => routedPage.Groups().ShouldBeEmpty());
-      routedPage.WaitForAssertion(() => fakeRelatedLinkContributor.RequestConcurrentQueue.Select(relatedLinkRequest => relatedLinkRequest.TypeFullName).ShouldBe([OrderFullName, "App.Features.Billing.Invoice"]));
+      routedPage.WaitForAssertion(() => fakeRelatedLinkContributor.RequestConcurrentQueue.Select(relatedLinkRequest => relatedLinkRequest.ShouldBeOfType<RelatedLinkRequest.TypeRequest>().TypeFullName).ShouldBe([OrderFullName, "App.Features.Billing.Invoice"]));
 
       await routedPage.NavigateAsync(OrdersSlice);
       routedPage.WaitForAssertion(() => routedPage.Groups().ShouldBe(["Diagrams"]));
@@ -306,9 +303,9 @@ namespace RepoExplorerRelatedLinks_
     public static Task<IReadOnlyList<RelatedLink>> OrdersAnswer(RelatedLinkRequest relatedLinkRequest, CancellationToken cancellationToken) =>
       Task.FromResult<IReadOnlyList<RelatedLink>>
       (
-        relatedLinkRequest.TypeFullName == "App.Features.Orders.Order"
+        relatedLinkRequest is RelatedLinkRequest.TypeRequest { TypeFullName: "App.Features.Orders.Order" }
           ? [new RelatedLink("order-machine", "State Machines", "/diagrams/state-machine/order/elements/order")]
-          : relatedLinkRequest.Folders.Contains("source/app-domain/orders")
+          : relatedLinkRequest is RelatedLinkRequest.FoldersRequest foldersRequest && foldersRequest.Folders.Contains("source/app-domain/orders")
             ? [new RelatedLink("order-machine", "State Machines", "/diagrams/state-machine/order"), new RelatedLink("order-parts", "Class Models", "/diagrams/class-model/order-parts")]
             : []
       );

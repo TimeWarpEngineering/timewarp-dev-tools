@@ -57,6 +57,20 @@ namespace PluginHost_
       renderedComponent.FindAll("[data-qa=plugin-nav] a").Select(linkElement => linkElement.GetAttribute("href")).ShouldBe(["calm", "boom", "about"]);
     }
 
+    public static async Task NewSubPath_Should_RecoverWithinSamePlugin()
+    {
+      await using BunitContext bunitContext = NewContext();
+      IRenderedComponent<DevToolsPage> renderedComponent = bunitContext.Render<DevToolsPage>(componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "boom"));
+      renderedComponent.Find("[data-qa=plugin-error]").ShouldNotBeNull();
+      PluginHost pluginHost = renderedComponent.FindComponent<PluginHost>().Instance;
+
+      renderedComponent.Render(componentParameterCollectionBuilder => componentParameterCollectionBuilder.Add(devToolsPage => devToolsPage.PluginId, "boom").Add(devToolsPage => devToolsPage.SubPath, "working"));
+
+      renderedComponent.FindAll("[data-qa=plugin-error]").ShouldBeEmpty();
+      renderedComponent.FindComponent<BoomPage>().Instance.DevToolsPluginContext.SubPath.ShouldBe("working");
+      renderedComponent.FindComponent<PluginHost>().Instance.ShouldBeSameAs(pluginHost);
+    }
+
     public static async Task OtherPlugin_Should_RenderAfterTheThrowingOne()
     {
       await using BunitContext bunitContext = NewContext();
@@ -116,10 +130,15 @@ namespace PluginHost_
 
   public sealed class BoomPage : ComponentBase
   {
+    [CascadingParameter] public DevToolsPluginContext DevToolsPluginContext { get; set; } = null!;
+
     protected override void OnInitialized()
     {
       base.OnInitialized();
-      throw new InvalidOperationException("boom failed");
+      if (DevToolsPluginContext.SubPath != "working")
+      {
+        throw new InvalidOperationException("boom failed");
+      }
     }
   }
 
