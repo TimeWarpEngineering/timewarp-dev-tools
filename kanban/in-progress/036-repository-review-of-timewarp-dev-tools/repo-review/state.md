@@ -18,8 +18,8 @@
 - Challenge replies this run: 7
 - Challenge calls this run: 7 of 192
 - Verified RR-explorer-core-08 round 2: Uphold gpt-6.3-astra challenge/round-2/rr-explorer-core-08.md
-- Decisions: unknown
-- Verification: awaiting RR-shell-01, RR-shell-02, RR-shell-03, RR-shell-04, RR-shell-05, RR-shell-06, RR-shell-07, RR-state-01, RR-state-02, RR-state-03, RR-state-04, RR-state-05, RR-state-06, RR-state-07, RR-state-08, RR-state-09, RR-state-10, RR-state-11, RR-state-12, RR-state-13, RR-state-14, RR-explorer-core-01, RR-explorer-core-02, RR-explorer-core-03, RR-explorer-core-04, RR-explorer-core-05, RR-explorer-core-06, RR-explorer-core-07, RR-explorer-core-08, RR-explorer-core-09, RR-diagrams-01, RR-diagrams-02, RR-diagrams-03, RR-diagrams-04, RR-diagrams-05, RR-diagrams-06, RR-diagrams-07, RR-diagrams-08, RR-diagrams-09, RR-diagrams-10, RR-diagrams-11, RR-diagrams-12, RR-diagrams-13, RR-explorer-ui-01, RR-explorer-ui-02, RR-explorer-ui-03, RR-explorer-ui-04, RR-explorer-ui-06, RR-explorer-ui-07, RR-explorer-ui-08, RR-explorer-ui-10, RR-explorer-ui-11, RR-explorer-ui-12, RR-explorer-ui-13, RR-explorer-ui-14, RR-explorer-ui-15, RR-delivery-01, RR-delivery-02, RR-delivery-03, RR-delivery-04, RR-delivery-05, RR-delivery-06, RR-delivery-07, RR-delivery-08, RR-delivery-09, RR-delivery-10, RR-delivery-11, RR-delivery-12, RR-tests-01, RR-tests-02, RR-tests-03, RR-tests-04, RR-tests-05, RR-tests-06, RR-x-01, RR-x-02
+- Decisions: none
+- Verification: complete
 - Coverage: partial (see coverage.md)
 - Delivery: incomplete
 - Correction not confirmed: 0
@@ -114,18 +114,18 @@
 - Verified RR-shell-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-03
 - Verified RR-shell-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-02
 - Verified RR-shell-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md#RR-shell-01
-- Phase: disposition
+- Phase: recommendations
 - Status: active
-- Next action: Disposition from host Verified receipts only. Mark verification gaps unverified and continue to recommendations.
+- Next action: write recommendations.md and proposed-architecture.md from the Accept and Revise rows in disposition.md, fill the Task column in findings.md, then complete
 - Snapshot: 6fb4871b2 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df
+- Updated: 2026-12-26 by claude-opus-5-6 / ef1f9dae-7283-478b-9847-66987091b764
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 7 | 7 |
 | Files per boundary reviewer | 65 | - |
-| Challenge rounds | 2 | 1 |
+| Challenge rounds | 2 | 2 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -141,6 +141,7 @@
 - 2026-12-23 boundary tests done, claude-opus-5-6 / f8069f35-b0d8-437f-94c7-86be4465ba6c -> boundaries/tests/opus-f8069f35-b0d8-437f-94c7-86be4465ba6c.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / 1962de01-292c-410b-a259-6c619932ba99 -> synthesis.md
 - 2026-12-23 challenge round 1 done, grok-4.7 / 4179438f-6d3b-5c49-92bc-a569d69ac5df -> challenge/round-1/grok-4.7-4179438f-6d3b-5c49-92bc-a569d69ac5df.md
+- 2026-12-26 disposition done, claude-opus-5-6 / ef1f9dae-7283-478b-9847-66987091b764 -> disposition.md
 
 ## Failures
 - 2026-12-23 challenge unit on reviewer-grok failed: grok exited 1
