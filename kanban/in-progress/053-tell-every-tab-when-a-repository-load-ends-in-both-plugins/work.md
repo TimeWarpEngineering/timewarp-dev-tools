@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:04:40Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T19:08:42Z
 - Conflict: verify found origin/master (b655f108d) conflicting in source/timewarp-dev-tools-repo-explorer/repository-explorer.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-26T19:04:42Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4f2c9904-c03d-4cd1-b4c9-8f1c4af3b5f3, max-turns 120, artifacts verdict.json — 2026-12-26T19:11:30Z
 
 ## Goal (implementer restatement)
 
@@ -15,6 +16,10 @@ Tell every tab when a repository load ends, in both plugins.
 - RR-explorer-core-05: A waiting tab moves on when a newer load starts, and the old load still finishes, so that it still enters the recent list.
 - RR-explorer-ui-06: Remember the root of the last map in its own property and compare with that. Navigate to the overview only when the open succeeded and the root changed.
 - Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
 
 ## Notes
 
