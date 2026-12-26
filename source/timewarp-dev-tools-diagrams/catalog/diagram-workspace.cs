@@ -9,14 +9,14 @@
 // shared by every circuit and the prerender, and LatestAsync follows a later Open so a slow earlier
 // load never wins. A missing path, a folder without a .slnx, and a load that throws each become a
 // DiagramCatalogResult message, so the page renders a message and never the shell's error panel.
-// Live reload: after a load, one FileSystemWatcher watches the repository root (subfolders
+// Live reload: before the first read, one FileSystemWatcher watches the repository root (subfolders
 // included). Events are debounced (DiagramsOptions.DebounceMilliseconds): the timer restarts on
 // each event and, when it fires, the changed .cs files are re-read one by one (DiagramCatalogBuilder.
 // Reread) and a project, solution or props change redraws the solution diagrams. Editors
 // that save through a temp file and a rename raise Renamed, which counts as a change of the target.
 // The new catalog replaces Snapshot and CatalogChanged fires on the timer thread; the page marshals
 // it onto its circuit and dispatches a TimeWarp.State action. Start, StopWatching and StartWatching run with
-// GateLock held; StartWatching returns why live reload is off, or null. ReloadLock runs one re-read
+// GateLock held. Events queue until a catalog is available. ReloadLock runs one re-read
 // at a time: an event during a re-read restarts the timer, and its callback waits for the first. A generation number drops a timer that
 // belongs to a repository the page has since left. The watcher is disposed when another repository
 // is opened or reloaded, and when the container disposes this singleton at shutdown. A watcher that
@@ -35,6 +35,9 @@ public sealed class DiagramWorkspace : IDisposable
   private readonly ILogger<DiagramWorkspace> Logger;
   private readonly TimeSpan Debounce;
   private readonly HashSet<string> PendingPaths = new(StringComparer.Ordinal);
+  private readonly HashSet<string> PendingFolders = new(StringComparer.Ordinal);
+  private string? WatchProblem;
+  private bool Overflow;
   private string? RequestedRoot;
   private TaskCompletionSource ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private Task<DiagramCatalogResult>? Current;
@@ -155,19 +158,21 @@ public sealed class DiagramWorkspace : IDisposable
     ReplacementTaskCompletionSource.SetResult();
     ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     StopWatching();
+    WatchProblem = null;
+    Overflow = false;
     SnapshotDiagramCatalogResult = null;
     long generation = ++Generation;
     return Task.Run(async () =>
     {
       DiagramCatalogResult diagramCatalogResult = await LoadAsync(requestedRoot, generation).ConfigureAwait(false);
-      CatalogChanged?.Invoke(diagramCatalogResult);
+      Publish(diagramCatalogResult);
       return diagramCatalogResult;
     });
   }
 
   private async Task<DiagramCatalogResult> LoadAsync(string? requestedRoot, long generation)
   {
-    DiagramCatalogResult diagramCatalogResult = (await BuildAsync(requestedRoot).ConfigureAwait(false)) with { Generation = generation };
+    DiagramCatalogResult diagramCatalogResult = (await BuildAsync(requestedRoot, generation).ConfigureAwait(false)) with { Generation = generation };
     lock (GateLock)
     {
       if (generation != Generation || Disposed)
@@ -175,22 +180,26 @@ public sealed class DiagramWorkspace : IDisposable
         return diagramCatalogResult;
       }
 
-      if (diagramCatalogResult.DiagramCatalog is DiagramCatalog diagramCatalog)
+      if (diagramCatalogResult.DiagramCatalog is null)
       {
-        string? watchProblem = StartWatching(diagramCatalog.RepositoryRoot, generation);
-        if (watchProblem is not null)
-        {
-          diagramCatalogResult = diagramCatalogResult with { DiagramCatalog = diagramCatalog with { LiveReloadMessage = watchProblem } };
-        }
+        StopWatching();
+      }
+      else if (WatchProblem is not null)
+      {
+        diagramCatalogResult = WithWarning(diagramCatalogResult);
       }
 
       SnapshotDiagramCatalogResult = diagramCatalogResult;
+      if (PendingPaths.Count > 0 || PendingFolders.Count > 0 || PendingSolution)
+      {
+        DebounceTimer?.Change(Debounce, Timeout.InfiniteTimeSpan);
+      }
     }
 
     return diagramCatalogResult;
   }
 
-  private async Task<DiagramCatalogResult> BuildAsync(string? requestedRoot)
+  private async Task<DiagramCatalogResult> BuildAsync(string? requestedRoot, long generation)
   {
     if (string.IsNullOrWhiteSpace(requestedRoot))
     {
@@ -219,6 +228,14 @@ public sealed class DiagramWorkspace : IDisposable
 
     try
     {
+      lock (GateLock)
+      {
+        if (generation == Generation && !Disposed)
+        {
+          StartWatching(repositoryRoot, generation);
+        }
+      }
+
       long version = Interlocked.Increment(ref Version);
       DiagramCatalogResult diagramCatalogResult = await DiagramCatalogBuilder.BuildAsync(repositoryRoot, version, CancellationToken.None).ConfigureAwait(false);
       Logger.LogInformation("Diagrams read {RepositoryRoot}: {Count} diagrams.", repositoryRoot, diagramCatalogResult.DiagramCatalog?.Entries.Length ?? 0);
@@ -231,34 +248,72 @@ public sealed class DiagramWorkspace : IDisposable
     }
   }
 
-  private string? StartWatching(string repositoryRoot, long generation)
+  private void StartWatching(string repositoryRoot, long generation)
   {
     try
     {
       FileSystemWatcher fileSystemWatcher = new(repositoryRoot)
       {
         IncludeSubdirectories = true,
-        NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.CreationTime,
+        NotifyFilter = NotifyFilters.DirectoryName | NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.CreationTime,
       };
-      fileSystemWatcher.Changed += (_, fileSystemEventArgs) => OnFileEvent(fileSystemEventArgs.FullPath, generation);
-      fileSystemWatcher.Created += (_, fileSystemEventArgs) => OnFileEvent(fileSystemEventArgs.FullPath, generation);
-      fileSystemWatcher.Deleted += (_, fileSystemEventArgs) => OnFileEvent(fileSystemEventArgs.FullPath, generation);
-      fileSystemWatcher.Renamed += (_, renamedEventArgs) =>
-      {
-        OnFileEvent(renamedEventArgs.OldFullPath, generation);
-        OnFileEvent(renamedEventArgs.FullPath, generation);
-      };
-      fileSystemWatcher.Error += (_, errorEventArgs) => Logger.LogWarning(errorEventArgs.GetException(), "Diagrams file watcher error for {RepositoryRoot}.", repositoryRoot);
-      fileSystemWatcher.EnableRaisingEvents = true;
+      fileSystemWatcher.Changed += (_, fileSystemEventArgs) => OnFileEvent(fileSystemEventArgs, generation);
+      fileSystemWatcher.Created += (_, fileSystemEventArgs) => OnFileEvent(fileSystemEventArgs, generation);
+      fileSystemWatcher.Deleted += (_, fileSystemEventArgs) => OnFileEvent(fileSystemEventArgs, generation);
+      fileSystemWatcher.Renamed += (_, renamedEventArgs) => OnFileEvent(renamedEventArgs, generation);
+      fileSystemWatcher.Error += (_, errorEventArgs) => OnWatcherError(errorEventArgs.GetException(), generation);
       FileSystemWatcher = fileSystemWatcher;
       DebounceTimer = new Timer(_ => OnDebounced(generation), null, Timeout.Infinite, Timeout.Infinite);
-      return null;
+      fileSystemWatcher.EnableRaisingEvents = true;
     }
     catch (Exception exception) when (exception is IOException or ArgumentException or UnauthorizedAccessException or PlatformNotSupportedException)
     {
       Logger.LogWarning(exception, "Diagrams could not watch {RepositoryRoot}; live reload is off.", repositoryRoot);
       StopWatching();
-      return $"Live reload is off: the file watcher could not start ({exception.Message}). Use Reload after an edit.";
+      WatchProblem = $"Live reload is off: the file watcher could not start ({exception.Message}). Use Reload after an edit.";
+    }
+  }
+
+  private DiagramCatalogResult WithWarning(DiagramCatalogResult diagramCatalogResult) =>
+    diagramCatalogResult with { DiagramCatalog = diagramCatalogResult.DiagramCatalog! with { LiveReloadMessage = WatchProblem, Version = Interlocked.Increment(ref Version) } };
+
+  private void OnWatcherError(Exception exception, long generation)
+  {
+    DiagramCatalogResult updatedDiagramCatalogResult;
+    lock (GateLock)
+    {
+      if (generation != Generation || FileSystemWatcher is null)
+      {
+        return;
+      }
+
+      Logger.LogWarning(exception, "Diagrams file watcher error for {RepositoryRoot}.", FileSystemWatcher.Path);
+      StopWatching();
+      Overflow = exception is InternalBufferOverflowException;
+      WatchProblem = Overflow
+        ? "Live reload missed changes. Reloading the repository."
+        : $"Live reload is off: the file watcher failed ({exception.Message}). Use Reload after an edit.";
+      if (SnapshotDiagramCatalogResult is null)
+      {
+        return;
+      }
+
+      updatedDiagramCatalogResult = WithWarning(SnapshotDiagramCatalogResult);
+      SnapshotDiagramCatalogResult = updatedDiagramCatalogResult;
+    }
+
+    Publish(updatedDiagramCatalogResult);
+  }
+
+  private void Publish(DiagramCatalogResult diagramCatalogResult)
+  {
+    CatalogChanged?.Invoke(diagramCatalogResult);
+    lock (GateLock)
+    {
+      if (Overflow && !Disposed && ReferenceEquals(diagramCatalogResult, SnapshotDiagramCatalogResult))
+      {
+        Current = Start(RequestedRoot);
+      }
     }
   }
 
@@ -269,33 +324,80 @@ public sealed class DiagramWorkspace : IDisposable
     DebounceTimer?.Dispose();
     DebounceTimer = null;
     PendingPaths.Clear();
+    PendingFolders.Clear();
     PendingSolution = false;
   }
 
-  private void OnFileEvent(string fullPath, long generation)
+  private void OnFileEvent(FileSystemEventArgs fileSystemEventArgs, long generation)
   {
     lock (GateLock)
     {
-      if (generation != Generation || DebounceTimer is null || SnapshotDiagramCatalogResult?.DiagramCatalog is not DiagramCatalog diagramCatalog)
+      if (generation != Generation || FileSystemWatcher is null || DebounceTimer is null)
       {
         return;
       }
 
-      if (DiagramCatalogBuilder.IsModelFile(diagramCatalog.RepositoryRoot, fullPath))
-      {
-        PendingPaths.Add(fullPath);
-      }
-      else if (SolutionExtensions.Any(extension => fullPath.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
-        && !fullPath.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
-      {
-        PendingSolution = true;
-      }
-      else
-      {
-        return;
-      }
+      string root = FileSystemWatcher.Path;
+      bool queued = fileSystemEventArgs is RenamedEventArgs renamedEventArgs
+        && QueuePath(root, renamedEventArgs.OldFullPath, WatcherChangeTypes.Deleted);
 
-      DebounceTimer.Change(Debounce, Timeout.InfiniteTimeSpan);
+      queued |= QueuePath(root, fileSystemEventArgs.FullPath, fileSystemEventArgs.ChangeType);
+      if (queued && SnapshotDiagramCatalogResult is not null)
+      {
+        DebounceTimer.Change(Debounce, Timeout.InfiniteTimeSpan);
+      }
+    }
+  }
+
+  private bool QueuePath(string root, string path, WatcherChangeTypes watcherChangeTypes)
+  {
+    bool folder = watcherChangeTypes == WatcherChangeTypes.Deleted || (watcherChangeTypes != WatcherChangeTypes.Changed && Directory.Exists(path));
+    if (folder && DiagramCatalogBuilder.IsModelFolder(root, path))
+    {
+      PendingFolders.Add(path);
+      if (watcherChangeTypes != WatcherChangeTypes.Deleted)
+      {
+        return true;
+      }
+    }
+
+    if (DiagramCatalogBuilder.IsModelFile(root, path))
+    {
+      PendingPaths.Add(path);
+      return true;
+    }
+    else if (SolutionExtensions.Any(extension => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+      && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+    {
+      PendingSolution = true;
+      return true;
+    }
+
+    return PendingFolders.Contains(path);
+  }
+
+  private static IEnumerable<string> ModelFiles(DiagramCatalog diagramCatalog, string folder)
+  {
+    if (!Directory.Exists(folder) || !DiagramCatalogBuilder.IsModelFolder(diagramCatalog.RepositoryRoot, folder)
+      || (File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
+    {
+      yield break;
+    }
+
+    foreach (string file in Directory.EnumerateFiles(folder))
+    {
+      if (DiagramCatalogBuilder.IsLiveModelFile(diagramCatalog, file))
+      {
+        yield return file;
+      }
+    }
+
+    foreach (string child in Directory.EnumerateDirectories(folder))
+    {
+      foreach (string file in ModelFiles(diagramCatalog, child))
+      {
+        yield return file;
+      }
     }
   }
 
@@ -309,7 +411,8 @@ public sealed class DiagramWorkspace : IDisposable
 
   private void Reread(long generation)
   {
-    string[] paths;
+    HashSet<string> paths;
+    string[] folders;
     bool solution;
     DiagramCatalogResult? diagramCatalogResult;
     lock (GateLock)
@@ -319,21 +422,37 @@ public sealed class DiagramWorkspace : IDisposable
         return;
       }
 
-      paths = [.. PendingPaths.Order(StringComparer.Ordinal)];
+      paths = new(PendingPaths, StringComparer.Ordinal);
+      folders = [.. PendingFolders];
+      PendingFolders.Clear();
       solution = PendingSolution;
       PendingPaths.Clear();
       PendingSolution = false;
       diagramCatalogResult = SnapshotDiagramCatalogResult;
     }
 
-    if (diagramCatalogResult?.DiagramCatalog is not DiagramCatalog diagramCatalog || (paths.Length == 0 && !solution))
+    if (diagramCatalogResult?.DiagramCatalog is not DiagramCatalog diagramCatalog)
     {
       return;
     }
 
     try
     {
-      foreach (string path in paths)
+      foreach (string folder in folders)
+      {
+        paths.UnionWith(diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram)
+          .Select(diagramEntry => diagramEntry.FilePath).OfType<string>().Where(path => DiagramCatalogBuilder.IsUnder(folder, path)));
+        try
+        {
+          paths.UnionWith(ModelFiles(diagramCatalog, folder));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+          Logger.LogWarning(exception, "Diagrams could not scan {Folder}.", folder);
+        }
+      }
+
+      foreach (string path in paths.Order(StringComparer.Ordinal))
       {
         diagramCatalog = DiagramCatalogBuilder.Reread(diagramCatalog, path, Interlocked.Increment(ref Version));
       }
@@ -349,10 +468,15 @@ public sealed class DiagramWorkspace : IDisposable
       return;
     }
 
+    if (ReferenceEquals(diagramCatalog, diagramCatalogResult.DiagramCatalog))
+    {
+      return;
+    }
+
     DiagramCatalogResult updatedDiagramCatalogResult = diagramCatalogResult with { DiagramCatalog = diagramCatalog };
     lock (GateLock)
     {
-      if (generation != Generation)
+      if (generation != Generation || Disposed || !ReferenceEquals(diagramCatalogResult, SnapshotDiagramCatalogResult))
       {
         return;
       }
@@ -360,7 +484,7 @@ public sealed class DiagramWorkspace : IDisposable
       SnapshotDiagramCatalogResult = updatedDiagramCatalogResult;
     }
 
-    Logger.LogInformation("Diagrams live reload: {Count} file(s) re-read, version {Version}.", paths.Length + (solution ? 1 : 0), diagramCatalog.Version);
+    Logger.LogInformation("Diagrams live reload: {Count} file(s) re-read, version {Version}.", paths.Count + (solution ? 1 : 0), diagramCatalog.Version);
     CatalogChanged?.Invoke(updatedDiagramCatalogResult);
   }
 }

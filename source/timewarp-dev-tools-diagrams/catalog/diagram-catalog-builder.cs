@@ -85,6 +85,11 @@ public sealed class DiagramCatalogBuilder
   {
     ArgumentNullException.ThrowIfNull(diagramCatalog);
     ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+    if (!IsLiveModelFile(diagramCatalog, filePath))
+    {
+      return diagramCatalog;
+    }
+
     string relativePath = DiagramReferences.RelativePath(diagramCatalog.RepositoryRoot, filePath);
     DiagramEntry[] previousDiagramEntries = [.. diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram && diagramEntry.RelativePath == relativePath)];
     bool exists = File.Exists(filePath);
@@ -136,6 +141,17 @@ public sealed class DiagramCatalogBuilder
     return diagramCatalog with { Entries = diagramEntries, Version = version };
   }
 
+  internal static bool IsLiveModelFile(DiagramCatalog diagramCatalog, string filePath) =>
+    IsModelFile(diagramCatalog.RepositoryRoot, filePath)
+    && diagramCatalog.ProjectPaths.Any(projectPath => IsUnder(Path.GetDirectoryName(projectPath)!, filePath));
+
+  internal static bool IsUnder(string folder, string filePath)
+  {
+    string relative = Path.GetRelativePath(folder, filePath);
+    return !Path.IsPathRooted(relative) && relative != ".." && relative != "."
+      && !relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+  }
+
   public static bool IsModelFile(string repositoryRoot, string filePath)
   {
     if (!filePath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
@@ -143,14 +159,24 @@ public sealed class DiagramCatalogBuilder
       return false;
     }
 
-    string relativePath = Path.GetRelativePath(repositoryRoot, filePath);
+    return IsModelFolder(repositoryRoot, Path.GetDirectoryName(Path.GetFullPath(filePath))!);
+  }
+
+  internal static bool IsModelFolder(string repositoryRoot, string folder)
+  {
+    string relativePath = Path.GetRelativePath(repositoryRoot, folder);
+    if (relativePath == ".")
+    {
+      return true;
+    }
+
     if (relativePath.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relativePath))
     {
       return false;
     }
 
     string[] segments = relativePath.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
-    return !segments[..^1].Any(segment => segment.StartsWith('.') || segment.Equals("bin", StringComparison.OrdinalIgnoreCase) || segment.Equals("obj", StringComparison.OrdinalIgnoreCase));
+    return !segments.Any(segment => segment.StartsWith('.') || segment.Equals("bin", StringComparison.OrdinalIgnoreCase) || segment.Equals("obj", StringComparison.OrdinalIgnoreCase));
   }
 
   private List<DiagramEntry> ReadSolution(string repositoryRoot, string solutionPath, IEnumerable<string> projectPaths)

@@ -1,0 +1,33 @@
+## Session
+
+- Implementation by Codex in the task 054 claim on 2026-12-27.
+
+## Goal (implementer restatement)
+
+Make live reload follow folder renames, ignore files outside the solution, and report a failed watcher
+
+- **RR-diagrams-01:** Live reload misses a renamed folder, and then lists its models twice.
+- **RR-diagrams-02:** When the file watcher fails, the page still says "Live".
+- **RR-diagrams-05:** Live reload adds models that are not in the solution.
+- A watcher failure must publish a catalog with a higher version, because the page ignores any other. Setting the message alone does nothing.
+- **Fix:** Ask for folder events, remove the entries under the old folder, and read the model files under the new one.
+- **Fix:** Publish a catalog with a higher version that carries the warning, including for errors during startup. Reload after an overflow, and queue changes that arrive during the first read. Setting the message and raising `CatalogChanged` is not enough.
+- **Fix:** accept a live file only when it sits under the folder of one of `DiagramCatalog.ProjectPaths`. New files in a project still appear.
+- Check that each place still looks as described before changing it. The review read snapshot 6fb4871b2.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+The current page delegates version checks to DiagramsState.RefreshCatalogActionSet. It already hides Live and shows LiveReloadMessage when the workspace supplies a newer catalog. No page change was needed.
+
+## Results
+
+Diagrams now follows renamed folders, removes models at their old paths, and reads new files only under solution project folders. The watcher queues edits during the first read. Failures publish a newer catalog with a warning, and buffer overflow triggers a full reload with a fresh watcher.
+
+### How to validate
+
+- Smoke — Rename a nested model folder in a watched project. Copy a model into a sibling folder outside the project and then into the project.
+- Expect — Each moved model appears once under its new path. Only the copy inside the project appears. The focused tests also raise watcher errors during startup and after loading to verify warning versions and recovery after overflow.
+- `./bin/dev build` passed with zero warnings and zero errors after correcting nullable paths, naming and comment diagnostics.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all seven tests.
+- `ganda repo audit --fix` passed 48 checks with no failures and three advisories covering build style enforcement, OIDC permissions and the unmatched _Imports.cs pattern.
