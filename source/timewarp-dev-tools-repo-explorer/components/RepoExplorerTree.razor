@@ -180,7 +180,7 @@
     }
   }
 
-  private Task FilterAsync(ChangeEventArgs changeEventArgs) => RepoExplorerState.SetFilter(changeEventArgs.Value as string ?? "");
+  private Task FilterAsync(string? filter) => RepoExplorerState.SetFilter(filter ?? "");
 
   private async Task OnFilterKeyDownAsync(KeyboardEventArgs keyboardEventArgs)
   {
@@ -277,7 +277,7 @@
     <div class="filter-row">
       <input type="search" class="filter" placeholder="Filter routes, projects, slices, types (/)" aria-label="Filter routes, projects, slices and types by name"
              aria-keyshortcuts="/" spellcheck="false" autocomplete="off" data-qa="repo-explorer-filter"
-             value="@RepoExplorerState.Filter" @oninput="FilterAsync" @onkeydown="OnFilterKeyDownAsync" />
+             @bind:get="RepoExplorerState.Filter" @bind:set="FilterAsync" @bind:event="oninput" @onkeydown="OnFilterKeyDownAsync" />
       @if (RepoExplorerState.Filter.Length > 0)
       {
         <button type="button" class="filter-clear" data-qa="repo-explorer-filter-clear" title="Clear the filter (Escape)" @onclick="ClearFilterAsync">Clear</button>

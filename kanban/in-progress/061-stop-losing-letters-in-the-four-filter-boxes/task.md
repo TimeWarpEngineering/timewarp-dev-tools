@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-explorer-ui-01:** Typing quickly in any of the four filter boxes can lose letters.
+- [x] **RR-explorer-ui-01:** Typing quickly in any of the four filter boxes can lose letters.
 
 ## What to do
 
