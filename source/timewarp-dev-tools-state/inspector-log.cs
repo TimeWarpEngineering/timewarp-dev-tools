@@ -9,7 +9,6 @@
 // snapshots. Resume publishes the fork, including snapshots whose rows have already rolled off.
 // Each store keeps its original sequence and latest snapshots until Clear or store eviction.
 // MaxStores must fit every visible store. Eviction favors discarded prerender requests.
-// A caller can ask about another state at this sequence. Only the row's own diff is cached.
 // RecordOversizedBatch counts span posts refused with HTTP 413. It adds no row, so it raises
 // Changed even while paused.
 // Clear drops visible spans and the pause buffer and resets the refusal count.
@@ -126,26 +125,6 @@ public sealed class InspectorLog
     {
       actionLogEntry = Find(sequence);
       return actionLogEntry is not null;
-    }
-  }
-
-  public bool TryGetPreviousSnapshot(string stateTypeName, long sequence, out FoldedState? foldedState)
-  {
-    ArgumentNullException.ThrowIfNull(stateTypeName);
-    lock (Sync)
-    {
-      ActionLogEntry? actionLogEntry = Find(sequence);
-      if (actionLogEntry is null || stateTypeName.Length == 0)
-      {
-        foldedState = null;
-        return false;
-      }
-
-      foldedState = string.Equals(actionLogEntry.StateTypeName, stateTypeName, StringComparison.Ordinal)
-        ? actionLogEntry.PreviousFoldedState
-        : FoldThroughLocked(actionLogEntry).FirstOrDefault(candidateFoldedState =>
-          string.Equals(candidateFoldedState.StateTypeName, stateTypeName, StringComparison.Ordinal));
-      return foldedState is not null;
     }
   }
 
