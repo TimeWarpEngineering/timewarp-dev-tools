@@ -16,7 +16,7 @@
 // repository's list. ListHidden collapses the whole sidebar.
 // Deep links (task 028): RouteSubPath is the plugin sub-path last followed (null before the first
 // FollowRoute), RouteMessage the not-found note for it, SelectedElement the drawn element it names.
-// With a non-empty RouteSubPath, Adopt matches it again on every new catalog (DiagramRoute), so a
+// With a non-empty RouteSubPath, Adopt matches it again on each catalog of the same repository (DiagramRoute), so a
 // live reload or Reload keeps the diagram the URL names, and a URL whose diagram is gone shows the
 // note instead of another diagram. The empty sub-path is the default selection Adopt picks.
 // Following the empty sub-path keeps a selection that is still in the catalog when the route before
@@ -34,6 +34,10 @@ namespace TimeWarp.DevTools.Diagrams.Features.Diagrams;
 public sealed partial class DiagramsState : State<DiagramsState>
 {
   public DiagramCatalogResult? DiagramCatalogResult { get; private set; }
+
+  public string? LastDrawnRoot { get; private set; }
+
+  public DiagramCatalogResult? FailedDiagramCatalogResult { get; private set; }
 
   public bool Loading { get; private set; }
 
@@ -65,6 +69,8 @@ public sealed partial class DiagramsState : State<DiagramsState>
   public override void Initialize()
   {
     DiagramCatalogResult = null;
+    LastDrawnRoot = null;
+    FailedDiagramCatalogResult = null;
     Loading = false;
     FolderListing = null;
     SelectedId = null;
@@ -79,8 +85,17 @@ public sealed partial class DiagramsState : State<DiagramsState>
     RepositoryMap = null;
   }
 
+  private void ClearSelection()
+  {
+    RouteSubPath = "";
+    SelectedId = null;
+    RouteMessage = null;
+    SelectedElement = null;
+  }
+
   private void Adopt(DiagramCatalogResult diagramCatalogResult)
   {
+    FailedDiagramCatalogResult = null;
     DiagramCatalogResult = diagramCatalogResult;
     DiagramCatalog? diagramCatalog = diagramCatalogResult.DiagramCatalog;
     if (diagramCatalog is null)
@@ -88,6 +103,12 @@ public sealed partial class DiagramsState : State<DiagramsState>
       return;
     }
 
+    if (LastDrawnRoot is not null && !RepositoryRoots.AreEqual(LastDrawnRoot, diagramCatalog.RepositoryRoot))
+    {
+      ClearSelection();
+    }
+
+    LastDrawnRoot = diagramCatalog.RepositoryRoot;
     if (!string.IsNullOrEmpty(RouteSubPath))
     {
       ApplyRoute(diagramCatalog, RouteSubPath);

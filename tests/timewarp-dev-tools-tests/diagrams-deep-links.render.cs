@@ -56,6 +56,7 @@ namespace DiagramsDeepLinks_
   using Microsoft.Extensions.Hosting;
   using TimeWarp.DevTools;
   using TimeWarp.DevTools.Diagrams;
+  using TimeWarp.DevTools.Diagrams.Catalog;
   using TimeWarp.DevTools.Diagrams.Components;
   using TimeWarp.DevTools.Diagrams.Components.Pages;
   using TimeWarp.DevTools.Diagrams.TestProviders;
@@ -161,6 +162,22 @@ namespace DiagramsDeepLinks_
 
       routedPage.WaitForAssertion(() => routedPage.FindAll("[data-qa=diagrams-item]").Count.ShouldBe(3));
       routedPage.FindAll("[data-qa=diagrams-toggle-list]").ShouldBeEmpty();
+    }
+
+    public static async Task AnotherTabOpeningADifferentRepository_Should_ClearTheDiagramLink()
+    {
+      await using BunitContext bunitContext = DeepLinksHost.NewContext(withRepoExplorer: false);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, ClassModel + "/elements/lock");
+      routedPage.WaitForSelected("door-parts");
+
+      DiagramWorkspace diagramWorkspace = bunitContext.Services.GetRequiredService<DiagramWorkspace>();
+      await diagramWorkspace.OpenAsync(DeepLinksHost.Fixture("many-repository"));
+
+      routedPage.WaitForAssertion(() => routedPage.Url.ShouldBe("/diagrams"));
+      await routedPage.FollowAsync();
+      routedPage.WaitForSelected("credit-hold");
+      routedPage.FindAll("[data-qa=diagrams-element]").ShouldBeEmpty();
+      routedPage.FindAll("[data-qa=diagrams-not-found]").ShouldBeEmpty();
     }
 
     public static async Task OpenFromANonDefaultSelection_Should_ShowTheBareUrlAndTheDefaultDiagram()

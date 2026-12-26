@@ -160,7 +160,10 @@ namespace RepositoryExplorerRecent_
       RepositoryExplorer repositoryExplorer = Create(null, mappingRepositoryLoader);
 
       Task<RepositoryExplorerResult> earlierLoad = repositoryExplorer.OpenAsync(earlier);
+      Task<RepositoryExplorerResult> waiting = repositoryExplorer.LatestAsync(earlierLoad);
       (await repositoryExplorer.OpenAsync(later).WaitAsync(Wait)).RepositoryMap.ShouldNotBeNull();
+      (await waiting.WaitAsync(Wait)).RepositoryRoot.ShouldBe(later);
+      earlierLoad.IsCompleted.ShouldBeFalse();
       mappingRepositoryLoader.Release(earlier);
       (await earlierLoad.WaitAsync(Wait)).RepositoryMap.ShouldNotBeNull();
 

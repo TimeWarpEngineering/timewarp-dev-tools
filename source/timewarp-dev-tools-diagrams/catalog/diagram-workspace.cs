@@ -3,6 +3,7 @@
 #endregion
 
 #region Design
+// A replacement wakes LatestAsync without cancelling the previous load. Completion callbacks read the current snapshot on the circuit.
 // The same shape as the Repo Explorer's RepositoryExplorer: the first repository is the configured
 // one, OpenAsync replaces it for the life of the host (in memory only), one load per repository is
 // shared by every circuit and the prerender, and LatestAsync follows a later Open so a slow earlier
@@ -35,6 +36,7 @@ public sealed class DiagramWorkspace : IDisposable
   private readonly TimeSpan Debounce;
   private readonly HashSet<string> PendingPaths = new(StringComparer.Ordinal);
   private string? RequestedRoot;
+  private TaskCompletionSource ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private Task<DiagramCatalogResult>? Current;
   private DiagramCatalogResult? SnapshotDiagramCatalogResult;
   private FileSystemWatcher? FileSystemWatcher;
@@ -116,24 +118,26 @@ public sealed class DiagramWorkspace : IDisposable
   public async Task<DiagramCatalogResult> LatestAsync(Task<DiagramCatalogResult> started)
   {
     ArgumentNullException.ThrowIfNull(started);
-    Task<DiagramCatalogResult> awaited = started;
     while (true)
     {
-      DiagramCatalogResult diagramCatalogResult = await awaited.ConfigureAwait(false);
-      Task<DiagramCatalogResult>? current;
-      DiagramCatalogResult? snapshotDiagramCatalogResult;
+      Task replaced;
       lock (GateLock)
       {
-        current = Current;
-        snapshotDiagramCatalogResult = SnapshotDiagramCatalogResult;
+        started = Current ?? started;
+        replaced = ReplacementTaskCompletionSource.Task;
       }
 
-      if (current is null || ReferenceEquals(current, awaited))
+      if (await Task.WhenAny(started, replaced).ConfigureAwait(false) == started)
       {
-        return snapshotDiagramCatalogResult ?? diagramCatalogResult;
+        DiagramCatalogResult diagramCatalogResult = await started.ConfigureAwait(false);
+        lock (GateLock)
+        {
+          if (ReferenceEquals(replaced, ReplacementTaskCompletionSource.Task))
+          {
+            return SnapshotDiagramCatalogResult ?? diagramCatalogResult;
+          }
+        }
       }
-
-      awaited = current;
     }
   }
 
@@ -148,15 +152,22 @@ public sealed class DiagramWorkspace : IDisposable
 
   private Task<DiagramCatalogResult> Start(string? requestedRoot)
   {
+    ReplacementTaskCompletionSource.SetResult();
+    ReplacementTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     StopWatching();
     SnapshotDiagramCatalogResult = null;
     long generation = ++Generation;
-    return Task.Run(() => LoadAsync(requestedRoot, generation));
+    return Task.Run(async () =>
+    {
+      DiagramCatalogResult diagramCatalogResult = await LoadAsync(requestedRoot, generation).ConfigureAwait(false);
+      CatalogChanged?.Invoke(diagramCatalogResult);
+      return diagramCatalogResult;
+    });
   }
 
   private async Task<DiagramCatalogResult> LoadAsync(string? requestedRoot, long generation)
   {
-    DiagramCatalogResult diagramCatalogResult = await BuildAsync(requestedRoot).ConfigureAwait(false);
+    DiagramCatalogResult diagramCatalogResult = (await BuildAsync(requestedRoot).ConfigureAwait(false)) with { Generation = generation };
     lock (GateLock)
     {
       if (generation != Generation || Disposed)

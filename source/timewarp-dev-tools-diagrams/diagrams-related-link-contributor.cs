@@ -15,11 +15,8 @@
 // repository on screen that brought only a message (it threw, its loader failed, it has no .slnx)
 // throws with that message, so the Repo Explorer shows the group's failure note instead of
 // silently dropping the group. Roots compare as DiagramTypeLink compares them.
-// LinksChanged fires when the workspace's live reload replaces the catalog (CatalogChanged), and
-// when a load this contributor awaited finishes after it was asked: the Repo Explorer gives up on a
-// slow answer after its time-out and shows a note, so the finished load makes it ask again. Both run
-// on worker threads; the Repo Explorer page marshals them onto its circuit. Dispose unsubscribes;
-// the container disposes this singleton at shutdown.
+// The workspace announces every load and live edit, including a load that outlasted a link request.
+// Only the current snapshot can change the links.
 #endregion
 
 namespace TimeWarp.DevTools.Diagrams;
@@ -46,11 +43,6 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
   {
     ArgumentNullException.ThrowIfNull(relatedLinkRequest);
     Task<DiagramCatalogResult> latest = DiagramWorkspace.LatestAsync(DiagramWorkspace.GetAsync());
-    if (!latest.IsCompleted)
-    {
-      _ = latest.ContinueWith(_ => LinksChanged?.Invoke(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-    }
-
     DiagramCatalogResult diagramCatalogResult = await latest.WaitAsync(cancellationToken).ConfigureAwait(false);
     if (diagramCatalogResult.DiagramCatalog is not DiagramCatalog diagramCatalog)
     {
@@ -87,5 +79,11 @@ public sealed class DiagramsRelatedLinkContributor : IRelatedLinkContributor, ID
 
   public void Dispose() => DiagramWorkspace.CatalogChanged -= OnCatalogChanged;
 
-  private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult) => LinksChanged?.Invoke();
+  private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult)
+  {
+    if (ReferenceEquals(diagramCatalogResult, DiagramWorkspace.LatestDiagramCatalogResult))
+    {
+      LinksChanged?.Invoke();
+    }
+  }
 }

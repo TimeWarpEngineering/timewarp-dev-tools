@@ -89,6 +89,42 @@ namespace RepoExplorerRoutes_
       await Task.CompletedTask;
     }
 
+    public static async Task ReloadAfterFirstLoadFailed_Should_FollowTheOriginalTypeLink()
+    {
+      string root = Path.Combine(RepositoryRoot, "repaired");
+      await using BunitContext bunitContext = RoutesHost.NewContext(root);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, OrderQuery, expectFailure: true);
+
+      Directory.CreateDirectory(root);
+      await routedPage.ClickAsync("reload");
+
+      routedPage.WaitForPane("type");
+      routedPage.Url.ShouldBe("/repo-explorer/" + OrderQuery);
+      routedPage.Find("[data-qa=repo-explorer-pane-title]").TextContent.ShouldBe("App.Features.Orders.GetOrder.Query");
+    }
+
+    public static async Task ReopeningAfterFailure_Should_KeepTheFilterOpenProjectAndLink()
+    {
+      await using BunitContext bunitContext = RoutesHost.NewContext(RepositoryRoot);
+      RoutedPage routedPage = RoutedPage.Render(bunitContext, "");
+      await routedPage.ClickNodeAsync("project:source/app-domain/app-domain.csproj");
+      await routedPage.FollowAsync();
+      await routedPage.InputAsync("filter", "Order");
+      await routedPage.ClickAsync("change");
+      await routedPage.InputAsync("path", Path.Combine(RepositoryRoot, "missing"));
+      await routedPage.ClickAsync("open");
+      routedPage.WaitForAssertion(() => routedPage.Find("[data-qa=repo-explorer-message]").TextContent.ShouldContain("missing"));
+
+      await routedPage.InputAsync("path", RepositoryRoot);
+      await routedPage.ClickAsync("open");
+
+      routedPage.WaitForPane("project");
+      routedPage.Url.ShouldBe("/repo-explorer/projects/app-domain");
+      routedPage.Find("[data-qa=repo-explorer-filter]").GetAttribute("value").ShouldBe("Order");
+      await routedPage.ClickAsync("filter-clear");
+      routedPage.Node("project:source/app-domain/app-domain.csproj").GetAttribute("aria-expanded").ShouldBe("true");
+    }
+
     public static async Task ColdTypeLink_Should_ShowTheTypePaneAndOpenTheTreeToIt()
     {
       await using BunitContext bunitContext = RoutesHost.NewContext(RepositoryRoot);
@@ -277,7 +313,7 @@ namespace RepoExplorerRoutes_
     private readonly IRenderedComponent<CascadingValue<DevToolsPluginContext>> RenderedComponent;
     private readonly NavigationManager NavigationManager;
 
-    private RoutedPage(BunitContext bunitContext, string subPath)
+    private RoutedPage(BunitContext bunitContext, string subPath, bool expectFailure)
     {
       NavigationManager = bunitContext.Services.GetRequiredService<NavigationManager>();
       NavigationManager.NavigateTo(Link(subPath));
@@ -287,14 +323,15 @@ namespace RepoExplorerRoutes_
           .Add(cascadingValue => cascadingValue.Value, new DevToolsPluginContext(RepoExplorerPlugin, subPath))
           .AddChildContent<RepoExplorerPage>()
       );
-      RenderedComponent.WaitForAssertion(() => RenderedComponent.Find("[data-qa=repo-explorer-tree]").ShouldNotBeNull(), Wait);
+      string selector = expectFailure ? "[data-qa=repo-explorer-message]" : "[data-qa=repo-explorer-tree]";
+      RenderedComponent.WaitForAssertion(() => RenderedComponent.Find(selector).ShouldNotBeNull(), Wait);
     }
 
     public string Url => "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
 
     public int HistoryCount => ((Bunit.TestDoubles.BunitNavigationManager)NavigationManager).History.Count;
 
-    public static RoutedPage Render(BunitContext bunitContext, string subPath) => new(bunitContext, subPath);
+    public static RoutedPage Render(BunitContext bunitContext, string subPath, bool expectFailure = false) => new(bunitContext, subPath, expectFailure);
 
     public IElement Find(string selector) => RenderedComponent.Find(selector);
 
@@ -312,6 +349,11 @@ namespace RepoExplorerRoutes_
 
     public string[] Crumbs() =>
       [.. FindAll("[data-qa=repo-explorer-crumb]").Select(element => $"{element.GetAttribute("data-crumb")}={element.TextContent}={element.GetAttribute("href")}")];
+
+    public Task ClickAsync(string control) => RenderedComponent.InvokeAsync(() => Find($"[data-qa=repo-explorer-{control}]").ClickAsync(new()));
+
+    public Task InputAsync(string control, string value) =>
+      RenderedComponent.InvokeAsync(() => Find($"[data-qa=repo-explorer-{control}]").InputAsync(new ChangeEventArgs { Value = value }));
 
     public Task ClickNodeAsync(string nodeKey) => RenderedComponent.InvokeAsync(() => Node(nodeKey).ClickAsync(new()));
 

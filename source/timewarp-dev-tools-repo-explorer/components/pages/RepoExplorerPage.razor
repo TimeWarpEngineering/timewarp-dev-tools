@@ -83,6 +83,7 @@
     if (RendererInfo.IsInteractive)
     {
       RepositoryExplorer.LoadStatusChanged += OnLoadStatusChanged;
+      RepositoryExplorer.LoadCompleted += OnLoadCompleted;
       foreach (IRelatedLinkContributor relatedLinkContributor in RelatedLinkContributors)
       {
         relatedLinkContributor.LinksChanged += OnRelatedLinksChanged;
@@ -102,6 +103,7 @@
     if (Subscribed)
     {
       RepositoryExplorer.LoadStatusChanged -= OnLoadStatusChanged;
+      RepositoryExplorer.LoadCompleted -= OnLoadCompleted;
       foreach (IRelatedLinkContributor relatedLinkContributor in RelatedLinkContributors)
       {
         relatedLinkContributor.LinksChanged -= OnRelatedLinksChanged;
@@ -113,6 +115,20 @@
     base.Dispose();
     GC.SuppressFinalize(this);
   }
+
+  private void OnLoadCompleted() => _ = InvokeAsync(async () =>
+  {
+    if (!Subscribed || IsLoading)
+    {
+      return;
+    }
+
+    string? previousRoot = RepoExplorerState.LastMappedRoot;
+    string previousDraft = RepoExplorerState.RepositoryExplorerResult?.RepositoryRoot ?? "";
+    await RepoExplorerState.RefreshRepository();
+    SetPathDraftFromResult(previousDraft, PathDraft);
+    await SettleRepositoryAsync(previousRoot);
+  });
 
   private void OnLoadStatusChanged() =>
     _ = InvokeAsync(() => RepoExplorerState.RefreshLoadStatus());
@@ -181,10 +197,17 @@
     }
 
     string startingPathDraft = PathDraft;
+    string? previousRoot = RepoExplorerState.LastMappedRoot;
     await RepoExplorerState.StartLoading();
     await RepoExplorerState.OpenRepository(repositoryRoot);
     SetPathDraftFromResult(startingPathDraft, repositoryRoot);
-    if (SubPath.Length > 0)
+    await SettleRepositoryAsync(previousRoot);
+  }
+
+  private async Task SettleRepositoryAsync(string? previousRoot)
+  {
+    if (previousRoot is not null && SubPath.Length > 0 && RepoExplorerState.RepositoryExplorerResult?.RepositoryMap is RepositoryMap repositoryMap
+      && !RepositoryRoots.AreEqual(previousRoot, repositoryMap.RepositoryRoot))
     {
       await RepoExplorerState.NavigateToNode(BasePath);
     }
@@ -220,10 +243,10 @@
       return;
     }
 
+    string? previousRoot = RepoExplorerState.LastMappedRoot;
     await RepoExplorerState.StartLoading();
     await RepoExplorerState.ReloadRepository();
-    await FollowRouteAsync();
-    await AskRelatedLinksAsync(force: false);
+    await SettleRepositoryAsync(previousRoot);
   }
 
   private Task BrowseAsync() =>
@@ -391,6 +414,21 @@
       </div>
     }
   </header>
+  @if (!loading && RepoExplorerState.FailedRepositoryExplorerResult is { } failedRepositoryExplorerResult)
+  {
+    <p class="message" role="status" data-qa="repo-explorer-out-of-date">
+      This view is out of date.
+      @if (failedRepositoryExplorerResult.RepositoryRoot is string failedRoot)
+      {
+        <text>Another tab could not load <strong>@failedRoot</strong>. Reload retries the failed path.</text>
+      }
+      else
+      {
+        <text>Another tab opened an empty path. Click <strong>Change repository…</strong> to enter a repository path.</text>
+      }
+      This view still shows the last repository that loaded.
+    </p>
+  }
 
   @if (loading && RepoExplorerState.RepositoryLoadStatus is RepositoryLoadStatus repositoryLoadStatus)
   {

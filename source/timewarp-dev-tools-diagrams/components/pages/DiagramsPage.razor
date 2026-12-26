@@ -66,7 +66,7 @@
 
     DiagramWorkspace.CatalogChanged += OnCatalogChanged;
     Subscribed = true;
-    await DiagramsState.RefreshCatalog();
+    await RefreshCatalogAsync();
     try
     {
       await using IJSObjectReference moduleJSObjectReference = await JSRuntime.InvokeAsync<IJSObjectReference>("import", DiagramViewport.ModulePath);
@@ -111,7 +111,21 @@
   }
 
   private void OnCatalogChanged(DiagramCatalogResult diagramCatalogResult) =>
-    _ = InvokeAsync(() => DiagramsState.RefreshCatalog());
+    _ = InvokeAsync(RefreshCatalogAsync);
+
+  private async Task RefreshCatalogAsync()
+  {
+    if (!Subscribed || IsLoading)
+    {
+      return;
+    }
+
+    string previousDraft = DiagramsState.DiagramCatalogResult?.RepositoryRoot ?? "";
+    string? previousRoot = DiagramsState.LastDrawnRoot;
+    await DiagramsState.RefreshCatalog();
+    await SettleCatalogAsync(previousRoot);
+    SetPathDraftFromResult(previousDraft, PathDraft);
+  }
 
   private async Task OpenAsync(string repositoryRoot)
   {
@@ -155,9 +169,24 @@
       return;
     }
 
+    string? previousRoot = DiagramsState.LastDrawnRoot;
+    string previousDraft = DiagramsState.DiagramCatalogResult?.RepositoryRoot ?? "";
     await DiagramsState.StartLoading();
     await DiagramsState.ReloadRepository();
-    await FollowRouteAsync();
+    SetPathDraftFromResult(previousDraft, PathDraft);
+    await SettleCatalogAsync(previousRoot);
+  }
+
+  private async Task SettleCatalogAsync(string? previousRoot)
+  {
+    if (SubPath.Length > 0 && previousRoot is not null && !RepositoryRoots.AreEqual(previousRoot, DiagramsState.LastDrawnRoot))
+    {
+      await DiagramsState.Navigate(BasePath, false);
+    }
+    else
+    {
+      await FollowRouteAsync();
+    }
   }
 
   private Task BrowseAsync() =>
@@ -227,12 +256,27 @@
   <header class="diagrams-header">
     <h1 class="diagrams-title">Diagrams</h1>
     <span class="diagrams-root mono" data-qa="diagrams-root">@diagramCatalogResult?.RepositoryRoot</span>
-    @if (diagramCatalogResult?.DiagramCatalog is { LiveReloadMessage: null })
+    @if (DiagramsState.FailedDiagramCatalogResult is null && diagramCatalogResult?.DiagramCatalog is { LiveReloadMessage: null })
     {
       <span class="live" data-qa="diagrams-live" title="Changes to .cs files redraw the diagrams">Live</span>
     }
     <button type="button" class="reload" data-qa="diagrams-reload" disabled="@loading" @onclick="ReloadAsync">Reload</button>
   </header>
+  @if (!loading && DiagramsState.FailedDiagramCatalogResult is { } failedDiagramCatalogResult)
+  {
+    <p class="message" role="status" data-qa="diagrams-out-of-date">
+      This view is out of date.
+      @if (failedDiagramCatalogResult.RepositoryRoot is string failedRoot)
+      {
+        <text>Another tab could not load <strong>@failedRoot</strong>. Reload retries the failed path.</text>
+      }
+      else
+      {
+        <text>Another tab opened an empty path. Enter a repository path and click Open.</text>
+      }
+      This view still shows the last repository that loaded.
+    </p>
+  }
 
   <div class="chooser" data-qa="diagrams-chooser">
     <label class="chooser-label" for="diagrams-path">Repository</label>
