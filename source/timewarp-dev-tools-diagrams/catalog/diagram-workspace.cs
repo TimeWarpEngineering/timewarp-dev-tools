@@ -10,8 +10,8 @@
 // DiagramCatalogResult message, so the page renders a message and never the shell's error panel.
 // Live reload: after a load, one FileSystemWatcher watches the repository root (subfolders
 // included). Events are debounced (DiagramsOptions.DebounceMilliseconds): the timer restarts on
-// each event and, when it fires, the changed .cs files are re-read one by one (DiagramCatalogBuilder.
-// Reread) and a project, solution or props change redraws the solution diagrams. Editors
+// each event and, when it fires, the changed .cs files are applied together (DiagramCatalogBuilder.
+// RereadBatch) and a project, solution or props change redraws the solution diagrams. Editors
 // that save through a temp file and a rename raise Renamed, which counts as a change of the target.
 // The new catalog replaces Snapshot and CatalogChanged fires on the timer thread; the page marshals
 // it onto its circuit and dispatches a TimeWarp.State action. Start, StopWatching and StartWatching run with
@@ -322,9 +322,9 @@ public sealed class DiagramWorkspace : IDisposable
 
     try
     {
-      foreach (string path in paths)
+      if (paths.Length > 0)
       {
-        diagramCatalog = DiagramCatalogBuilder.Reread(diagramCatalog, path, Interlocked.Increment(ref Version));
+        diagramCatalog = DiagramCatalogBuilder.RereadBatch(diagramCatalog, paths, Interlocked.Increment(ref Version));
       }
 
       if (solution)

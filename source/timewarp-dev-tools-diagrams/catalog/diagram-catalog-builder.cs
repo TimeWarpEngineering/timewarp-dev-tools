@@ -6,11 +6,13 @@
 // BuildAsync loads the root .slnx through the Repo Explorer's IRepositoryLoader (MSBuildWorkspace,
 // design-time only), takes the solution's C# documents and project files, and disposes the
 // workspace. Only projects with a matching marker need a compilation. The catalog retains their
-// immutable snapshots so Reread can update the edited tree without reopening the workspace.
+// immutable snapshots so RereadBatch can update edited trees without reopening the workspace.
 // Linked files are read once in the first owning project. Each ISolutionDiagramReader is
 // read once from the same .slnx (ReadSolution). The builder knows no diagram kind: every reader is a
 // provider's registration, and with none registered the catalog is empty.
-// Reread is the live reload: it re-reads one .cs file and swaps that file's entries. An entry whose
+// RereadBatch applies all changes before reading models. It updates referenced compilations first,
+// sharing the result across dependents. Empty trees preserve ownership across delete and restore.
+// Changed files and existing models in affected projects are read once per batch. An entry whose
 // new reading has no drawing keeps its previous one (DiagramEntry.KeepDrawingOf). A model whose
 // chain no longer parses, so no reader finds it, stays in the catalog, stale, under the file's
 // syntax errors. Reread parses the file even when no reader's Marker is left in it (an edit of the
@@ -83,8 +85,9 @@ public sealed class DiagramCatalogBuilder
       SourceFile sourceFile;
       if (compilation is not null && await document.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false) is SyntaxTree syntaxTree)
       {
-        sourceFile = WithCurrentText(relativePath, text, syntaxTree, compilation);
-        compilations[project.Id] = sourceFile.Compilation!;
+        compilation = ReplaceText(compilation, syntaxTree, text, out SyntaxTree currentSyntaxTree);
+        compilations[project.Id] = compilation;
+        sourceFile = new SourceFile(relativePath, text, currentSyntaxTree, compilation);
       }
       else
       {
@@ -103,25 +106,70 @@ public sealed class DiagramCatalogBuilder
     return new DiagramCatalogResult(repositoryRoot, null, diagramCatalog);
   }
 
-  public DiagramCatalog Reread(DiagramCatalog diagramCatalog, string filePath, long version)
+  public DiagramCatalog Reread(DiagramCatalog diagramCatalog, string filePath, long version) =>
+    RereadBatch(diagramCatalog, [filePath], version);
+
+  public DiagramCatalog RereadBatch(DiagramCatalog diagramCatalog, IEnumerable<string> filePaths, long version)
   {
     ArgumentNullException.ThrowIfNull(diagramCatalog);
-    ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+    ArgumentNullException.ThrowIfNull(filePaths);
+    Dictionary<string, FileRead> files = new(StringComparer.Ordinal);
+    foreach (string filePath in filePaths)
+    {
+      ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+      string relativePath = DiagramReferences.RelativePath(diagramCatalog.RepositoryRoot, filePath);
+      ImmutableArray<DiagramDiagnostic> errors = [];
+      string? text = File.Exists(filePath) ? ReadText(filePath, relativePath, out errors) : null;
+      files[filePath] = new FileRead(text, errors);
+    }
+
+    Dictionary<Compilation, Compilation> updates = [];
+    ImmutableArray<Compilation> compilations = [.. diagramCatalog.Compilations.Select(compilation => UpdateCompilation(compilation, files, updates))];
+    HashSet<string> models = new(diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram).Select(diagramEntry => diagramEntry.FilePath).OfType<string>(), StringComparer.Ordinal);
+    Dictionary<string, SourceFile> sources = new(StringComparer.Ordinal);
+    foreach (Compilation compilation in compilations)
+    {
+      bool changed = !diagramCatalog.Compilations.Contains(compilation);
+      foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
+      {
+        string path = syntaxTree.FilePath;
+        if (changed && models.Contains(path) && !files.ContainsKey(path))
+        {
+          files.Add(path, new FileRead(syntaxTree.GetText().ToString(), []));
+        }
+
+        if (files.TryGetValue(path, out FileRead? fileRead) && fileRead.Text is string text && (models.Contains(path) || HasMarker(text)))
+        {
+          sources.TryAdd(path, new SourceFile(DiagramReferences.RelativePath(diagramCatalog.RepositoryRoot, path), text, syntaxTree, compilation));
+        }
+      }
+    }
+
+    foreach ((string path, FileRead fileRead) in files)
+    {
+      if (models.Contains(path) || (fileRead.Text is string text && HasMarker(text)))
+      {
+        diagramCatalog = RereadFile(diagramCatalog, path, fileRead, sources.GetValueOrDefault(path));
+      }
+    }
+
+    return diagramCatalog with { Compilations = compilations, Version = version };
+  }
+
+  private sealed record FileRead(string? Text, ImmutableArray<DiagramDiagnostic> Errors);
+
+  private DiagramCatalog RereadFile(DiagramCatalog diagramCatalog, string filePath, FileRead fileRead, SourceFile? sourceFile)
+  {
     string relativePath = DiagramReferences.RelativePath(diagramCatalog.RepositoryRoot, filePath);
     DiagramEntry[] previousDiagramEntries = [.. diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram && diagramEntry.RelativePath == relativePath)];
-    bool exists = File.Exists(filePath);
-    ImmutableArray<DiagramDiagnostic> fileSyntaxErrors = [];
-    string? source = exists ? ReadText(filePath, relativePath, out fileSyntaxErrors) : null;
+    ImmutableArray<DiagramDiagnostic> fileSyntaxErrors = fileRead.Errors;
+    string? source = fileRead.Text;
     List<DiagramEntry> readDiagramEntries = [];
-    if (!exists || source is not null)
+    if (source is not null)
     {
-      diagramCatalog = UpdateCompilations(diagramCatalog, filePath, relativePath, source, out SourceFile? sourceFile);
-      if (source is not null && (previousDiagramEntries.Length > 0 || HasMarker(source)))
-      {
-        sourceFile ??= new SourceFile(filePath, relativePath, source);
-        fileSyntaxErrors = sourceFile.SyntaxErrors(sourceFile.SyntaxTree.GetRoot());
-        readDiagramEntries = ReadModels(sourceFile);
-      }
+      sourceFile ??= new SourceFile(filePath, relativePath, source);
+      fileSyntaxErrors = sourceFile.SyntaxErrors(sourceFile.SyntaxTree.GetRoot());
+      readDiagramEntries = ReadModels(sourceFile);
     }
 
     List<DiagramEntry> fileDiagramEntries = [];
@@ -137,7 +185,7 @@ public sealed class DiagramCatalogBuilder
       fileDiagramEntries.Add(previousDiagramEntry is null ? fileDiagramEntry : fileDiagramEntry with { Id = previousDiagramEntry.Id });
     }
 
-    if (exists && !fileSyntaxErrors.IsEmpty)
+    if (!fileSyntaxErrors.IsEmpty)
     {
       foreach (DiagramEntry previousDiagramEntry in previousDiagramEntries)
       {
@@ -153,7 +201,7 @@ public sealed class DiagramCatalogBuilder
       .. diagramCatalog.Entries.Where(diagramEntry => diagramEntry.IsSolutionDiagram || diagramEntry.RelativePath != relativePath),
       .. fileDiagramEntries,
     ];
-    return diagramCatalog with { Entries = diagramEntries, Version = version };
+    return diagramCatalog with { Entries = diagramEntries };
   }
 
   public DiagramCatalog RereadSolution(DiagramCatalog diagramCatalog, long version)
@@ -232,50 +280,50 @@ public sealed class DiagramCatalogBuilder
       Elements = modelReading.Elements,
     };
 
-  private static DiagramCatalog UpdateCompilations
+  private static Compilation UpdateCompilation
   (
-    DiagramCatalog diagramCatalog,
-    string filePath,
-    string relativePath,
-    string? text,
-    out SourceFile? sourceFile
+    Compilation compilation,
+    Dictionary<string, FileRead> files,
+    Dictionary<Compilation, Compilation> updates
   )
   {
-    sourceFile = null;
-    ImmutableArray<Compilation> compilations = diagramCatalog.Compilations;
-    foreach (Compilation compilation in diagramCatalog.Compilations)
+    if (updates.TryGetValue(compilation, out Compilation? updatedCompilation))
     {
-      SyntaxTree? syntaxTree = compilation.SyntaxTrees.FirstOrDefault(candidateSyntaxTree => candidateSyntaxTree.FilePath == filePath);
-      if (syntaxTree is null)
-      {
-        continue;
-      }
+      return updatedCompilation;
+    }
 
-      if (text is null)
+    updatedCompilation = compilation;
+    foreach (CompilationReference compilationReference in compilation.References.OfType<CompilationReference>())
+    {
+      Compilation referencedCompilation = UpdateCompilation(compilationReference.Compilation, files, updates);
+      if (referencedCompilation != compilationReference.Compilation)
       {
-        compilations = compilations.Replace(compilation, compilation.RemoveSyntaxTrees(syntaxTree));
-      }
-      else
-      {
-        SourceFile updatedSourceFile = WithCurrentText(relativePath, text, syntaxTree, compilation);
-        sourceFile ??= updatedSourceFile;
-        compilations = compilations.Replace(compilation, updatedSourceFile.Compilation!);
+        updatedCompilation = updatedCompilation.ReplaceReference(compilationReference, referencedCompilation.ToMetadataReference(compilationReference.Properties.Aliases, compilationReference.Properties.EmbedInteropTypes));
       }
     }
 
-    return diagramCatalog with { Compilations = compilations };
+    foreach (SyntaxTree syntaxTree in compilation.SyntaxTrees)
+    {
+      if (files.TryGetValue(syntaxTree.FilePath, out FileRead? fileRead) && fileRead.Errors.IsEmpty)
+      {
+        updatedCompilation = ReplaceText(updatedCompilation, syntaxTree, fileRead.Text ?? string.Empty, out _);
+      }
+    }
+
+    updates.Add(compilation, updatedCompilation);
+    return updatedCompilation;
   }
 
-  private static SourceFile WithCurrentText(string relativePath, string text, SyntaxTree syntaxTree, Compilation compilation)
+  private static Compilation ReplaceText(Compilation compilation, SyntaxTree syntaxTree, string text, out SyntaxTree currentSyntaxTree)
   {
-    if (syntaxTree.GetText().ToString() != text)
+    currentSyntaxTree = syntaxTree;
+    if (syntaxTree.GetText().ToString() == text)
     {
-      SyntaxTree updatedSyntaxTree = syntaxTree.WithChangedText(Microsoft.CodeAnalysis.Text.SourceText.From(text, syntaxTree.Encoding));
-      compilation = compilation.ReplaceSyntaxTree(syntaxTree, updatedSyntaxTree);
-      syntaxTree = updatedSyntaxTree;
+      return compilation;
     }
 
-    return new SourceFile(relativePath, text, syntaxTree, compilation);
+    currentSyntaxTree = syntaxTree.WithChangedText(Microsoft.CodeAnalysis.Text.SourceText.From(text, syntaxTree.Encoding));
+    return compilation.ReplaceSyntaxTree(syntaxTree, currentSyntaxTree);
   }
 
   private static string? ReadText(string filePath, string relativePath, out ImmutableArray<DiagramDiagnostic> fileSyntaxErrors)
