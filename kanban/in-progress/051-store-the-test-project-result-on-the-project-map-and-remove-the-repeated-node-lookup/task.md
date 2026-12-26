@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-explorer-core-07:** The test-project fact is kept beside the map, with the project selection repeated.
-- [ ] **RR-explorer-core-08:** `NodeSummary` repeats a lookup, and some members have no use in the product.
+- [x] **RR-explorer-core-07:** The test-project fact is kept beside the map, with the project selection repeated.
+- [x] **RR-explorer-core-08:** `NodeSummary` repeats a lookup, and some members have no use in the product.
 
 ## Findings
 
