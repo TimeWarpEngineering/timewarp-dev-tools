@@ -6,7 +6,7 @@
 // Does not dispatch. The circuit hears InspectorLog.Changed and dispatches NoteDataChanged on its
 // own store. InspectorCapture drops InspectorState here as well as in the exporter. The body is
 // untrusted: JSON content type only, status 415, 1 MiB cap including chunked bodies, status 413, null-safe
-// mapping, and snapshots capped at MaxSnapshotLength.
+// mapping, and snapshots capped at MaxSnapshotLength. InspectorLog records each 413 refusal.
 
 // Route that accepts span batches. CORS is required on this route only when the policy is enabled.
 // SchemaVersion is read from the Export document and checked with IngestSchema.IsAccepted before any
@@ -45,6 +45,11 @@ public static class SpanIngestEndpoint
     (IResult? failureResult, byte[]? json) = await IngestRequest.ReadAsync(httpRequest, MaxBodyBytes, cancellationToken);
     if (failureResult is not null || json is null)
     {
+      if (failureResult is IStatusCodeHttpResult { StatusCode: StatusCodes.Status413PayloadTooLarge })
+      {
+        inspectorLog.RecordOversizedBatch();
+      }
+
       return failureResult ?? Results.BadRequest();
     }
 

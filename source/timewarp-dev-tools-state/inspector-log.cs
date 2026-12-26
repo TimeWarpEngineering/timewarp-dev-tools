@@ -28,8 +28,10 @@
 // Sets the pause flag and raises Changed when the flag changed, so every circuit
 // refreshes its pause display. Resuming moves the pause buffer onto the visible list in the same
 // lock acquisition, so no concurrent Add can interleave with the flush.
-// Drops visible spans and the pause buffer.
-// When true and anything was dropped, raises Changed so every circuit refreshes.
+// RecordOversizedBatch counts span posts refused with HTTP 413. It adds no row, so it raises
+// Changed even while paused.
+// Clear drops visible spans and the pause buffer and resets the refusal count. With raiseChanged
+// enabled, it raises Changed even when the count was the only thing cleared.
 #endregion
 
 namespace TimeWarp.DevTools.State;
@@ -44,8 +46,30 @@ public sealed class InspectorLog
   private readonly Dictionary<string, FoldedState> LatestByStoreAndState = new(StringComparer.Ordinal);
   private long NextSequence = 1;
   private bool Paused;
+  private long OversizedBatches;
 
   public event Action? Changed;
+
+  public long OversizedBatchCount
+  {
+    get
+    {
+      lock (Sync)
+      {
+        return OversizedBatches;
+      }
+    }
+  }
+
+  internal void RecordOversizedBatch()
+  {
+    lock (Sync)
+    {
+      OversizedBatches++;
+    }
+
+    Changed?.Invoke();
+  }
 
   public bool IsPaused
   {
@@ -236,7 +260,8 @@ public sealed class InspectorLog
     Action? changed = null;
     lock (Sync)
     {
-      bool hadAny = Entries.Count > 0 || Pending.Count > 0;
+      bool hadAny = Entries.Count > 0 || Pending.Count > 0 || OversizedBatches > 0;
+      OversizedBatches = 0;
       Entries.Clear();
       Pending.Clear();
       LatestByStoreAndState.Clear();

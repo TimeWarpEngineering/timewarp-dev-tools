@@ -74,6 +74,32 @@ namespace StatePlugin_
       html.ShouldNotContain("data-qa=\"plugin-error\"");
     }
 
+    public static async Task OversizedBatches_Should_ShowRefusalsUntilCleared()
+    {
+      (WebApplication webApplication, HttpClient sourceHttpClient) = await StatePluginHost.StartAsync();
+      await using WebApplication startedWebApplication = webApplication;
+      using HttpClient httpClient = sourceHttpClient;
+      InspectorLog inspectorLog = webApplication.Services.GetRequiredService<InspectorLog>();
+      int changes = 0;
+      inspectorLog.Changed += () => changes++;
+      Uri stateUri = new("/state", UriKind.Relative);
+      string padding = new('x', SpanIngestEndpoint.MaxBodyBytes);
+      for (int index = 0; index < 2; index++)
+      {
+        using StringContent stringContent = new($$"""{"Spans":[],"Pad":"{{padding}}"}""", System.Text.Encoding.UTF8, "application/json");
+        using HttpResponseMessage httpResponseMessage = await httpClient.PostAsync(new Uri(SpanIngestEndpoint.Route, UriKind.Relative), stringContent);
+        httpResponseMessage.StatusCode.ShouldBe(System.Net.HttpStatusCode.RequestEntityTooLarge);
+      }
+
+      changes.ShouldBe(2);
+      (await httpClient.GetStringAsync(stateUri)).ShouldContain("2 span batches refused (over 1 MiB). Actions are missing.");
+
+      inspectorLog.Clear(raiseChanged: true);
+
+      changes.ShouldBe(3);
+      (await httpClient.GetStringAsync(stateUri)).ShouldNotContain("oversized-batches");
+    }
+
     public static async Task RootRoute_Should_OpenTheStatePlugin()
     {
       (WebApplication webApplication, HttpClient sourceHttpClient) = await StatePluginHost.StartAsync();
