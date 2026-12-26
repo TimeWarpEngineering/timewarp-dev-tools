@@ -32,6 +32,9 @@
 // SliceRoot comes from build_property.TimeWarpSliceRoot (a CompilerVisibleProperty) when the
 // project's analyzer config carries it, else {RootNamespace}.Features. SliceRootMatched is read off
 // the slices SliceRule produced: any slice that is not Outside. It is never set without one (task 026).
+// Scan at most four projects at once to bound concurrent Roslyn compilations (task 069).
+// Each scan owns its array slot and generated sources. Merge in path order so completion order
+// cannot affect diagnostics, anchors, slugs or handler selection. Only progress reports serialize.
 // Progress (task 024): MappingProjects reports 0 of N before the first project and n of N after each
 // project is compiled and scanned, so N of N is the stage's completion. Reading the generated
 // documents is part of a project's scan: the generators already ran in its compilation, so it costs
@@ -65,17 +68,31 @@ public static class RepositoryMapBuilder
         .OrderBy(project => RelativePath(repositoryRoot, project.FilePath ?? project.Name), StringComparer.Ordinal),
     ];
 
-    List<ProjectScan> projectScans = [];
+    ProjectScan[] projectScans = new ProjectScan[projects.Length];
     Dictionary<string, string> generatedSources = new(StringComparer.Ordinal);
     ImmutableArray<string>.Builder diagnosticsBuilder = ImmutableArray.CreateBuilder<string>();
     diagnosticsBuilder.AddRange(repositoryLoad.Diagnostics);
     progress?.Report(new RepositoryLoadProgress(RepositoryLoadStage.MappingProjects, 0, projects.Length));
-    foreach (Project project in projects)
+    int completed = 0;
+    Lock progressLock = new();
+    ParallelOptions parallelOptions = new() { MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount), CancellationToken = cancellationToken };
+    await Parallel.ForEachAsync(Enumerable.Range(0, projects.Length), parallelOptions, async (index, scanCancellationToken) =>
     {
-      cancellationToken.ThrowIfCancellationRequested();
-      diagnosticsBuilder.AddRange(UnresolvedAnalyzerDiagnostics(project));
-      projectScans.Add(await ScanProjectAsync(repositoryRoot, project, generatedSources, cancellationToken).ConfigureAwait(false));
-      progress?.Report(new RepositoryLoadProgress(RepositoryLoadStage.MappingProjects, projectScans.Count, projects.Length));
+      projectScans[index] = await ScanProjectAsync(repositoryRoot, projects[index], scanCancellationToken).ConfigureAwait(false);
+      lock (progressLock)
+      {
+        completed++;
+        progress?.Report(new RepositoryLoadProgress(RepositoryLoadStage.MappingProjects, completed, projects.Length));
+      }
+    }).ConfigureAwait(false);
+
+    for (int index = 0; index < projects.Length; index++)
+    {
+      diagnosticsBuilder.AddRange(UnresolvedAnalyzerDiagnostics(projects[index]));
+      foreach ((string key, string text) in projectScans[index].GeneratedSources)
+      {
+        generatedSources[key] = text;
+      }
     }
 
     TypeEntry[] typeEntries =
@@ -193,10 +210,10 @@ public static class RepositoryMapBuilder
   (
     string repositoryRoot,
     Project project,
-    Dictionary<string, string> generatedSources,
     CancellationToken cancellationToken
   )
   {
+    Dictionary<string, string> generatedSources = new(StringComparer.Ordinal);
     string sliceRoot = SliceRootOf(project);
     string projectName = Path.GetFileNameWithoutExtension(project.FilePath) ?? project.Name;
     string relativeProjectPath = RelativePath(repositoryRoot, project.FilePath ?? project.Name);
@@ -210,7 +227,7 @@ public static class RepositoryMapBuilder
     Compilation? compilation = await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
     if (compilation is null)
     {
-      return new ProjectScan(projectName, relativeProjectPath, sliceRoot, testProjectVerdict, []);
+      return new ProjectScan(projectName, relativeProjectPath, sliceRoot, testProjectVerdict, [], generatedSources);
     }
 
     Dictionary<INamedTypeSymbol, TypeEntry> typeEntryBySymbol = new(SymbolEqualityComparer.Default);
@@ -256,7 +273,7 @@ public static class RepositoryMapBuilder
       }
     }
 
-    return new ProjectScan(projectName, relativeProjectPath, sliceRoot, testProjectVerdict, typeEntries);
+    return new ProjectScan(projectName, relativeProjectPath, sliceRoot, testProjectVerdict, typeEntries, generatedSources);
   }
 
   private static async Task<ImmutableArray<(INamedTypeSymbol NamedTypeSymbol, int Line)>> DeclarationsAsync(Compilation compilation, SyntaxTree syntaxTree, CancellationToken cancellationToken)
@@ -342,7 +359,7 @@ public static class RepositoryMapBuilder
 
   private sealed record PendingRoute(string Verb, string Template, string RequestKey);
 
-  private sealed record ProjectScan(string Name, string RelativePath, string SliceRoot, TestProjectVerdict TestProjectVerdict, List<TypeEntry> TypeEntries);
+  private sealed record ProjectScan(string Name, string RelativePath, string SliceRoot, TestProjectVerdict TestProjectVerdict, List<TypeEntry> TypeEntries, Dictionary<string, string> GeneratedSources);
 
   private sealed class TypeEntry(string fullName, string name, string kind, string? @namespace)
   {
