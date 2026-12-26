@@ -7,6 +7,7 @@
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4f2c9904-c03d-4cd1-b4c9-8f1c4af3b5f3, max-turns 120, artifacts verdict.json — 2026-12-26T19:11:30Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:17:50Z
 - Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:23:56Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T19:27:34Z
 
 ## Goal (implementer restatement)
 
@@ -23,7 +24,11 @@ Tell every tab when a repository load ends, in both plugins.
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
 - Round 2: Blocked — open M6
+- Round 3: Blocked — open M7
+
 ## Notes
+
+M7 addressed the empty-path warning in Repo Explorer. The chooser stays hidden while the map is visible, so the warning now names the Change repository… button.
 
 M6 covers an empty path. After a failure, idle tabs keep their view and mark it as out of date even when the failed result has no repository root.
 
@@ -35,17 +40,19 @@ Confirmed that both shared loaders waited for the earlier task and that only fil
 
 ## Results
 
-Explorer and Diagrams now notify idle tabs when a repository load finishes. Tabs adopt the current successful result or keep their view with an out-of-date warning after a failure. Both warnings name the path that Reload will retry when one exists. An empty path also triggers a warning, and Diagrams hides Live while the watcher is stopped. Diagrams resets a deep link when the repository changes. Explorer follows the original link on its first successful map and updates Recent even when an older load finishes late. Waiters follow a replacement immediately while the previous load finishes for Recents. Explorer keeps the filter, expanded nodes and route when the same repository returns after a failure.
+Explorer and Diagrams now notify idle tabs when a repository load finishes. Tabs adopt the current successful result or keep their view with an out-of-date warning after a failure. Both warnings name the path that Reload will retry when one exists. An empty path directs Explorer users to Change repository…, and Diagrams hides Live while the watcher is stopped. Diagrams resets a deep link when the repository changes. Explorer follows the original link on its first successful map and updates Recent even when an older load finishes late. Waiters follow a replacement immediately while the previous load finishes for Recents. Explorer keeps the filter, expanded nodes and route when the same repository returns after a failure.
 
 ### How to validate
 
+- Smoke for M7 with two Repo Explorer tabs. Submit an empty path in one tab. Expect the other tab to keep its map and name Change repository… in the warning. Playwright confirmed that clicking the button reveals the path field and Open. See the refreshed [Explorer screenshot](evidence/repo-explorer-page.png).
+
 - Smoke with two tabs each at /repo-explorer and /diagrams. Open another fixture in one tab, then open a missing path. Clear the path and click Open. Expect the other tab to follow the successful change, retain that view on failure and show the empty-path warning without a Live badge in Diagrams. Verified with Playwright CLI using `./bin/dev run tests/fixtures/repo-explorer/sample-repository` and the Diagrams test host with fake providers. See [Explorer](evidence/repo-explorer-page.png) and [Diagrams](evidence/diagrams-page.png).
 - Smoke with a Door filter on /repo-explorer/matrix. Open a missing path and reopen the last mapped repository. Expect the same URL and filter. Both survived in Playwright.
-- `./bin/dev build` passed with zero warnings and errors in the M6 fix pass.
+- `./bin/dev build` passed with zero warnings and errors in the M7 fix pass.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.open.cs` passed 6/6.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.progress.cs` passed 3/3.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repository-explorer.recent.cs` passed 7/7.
-- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-progress.render.cs` passed 5/5 including M6.
+- `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-progress.render.cs` passed 5/5 including M6 and M7.
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-plugin.render.cs` passed 14/14.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed 7/7.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed 6/6 including M6.
