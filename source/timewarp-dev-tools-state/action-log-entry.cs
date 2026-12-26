@@ -10,7 +10,6 @@
 // wasm when the exporter stamped it, so those two interactive stores stay distinct.
 
 // Latest snapshot or diff JSON, when the span carried one.
-// state.snapshot or state.diff, when JSON is present.
 // True when the snapshot event set snapshot.truncated.
 // Value of timewarp.state.store. Empty when the span had no store tag.
 #endregion
@@ -36,8 +35,6 @@ public sealed class ActionLogEntry
   public string SpanId { get; init; } = "";
 
   public string? SnapshotJson { get; init; }
-
-  public string? SnapshotKind { get; init; }
 
   public bool SnapshotTruncated { get; init; }
 

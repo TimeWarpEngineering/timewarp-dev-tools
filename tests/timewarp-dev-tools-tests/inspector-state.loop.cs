@@ -83,7 +83,7 @@ namespace InspectorState_
       IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
       InspectorState inspectorState = store.GetState<InspectorState>();
       inspectorState.Filter.ShouldBe("count");
-      inspectorState.Paused.ShouldBeTrue();
+      inspectorLog.IsPaused.ShouldBeTrue();
       inspectorState.SelectedSequence.ShouldBe(1);
       Names(inspectorLog).ShouldBe(["IncrementCount"]);
 
@@ -97,7 +97,7 @@ namespace InspectorState_
       Names(inspectorLog).ShouldBe(["IncrementCount"]);
 
       await sender.Send(new InspectorState.TogglePauseActionSet.Action());
-      store.GetState<InspectorState>().Paused.ShouldBeFalse();
+      inspectorLog.IsPaused.ShouldBeFalse();
       Names(inspectorLog).ShouldBe(["IncrementCount", "IncrementCount"]);
 
       HttpResponseMessage inspectorSpanHttpResponseMessage = await httpClient.PostAsJsonAsync
@@ -111,11 +111,11 @@ namespace InspectorState_
       Names(inspectorLog).ShouldBe(["IncrementCount", "IncrementCount"]);
       inspectorLog.Snapshot().ShouldAllBe(actionLogEntry => actionLogEntry.StateTypeName != InspectorCapture.InspectorStateTypeName);
 
-      await sender.Send(new InspectorState.SelectStoreActionSet.Action("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
+      await sender.Send(new InspectorState.SelectStoreOptionActionSet.Action("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
       store.GetState<InspectorState>().SelectedStoreId.ShouldBe("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-      await sender.Send(new InspectorState.FollowDefaultStoreActionSet.Action());
+      await sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(InspectorState.StoreOptionFollow));
       store.GetState<InspectorState>().SelectedStoreId.ShouldBeNull();
-      await sender.Send(new InspectorState.SelectStoreActionSet.Action(""));
+      await sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(InspectorState.StoreOptionUntagged));
       store.GetState<InspectorState>().SelectedStoreId.ShouldBe("");
 
       await sender.Send(new InspectorState.ClearLogActionSet.Action());
@@ -163,7 +163,6 @@ namespace InspectorState_
 
       await senderBSender.Send(new InspectorState.TogglePauseActionSet.Action());
       inspectorLog.IsPaused.ShouldBeFalse();
-      tabBServiceScope.ServiceProvider.GetRequiredService<IStore>().GetState<InspectorState>().Paused.ShouldBeFalse();
     }
 
     private static List<string> Names(InspectorLog inspectorLog) =>

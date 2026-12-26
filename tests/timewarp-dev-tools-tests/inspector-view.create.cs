@@ -38,7 +38,6 @@ namespace InspectorView_
   using TimeWarp.Mediator;
   using TimeWarp.Mediator.Generated;
   using TimeWarp.State;
-  using TimeWarp.State.DevTools.Export;
 
   [TestTag("State")]
   public class Create_Given_
@@ -105,7 +104,6 @@ namespace InspectorView_
         DurationMilliseconds = 1,
         StartTimeUtc = DateTime.UtcNow,
         SnapshotJson = snapshotJson,
-        SnapshotKind = InspectorCapture.SnapshotEventName,
         StoreId = StoreA,
         Render = "interactive"
       };

@@ -10,11 +10,7 @@
 // stores a whole ingest request under one lock and raises Changed once, so a request does not re-render N times.
 // The manifests are read-only data: nothing here dispatches an action in the inspected app.
 
-// Stores manifest, replacing any manifest for the same assembly name.
-// A parsed manifest.
-// False when the assembly is new and MaxAssemblies is reached.
-// Stores each manifest in manifests as Set does, and raises
-// Changed at most once for the whole batch.
+// SetAll replaces manifests by assembly name and raises Changed at most once per batch.
 // Parsed manifests, applied in order.
 // How many were stored. A new assembly past MaxAssemblies is not.
 #endregion
@@ -29,25 +25,6 @@ public sealed class InspectorManifest
   private readonly Dictionary<string, StateManifest> ByAssembly = new(StringComparer.Ordinal);
 
   public event Action? Changed;
-
-  public bool Set(StateManifest stateManifest)
-  {
-    ArgumentNullException.ThrowIfNull(stateManifest);
-    Action? changed;
-    lock (Sync)
-    {
-      if (!ByAssembly.ContainsKey(stateManifest.AssemblyName) && ByAssembly.Count >= MaxAssemblies)
-      {
-        return false;
-      }
-
-      ByAssembly[stateManifest.AssemblyName] = stateManifest;
-      changed = Changed;
-    }
-
-    changed?.Invoke();
-    return true;
-  }
 
   public int SetAll(IEnumerable<StateManifest> manifests)
   {

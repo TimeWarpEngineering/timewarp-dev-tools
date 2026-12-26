@@ -313,13 +313,13 @@ namespace RepoExplorerLayout_
               check('devtools-danger-border', 'devtools-surface');
               const rowInks = ['ink', 'muted', 'status-ok', 'status-error',
                                'json-key', 'json-string', 'json-number', 'json-bool'];
-              for (const ink of [...rowInks, 'ink-soft', 'warning']) {
-                for (const surface of ['paper', 'background', 'background-soft'])
+              for (const ink of [...rowInks, 'warning']) {
+                for (const surface of ['paper', 'background'])
                   check('twe-' + ink, 'twe-' + surface);
               }
               for (const surface of ['paper-2', 'selected', 'init'])
                 for (const ink of rowInks) check('twe-' + ink, 'twe-paper', 'twe-' + surface);
-              check('twe-header-ink', 'twe-header');
+              check('twe-header-ink', 'twe-purple');
               for (const change of ['added', 'removed', 'changed'])
                 check('twe-diff-' + change, 'twe-paper', 'twe-diff-' + change + '-bg');
               for (let i = 0; i < 8; i++) check('twe-store-ink', 'twe-store-hue-' + i);

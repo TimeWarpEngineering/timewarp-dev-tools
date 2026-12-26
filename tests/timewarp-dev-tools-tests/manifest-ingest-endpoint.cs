@@ -217,8 +217,8 @@ namespace ManifestIngestEndpoint_
       int changes = 0;
       inspectorManifest.Changed += () => changes++;
 
-      inspectorManifest.Set(StateManifest.Parse(Post_Given_.CounterManifest("App"))).ShouldBeTrue();
-      inspectorManifest.Set(StateManifest.Parse("""{"version":1,"assembly":"App","states":[]}""")).ShouldBeTrue();
+      inspectorManifest.SetAll([StateManifest.Parse(Post_Given_.CounterManifest("App"))]).ShouldBe(1);
+      inspectorManifest.SetAll([StateManifest.Parse("""{"version":1,"assembly":"App","states":[]}""")]).ShouldBe(1);
 
       changes.ShouldBe(2);
       StateManifest stateManifest = inspectorManifest.Snapshot().ShouldHaveSingleItem();
@@ -253,11 +253,11 @@ namespace ManifestIngestEndpoint_
       InspectorManifest inspectorManifest = new();
       for (int index = 0; index < InspectorManifest.MaxAssemblies; index++)
       {
-        inspectorManifest.Set(StateManifest.Parse(Post_Given_.CounterManifest("App" + index.ToString(System.Globalization.CultureInfo.InvariantCulture)))).ShouldBeTrue();
+        inspectorManifest.SetAll([StateManifest.Parse(Post_Given_.CounterManifest("App" + index.ToString(System.Globalization.CultureInfo.InvariantCulture)))]).ShouldBe(1);
       }
 
-      inspectorManifest.Set(StateManifest.Parse(Post_Given_.CounterManifest("Extra"))).ShouldBeFalse();
-      inspectorManifest.Set(StateManifest.Parse(Post_Given_.CounterManifest("App0"))).ShouldBeTrue();
+      inspectorManifest.SetAll([StateManifest.Parse(Post_Given_.CounterManifest("Extra"))]).ShouldBe(0);
+      inspectorManifest.SetAll([StateManifest.Parse(Post_Given_.CounterManifest("App0"))]).ShouldBe(1);
       inspectorManifest.Snapshot().Count.ShouldBe(InspectorManifest.MaxAssemblies);
       await Task.CompletedTask;
     }

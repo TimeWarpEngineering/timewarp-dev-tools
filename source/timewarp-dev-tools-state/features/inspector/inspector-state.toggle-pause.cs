@@ -3,8 +3,7 @@
 #endregion
 
 #region Design
-// InspectorLog owns the pause flag; it is process-wide, so the toggle reads it rather than this
-// circuit's copy, which another tab may have left stale. InspectorState.Paused mirrors it. Resume
+// InspectorLog owns the process-wide pause flag shared by all circuits. Resume
 // moves the buffer onto the visible list atomically inside SetPaused(false). The handler bumps Revision
 // so the circuit re-renders even when SetPaused raises Changed on this same turn.
 #endregion
@@ -23,9 +22,7 @@ partial class InspectorState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        bool paused = !inspectorLog.IsPaused;
-        InspectorState.Paused = paused;
-        inspectorLog.SetPaused(paused);
+        inspectorLog.SetPaused(!inspectorLog.IsPaused);
         InspectorState.Revision++;
         return default;
       }

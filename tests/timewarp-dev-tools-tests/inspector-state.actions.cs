@@ -63,7 +63,7 @@ namespace InspectorState_
       await inspectorSession.Sender.Send(new InspectorState.SelectEntryActionSet.Action(second));
       inspectorSession.Store.GetState<InspectorState>().SelectedStoreId.ShouldBe("");
 
-      await inspectorSession.Sender.Send(new InspectorState.SelectStoreActionSet.Action(StoreB));
+      await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreB));
       await inspectorSession.Sender.Send(new InspectorState.SelectEntryActionSet.Action(0));
       inspectorSession.Store.GetState<InspectorState>().SelectedSequence.ShouldBe(0);
       inspectorSession.Store.GetState<InspectorState>().SelectedStoreId.ShouldBe(StoreB);
@@ -93,7 +93,7 @@ namespace InspectorState_
       await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(InspectorState.StoreOptionFollow));
       inspectorSession.Store.GetState<InspectorState>().SelectedStoreId.ShouldBeNull();
 
-      await inspectorSession.Sender.Send(new InspectorState.SelectStoreActionSet.Action(StoreA));
+      await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreA));
       await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(""));
       inspectorSession.Store.GetState<InspectorState>().SelectedStoreId.ShouldBeNull();
     }
