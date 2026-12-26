@@ -13,22 +13,37 @@
 
 - 2026-12-27 implementer, claimed task 040.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-26T18:06:17Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session d7f2ffda-71cc-4105-bf5a-e074fb7591a4, max-turns 120, artifacts verdict.json — 2026-12-26T18:08:25Z
+
+- Fix pass 2 covers M1 batch and helper-only edits, M2 referenced projects and M3 delete and restore.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T18:11:53Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
 Verified in Ramani that RamaniSourceCompilation emits empty stand-ins and ReadMethodGroup needs an ordinary static IMethodSymbol. This task supplies the DevTools contract. Ramani must adopt it separately. No release.
 
-The catalog requests compilations only for projects with matching files and shares immutable snapshots across state copies. Linked files use the first owning project. Live edits update cached trees, but only the edited file is redrawn. Reload for project membership changes.
+The catalog requests compilations only for projects with matching files and shares immutable snapshots across state copies. Linked files use the first owning project. Live edits update all trees in a batch before readers run. Referenced compilations are updated recursively and shared by their dependents. Empty trees retain deleted paths for restoration. Reload for project membership changes.
 
 ## Results
 
-Diagram readers can resolve static methods declared in sibling files through SourceFile.Compilation and the matching syntax tree. The existing Read signature and standalone syntax-only constructor remain compatible. A regression test binds a method group before and after edits to the helper and model files.
+Diagram readers can resolve static methods declared in sibling files through SourceFile.Compilation and the matching syntax tree. The existing Read signature and standalone syntax-only constructor remain compatible. Live reload redraws affected models after a batch of edits, including edits to helpers in referenced projects. Restoring a deleted helper restores binding without a manual reload.
 
 ### How to validate
 
 - Smoke — run the catalog tests below against the temporary sample repository.
-- Expect — the reader resolves Guards.Open on load and Guards.Close after editing both files. Broken edits keep the last good drawing and the watcher reloads a changed file.
+- Expect — the reader resolves Guards.Open on load and Guards.Close after editing both files in model-first order. A helper-only edit repairs an unresolved model. Deleting a referenced helper dims the drawing and restoring it clears the error. Broken edits keep the last good drawing and the watcher reloads a changed file.
 - `./bin/dev build` passed with zero warnings and errors after correcting state cloning, naming and nullable diagnostics.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 5 tests.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 5 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 7 tests in fix pass 2.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 5 tests in the initial pass.
 - `ganda repo audit --fix` passed 48 checks with no failures and 3 warnings (build-code-style, pull-request-id-token, written-paths).
+
+### Review
+
+- Round 1 (effort 2, roster `general`), reviewed at f0f9110: 2 bugs and 1 suggestion, all open. Fix pass 2 addresses M1, M2 and M3 with regression coverage.
+- The first load meets the card. The open findings are about live reload with the retained compilations: M1 dependent models are not re-read, M2 edits in a referenced project are not seen, M3 a deleted and restored file loses its compilation.
+- No build, test, or audit was run by the reviewer. The findings come from reading the code.
+- Findings: `review/round-1/merged.md` (written by the host).
