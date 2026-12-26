@@ -20,6 +20,7 @@
 // The host gets an empty RepoExplorer__RepositoryRoot, so the run matches `dotnet run --project`
 // with no configured path: `/` opens the Repo Explorer and shows its missing-path message and the
 // chooser, not the shell's error panel, and About still renders at /about.
+// The first prerender can return the loading line, so the root test polls for the finished message.
 // The chosen repository is held by the host for every page, and Jaribu runs the tests in the order
 // they are declared. The tests that read the unconfigured page come first; the browse test opens the
 // fixture repository last. With no map on screen the Repo Explorer shows its chooser in place. The
@@ -148,7 +149,14 @@ namespace StandaloneHost_
     {
       using HttpClient httpClient = new() { BaseAddress = BaseUri };
 
-      string html = await httpClient.GetStringAsync(new Uri("/", UriKind.Relative));
+      using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(30));
+      Uri rootUri = new("/", UriKind.Relative);
+      string html = await httpClient.GetStringAsync(rootUri, cancellationTokenSource.Token);
+      while (!html.Contains("data-qa=\"repo-explorer-message\"", StringComparison.Ordinal))
+      {
+        await Task.Delay(100, cancellationTokenSource.Token);
+        html = await httpClient.GetStringAsync(rootUri, cancellationTokenSource.Token);
+      }
 
       html.ShouldContain("aria-current=\"page\" data-plugin-id=\"repo-explorer\"");
       html.ShouldContain("data-qa=\"repo-explorer-message\"");
