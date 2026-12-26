@@ -202,7 +202,7 @@
       @(DiagramsState.ListHidden ? "Show list" : "Hide list")
     </button>;
 
-  private Task FilterAsync(ChangeEventArgs changeEventArgs) => DiagramsState.SetFilter(changeEventArgs.Value as string ?? "");
+  private Task FilterAsync(string? filter) => DiagramsState.SetFilter(filter ?? "");
 
   private Task ClearFilterAsync() => DiagramsState.SetFilter("");
 
@@ -327,7 +327,7 @@
             <div class="filter-row">
               <input type="search" class="filter" placeholder="Filter by name or path" aria-label="Filter diagrams by name or path"
                      spellcheck="false" autocomplete="off" data-qa="diagrams-filter"
-                     value="@DiagramsState.Filter" @oninput="FilterAsync" />
+                     @bind:get="DiagramsState.Filter" @bind:set="FilterAsync" @bind:event="oninput" />
               @if (DiagramsState.Filter.Length > 0)
               {
                 <button type="button" class="filter-clear" data-qa="diagrams-filter-clear" title="Clear the filter" @onclick="ClearFilterAsync">Clear</button>

@@ -23,7 +23,7 @@
 
   private string Link(string subPath) => BasePath.TrimEnd('/') + "/" + subPath;
 
-  private Task FilterAsync(ChangeEventArgs changeEventArgs) => RepoExplorerState.SetMatrixFilter(changeEventArgs.Value as string ?? "");
+  private Task FilterAsync(string? filter) => RepoExplorerState.SetMatrixFilter(filter ?? "");
 
   private Task ClearFilterAsync() => RepoExplorerState.SetMatrixFilter("");
 
@@ -59,7 +59,7 @@
     <div class="matrix-filter-row">
       <input type="search" class="matrix-filter" placeholder="Filter slice labels" aria-label="Filter the matrix rows by slice label"
              spellcheck="false" autocomplete="off" data-qa="repo-explorer-matrix-filter"
-             value="@RepoExplorerState.MatrixFilter" @oninput="FilterAsync" />
+             @bind:get="RepoExplorerState.MatrixFilter" @bind:set="FilterAsync" @bind:event="oninput" />
       @if (RepoExplorerState.MatrixFilter.Length > 0)
       {
         <button type="button" data-qa="repo-explorer-matrix-filter-clear" @onclick="ClearFilterAsync">Clear</button>
