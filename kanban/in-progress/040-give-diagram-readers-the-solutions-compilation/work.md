@@ -17,6 +17,7 @@
 
 - Fix pass 2 covers M1 batch and helper-only edits, M2 referenced projects and M3 delete and restore.
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T18:11:53Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-26T22:44:53Z
 
 ## Review
 
@@ -52,3 +53,9 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 - Final counts: bug 2 fixed, suggestion 1 fixed, nit 1 wontfix, 0 open. Disposition: `accepted-exceptions` (M4).
 - No build, test, or audit was run by the reviewer in either round. The findings come from reading the code.
 - Findings: `review/round-1/merged.md` and `review/round-2/merged.md` (written by the host).
+
+## Blocked
+
+2026-12-26: Resolve the five conflicts with origin/master in a merge-authorized step, preserving both compilation refresh and upstream dependency handling, then rerun the gates. https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38
+
+- https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38
