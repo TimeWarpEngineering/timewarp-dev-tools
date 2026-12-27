@@ -22,6 +22,7 @@
 - 2026-12-27 resume verified that only kitchen files changed after 2b242fe. The integration build and seven test runs below cover the same product tree. A merge preview against c0751f0 found no conflicts.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:25:04Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Blocked — 2026-12-27T00:30:16Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Blocked — 2026-12-27T00:32:09Z
 
 ## Review
 
@@ -67,3 +68,7 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 - No build, test, or audit was run by the reviewer in any round. The findings come from reading the code.
 - CI risk seen in round 3: PR #38 fails to build because master does. After #67 and #68 merged, `inspector-view.cs:56` on master names `InspectorState.DetailTabDiff`, which #67 removed. This task does not touch that code. Master needs its own fix before this PR can pass.
 - Findings: `merged.md` under `review/round-1/`, `review/round-2/` and `review/round-3/` (written by the host).
+
+## Blocked
+
+2026-12-27: Fix inspector-view.cs line 56 on master to use DetailTab.Diff, then resume task 040 against the corrected base.
