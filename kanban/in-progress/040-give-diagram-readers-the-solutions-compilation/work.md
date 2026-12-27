@@ -19,6 +19,9 @@
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-26T18:11:53Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-26T22:44:53Z
 
+- 2026-12-27 resume verified that only kitchen files changed after 2b242fe. The integration build and seven test runs below cover the same product tree. A merge preview against c0751f0 found no conflicts.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:25:04Z
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
@@ -41,10 +44,15 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 
 - Smoke — run the catalog tests below against the temporary sample repository.
 - Expect — the reader resolves Guards.Open on load and Guards.Close after editing both files in model-first order. A helper-only edit repairs an unresolved model. Deleting a referenced helper dims the drawing and restoring it clears the error. Broken edits keep the last good drawing and the watcher reloads a changed file.
-- `./bin/dev build` passed with zero warnings and errors on the resumed branch before integration.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 7 tests on the resumed branch before integration.
-- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 5 tests in the initial pass.
-- `ganda repo audit --fix` reported 47 passed, 0 failed and 4 warnings on resume (build-code-style, kanban-landed, pull-request-id-token, written-paths).
+- `./bin/dev build` passed with zero warnings on the integrated tree at 2b242fe.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.compilation.cs` passed all 4 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.reread.cs` passed all 10 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagram-catalog.build.cs` passed all 8 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-plugin.render.cs` passed all 13 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed all 7 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed all 8 tests.
+- `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed all 15 tests.
+- `ganda repo audit --fix` passed on resume with 48 checks passed, zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
 
 ### Review
 
