@@ -1,0 +1,1 @@
+- evidence/diff-panel.png route /state principal anonymous look at the selected Diff tab and the no-change message for Refresh covers DiffPanel, TabStrip

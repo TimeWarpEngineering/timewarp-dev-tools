@@ -21,6 +21,8 @@
 
 ## Notes
 
+Merged origin/master at 2a2b9e858 into the task branch. Keep enum comparisons and render explicit true and false values for aria-selected. The task copy of work.md includes the newer review and validation history.
+
 The record update preserves PreviousFoldedState. Round 1 fixes address M1 by carrying StoreChoice through the view, log and picker, sharing the listed pin lookup and encoding all options with ToOption. M2 updates the design notes for the three choices and the Guid marker invariant. M3 adds ingest coverage for interactive, unrecognized and missing tags.
 
 ## Results
@@ -29,15 +31,17 @@ The inspector now uses typed detail tabs, JSON views and store choices. The pick
 
 ### How to validate
 
+- Select Increment and open [Diff](evidence/tab-strip.png), then switch to State and Raw. Playwright confirmed aria-selected was true only for Diff initially, then for State and Raw in their respective tab groups. All sibling tabs reported false.
+
 - Smoke with `./bin/dev run` and the State plugin registered via `AddState()`. The standalone host normally omits State, so I temporarily swapped the Repo Explorer reference, import and registration for State and restored all three afterward. Post sample prerender and interactive spans with snapshots to `/ingest/spans`, open `/state`, pin a store, follow live, switch Raw and Tree, select a row and open Action.
 - Expect the newest live store, distinct pre and live badges, the same counter value in both views, and the selected row's interactive render kind. Playwright confirmed the [State panel](evidence/inspector.png) and [Action detail](evidence/action-detail.png).
 - Playwright on the fix pass showed count 0 on the pinned prerender store and 1 after Follow live. Selecting Increment pinned the live store. The new State panel capture matched inspector.png byte for byte.
-- `./bin/dev build` passed with zero warnings and errors after correcting a type-stem diagnostic and updating the eviction assertion to check the store list directly.
+- `./bin/dev build` passed with zero warnings and errors on the merged tree.
 - `dotnet run --file tests/timewarp-dev-tools-tests/inspector-log.entries.cs` passed all 14 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/inspector-state.actions.cs` passed all 4 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/inspector-state.loop.cs` passed all 4 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/inspector-view.create.cs` passed all 3 tests on the initial pass.
-- `dotnet run --file tests/timewarp-dev-tools-tests/inspector.render.cs` passed 1 test on the initial pass.
+- `dotnet run --file tests/timewarp-dev-tools-tests/inspector.render.cs` passed both tests after integrating master, including the explicit aria-selected assertions.
 - `dotnet run --file tests/timewarp-dev-tools-tests/span-ingest-endpoint.cs` passed all 16 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/store-badge.label.cs` passed all 8 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/store-selection.effective.cs` passed all 6 tests.

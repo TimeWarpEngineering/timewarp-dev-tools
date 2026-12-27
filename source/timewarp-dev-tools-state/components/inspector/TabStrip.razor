@@ -17,7 +17,7 @@
       type="button"
       role="tab"
       class="@InspectorViewHelper.TabClass(tab.Value, Current)"
-      aria-selected="@(EqualityComparer<T>.Default.Equals(Current, tab.Value))"
+      aria-selected="@(EqualityComparer<T>.Default.Equals(Current, tab.Value) ? "true" : "false")"
       @onclick="() => OnSelect.InvokeAsync(tab.Value)"
       data-qa="@tab.Qa">@tab.Label</button>
   }
