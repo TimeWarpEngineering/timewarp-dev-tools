@@ -264,7 +264,7 @@ namespace InspectorLog_
       inspectorLog.FoldStore("live").ShouldHaveSingleItem();
       inspectorLog.Add(Snap("State", "4", "Init", storeId: "last"));
       inspectorLog.FoldStore("live").ShouldBeEmpty();
-      StoreSelection.IsListed(inspectorLog.ListStores(), "").ShouldBeTrue();
+      inspectorLog.ListStores().ShouldContain(storeSummary => storeSummary.StoreId == "");
       await Task.CompletedTask;
     }
 

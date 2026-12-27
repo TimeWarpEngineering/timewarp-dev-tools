@@ -6,12 +6,12 @@
 #:property PublishAot=false
 
 #region Purpose
-// Proves the State panel's store choice: a pin holds, null follows the live store, empty is the untagged bucket.
+// Proves the State panel's store choice: a pin holds, follow tracks live, untagged pins its own bucket.
 // Ported from timewarp-state timewarp-state-devtools-tests.
 #endregion
 
 #region Design
-// StoreSelection is pure over the ListStores result and the pinned id, so these tests build the store list
+// StoreSelection is pure over the ListStores result and the store choice, so these tests build the store list
 // from an InspectorLog and do not start the inspector page.
 #endregion
 
@@ -37,11 +37,11 @@ namespace StoreSelection_
     {
       InspectorLog inspectorLog = new();
       inspectorLog.Add(Init(LiveStoreId, RenderKind.Interactive));
-      StoreSelection.Effective(inspectorLog.ListStores(), LiveStoreId).ShouldBe(LiveStoreId);
+      StoreSelection.Effective(inspectorLog.ListStores(), StoreChoice.Pin(LiveStoreId)).ShouldBe(LiveStoreId);
 
       inspectorLog.Add(Init(NewerLiveStoreId, RenderKind.Interactive));
-      StoreSelection.Effective(inspectorLog.ListStores(), LiveStoreId).ShouldBe(LiveStoreId);
-      StoreSelection.Effective(inspectorLog.ListStores(), null).ShouldBe(NewerLiveStoreId);
+      StoreSelection.Effective(inspectorLog.ListStores(), StoreChoice.Pin(LiveStoreId)).ShouldBe(LiveStoreId);
+      StoreSelection.Effective(inspectorLog.ListStores(), StoreChoice.Follow()).ShouldBe(NewerLiveStoreId);
       await Task.CompletedTask;
     }
 
@@ -51,7 +51,7 @@ namespace StoreSelection_
       inspectorLog.Add(Init(LiveStoreId, RenderKind.Unknown));
       inspectorLog.Add(Init(NewerLiveStoreId, RenderKind.Prerender));
 
-      StoreSelection.Effective(inspectorLog.ListStores(), null).ShouldBe(LiveStoreId);
+      StoreSelection.Effective(inspectorLog.ListStores(), StoreChoice.Follow()).ShouldBe(LiveStoreId);
       await Task.CompletedTask;
     }
 
@@ -61,8 +61,8 @@ namespace StoreSelection_
       inspectorLog.Add(Init("", RenderKind.Unknown));
       inspectorLog.Add(Init(LiveStoreId, RenderKind.Interactive));
 
-      StoreSelection.Effective(inspectorLog.ListStores(), null).ShouldBe(LiveStoreId);
-      StoreSelection.Effective(inspectorLog.ListStores(), "").ShouldBe("");
+      StoreSelection.Effective(inspectorLog.ListStores(), StoreChoice.Follow()).ShouldBe(LiveStoreId);
+      StoreSelection.Effective(inspectorLog.ListStores(), StoreChoice.Untagged()).ShouldBe("");
       await Task.CompletedTask;
     }
 
@@ -70,11 +70,25 @@ namespace StoreSelection_
     {
       InspectorLog inspectorLog = new();
       inspectorLog.Add(Init(LiveStoreId, RenderKind.Interactive));
-      StoreSelection.Effective(inspectorLog.ListStores(), NewerLiveStoreId).ShouldBe(LiveStoreId);
+      StoreSelection.Effective(inspectorLog.ListStores(), StoreChoice.Pin(NewerLiveStoreId)).ShouldBe(LiveStoreId);
 
       inspectorLog.Clear();
-      StoreSelection.Effective(inspectorLog.ListStores(), LiveStoreId).ShouldBe("");
+      StoreSelection.Effective(inspectorLog.ListStores(), StoreChoice.Pin(LiveStoreId)).ShouldBe("");
       StoreSelection.Default(inspectorLog.ListStores()).ShouldBeNull();
+      await Task.CompletedTask;
+    }
+
+    public static async Task PickerOptions_Should_RoundTripEachChoice()
+    {
+      StoreChoice.Follow().ToOption().ShouldBe("follow:");
+      StoreChoice.Untagged().ToOption().ShouldBe("untagged:");
+      StoreChoice.Pin(LiveStoreId).ToOption().ShouldBe(LiveStoreId);
+      StoreChoice.FromOption(null).ShouldBe(StoreChoice.Follow());
+      foreach (StoreChoice storeChoice in new[] { StoreChoice.Follow(), StoreChoice.Untagged(), StoreChoice.Pin(LiveStoreId) })
+      {
+        StoreChoice.FromOption(storeChoice.ToOption()).ShouldBe(storeChoice);
+      }
+
       await Task.CompletedTask;
     }
 

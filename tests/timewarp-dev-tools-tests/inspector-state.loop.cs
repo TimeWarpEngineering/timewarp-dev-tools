@@ -112,16 +112,16 @@ namespace InspectorState_
       inspectorLog.Snapshot().ShouldAllBe(actionLogEntry => actionLogEntry.StateTypeName != InspectorCapture.InspectorStateTypeName);
 
       await sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.FromOption("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")));
-      store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBe("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+      store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Pin("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
       await sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.Follow()));
-      store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBeNull();
+      store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Follow());
       await sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.Untagged()));
-      store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBe("");
+      store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Untagged());
 
       await sender.Send(new InspectorState.ClearLogActionSet.Action());
       inspectorLog.Snapshot().ShouldBeEmpty();
       store.GetState<InspectorState>().SelectedSequence.ShouldBe(0);
-      store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBeNull();
+      store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Follow());
     }
 
     public static async Task BodyThatIsNotTheDocument_Should_Answer400()

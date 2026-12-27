@@ -42,20 +42,13 @@ public static class InspectorViewHelper
     };
   }
 
-  public static string StoreSelectValue(IReadOnlyList<StoreSummary> stores, string? pinnedStoreId)
-  {
-    if (!StoreSelection.IsListed(stores, pinnedStoreId) || pinnedStoreId is null)
-    {
-      return StoreChoice.FollowValue;
-    }
-
-    return pinnedStoreId.Length == 0 ? StoreChoice.UntaggedValue : pinnedStoreId;
-  }
+  public static string StoreSelectValue(IReadOnlyList<StoreSummary> stores, StoreChoice storeChoice) =>
+    (StoreSelection.ListedPin(stores, storeChoice) is null ? StoreChoice.Follow() : storeChoice).ToOption();
 
   public static string StoreOptionValue(StoreSummary storeSummary)
   {
     ArgumentNullException.ThrowIfNull(storeSummary);
-    return storeSummary.StoreId.Length == 0 ? StoreChoice.UntaggedValue : storeSummary.StoreId;
+    return StoreChoice.Pin(storeSummary.StoreId).ToOption();
   }
 
   public static string StoreOptionText(StoreSummary storeSummary)

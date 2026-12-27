@@ -8,7 +8,7 @@
 // the existing circuit keeps running without a new init. Following the newest store would then
 // swap the live fold for a discarded one. When every store is prerender, the newest store wins.
 // A store with no render tag counts as live, because the host could not tell.
-// A null pin follows the default. An empty pin is the untagged bucket, a real store choice.
+// The untagged bucket can be pinned just like a named store.
 // A pin on a store that is no longer listed (trimmed or cleared) falls back to the default.
 // PickerHelp is FollowLiveHelp with a lead-in, so the select tooltip and the visible hint
 // cannot describe Follow live differently.
@@ -18,11 +18,7 @@
 // Newest store whose render is not prerender; the newest store when all are prerender;
 // null when stores is empty.
 // Stores newest first, as returned by InspectorLog.ListStores.
-// Store id the State panel folds: pinnedStoreId when it is listed, otherwise the default.
-// Empty when there are no stores.
-// Stores newest first.
-// Pinned store id. Null follows the default; empty is the untagged bucket.
-// True when storeId is non-null and names a store in stores.
+// The picker and the fold resolve a pin against the same list. An empty list folds to an empty id.
 #endregion
 
 namespace TimeWarp.DevTools.State.Features.Inspector;
@@ -48,34 +44,26 @@ public static class StoreSelection
     return stores.Count == 0 ? null : stores[0];
   }
 
-  public static string Effective(IReadOnlyList<StoreSummary> stores, string? pinnedStoreId)
+  public static string Effective(IReadOnlyList<StoreSummary> stores, StoreChoice storeChoice) =>
+    (ListedPin(stores, storeChoice) ?? Default(stores))?.StoreId ?? "";
+
+  internal static StoreSummary? ListedPin(IReadOnlyList<StoreSummary> stores, StoreChoice storeChoice)
   {
     ArgumentNullException.ThrowIfNull(stores);
-    if (IsListed(stores, pinnedStoreId))
+    if (storeChoice == StoreChoice.Follow())
     {
-      return pinnedStoreId!;
-    }
-
-    return Default(stores)?.StoreId ?? "";
-  }
-
-  public static bool IsListed(IReadOnlyList<StoreSummary> stores, string? storeId)
-  {
-    ArgumentNullException.ThrowIfNull(stores);
-    if (storeId is null)
-    {
-      return false;
+      return null;
     }
 
     foreach (StoreSummary storeSummary in stores)
     {
-      if (string.Equals(storeSummary.StoreId, storeId, StringComparison.Ordinal))
+      if (StoreChoice.Pin(storeSummary.StoreId) == storeChoice)
       {
-        return true;
+        return storeSummary;
       }
     }
 
-    return false;
+    return null;
   }
 
   public static RenderKind RenderOf(IReadOnlyList<StoreSummary> stores, string storeId)

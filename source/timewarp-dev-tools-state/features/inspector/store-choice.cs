@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Only the picker uses marker strings. The log uses null for follow and empty for untagged.
+// Only the picker uses marker strings. Store ids are Guids, so neither marker collides with a real id.
 // The default value follows live, including when the browser supplies no option.
 #endregion
 
@@ -11,22 +11,37 @@ namespace TimeWarp.DevTools.State.Features.Inspector;
 
 public readonly record struct StoreChoice
 {
-  private StoreChoice(string storeId) => PinnedStoreId = storeId;
+  private enum ChoiceKind { Follow, Untagged, Named }
 
-  public string? PinnedStoreId { get; }
+  private StoreChoice(ChoiceKind choiceKind, string? storeId = null)
+  {
+    SelectedChoiceKind = choiceKind;
+    StoreId = storeId;
+  }
+
+  private ChoiceKind SelectedChoiceKind { get; }
+  private string? StoreId { get; }
 
   public static StoreChoice Follow() => default;
 
-  public static StoreChoice Untagged() => new("");
+  public static StoreChoice Untagged() => new(ChoiceKind.Untagged);
 
   public static StoreChoice Pin(string storeId)
   {
     ArgumentNullException.ThrowIfNull(storeId);
-    return storeId.Length == 0 ? Untagged() : new(storeId);
+    return storeId.Length == 0 ? Untagged() : new(ChoiceKind.Named, storeId);
   }
 
-  public const string FollowValue = "follow:";
-  public const string UntaggedValue = "untagged:";
+  private const string FollowValue = "follow:";
+  private const string UntaggedValue = "untagged:";
+
+  public string ToOption() => SelectedChoiceKind switch
+  {
+    ChoiceKind.Follow => FollowValue,
+    ChoiceKind.Untagged => UntaggedValue,
+    ChoiceKind.Named => StoreId!,
+    _ => throw new InvalidOperationException()
+  };
 
   public static StoreChoice FromOption(string? value) => value switch
   {

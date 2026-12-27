@@ -140,12 +140,12 @@ public sealed class InspectorLog
     long OversizedBatchCount
   );
 
-  internal RenderSnapshot ReadForRender(long sequence, string? pinnedStoreId)
+  internal RenderSnapshot ReadForRender(long sequence, StoreChoice storeChoice)
   {
     lock (Sync)
     {
       StoreSummary[] stores = OrderStores();
-      string storeId = StoreSelection.Effective(stores, pinnedStoreId);
+      string storeId = StoreSelection.Effective(stores, storeChoice);
       ActionLogEntry? selectedActionLogEntry = Find(sequence);
       bool after = selectedActionLogEntry is not null && string.Equals(selectedActionLogEntry.StoreId, storeId, StringComparison.Ordinal);
       return new RenderSnapshot

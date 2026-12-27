@@ -58,19 +58,19 @@ namespace InspectorState_
 
       await inspectorSession.Sender.Send(new InspectorState.SelectEntryActionSet.Action(first));
       inspectorSession.Store.GetState<InspectorState>().SelectedSequence.ShouldBe(first);
-      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBe(StoreA);
+      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Pin(StoreA));
 
       await inspectorSession.Sender.Send(new InspectorState.SelectEntryActionSet.Action(second));
-      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBe("");
+      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Untagged());
 
       await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.FromOption(StoreB)));
       await inspectorSession.Sender.Send(new InspectorState.SelectEntryActionSet.Action(0));
       inspectorSession.Store.GetState<InspectorState>().SelectedSequence.ShouldBe(0);
-      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBe(StoreB);
+      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Pin(StoreB));
 
       await inspectorSession.Sender.Send(new InspectorState.SelectEntryActionSet.Action(9999));
       inspectorSession.Store.GetState<InspectorState>().SelectedSequence.ShouldBe(9999);
-      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBe(StoreB);
+      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Pin(StoreB));
     }
 
     public static async Task Tabs_Should_KeepTheLastDefinedChoice()
@@ -97,20 +97,20 @@ namespace InspectorState_
 
       await inspectorSession.Sender.Send(new InspectorState.SelectEntryActionSet.Action(sequence));
       await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.FromOption(StoreB)));
-      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBe(StoreB);
+      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Pin(StoreB));
       inspectorSession.Store.GetState<InspectorState>().SelectedSequence.ShouldBe(0);
 
       await inspectorSession.Sender.Send(new InspectorState.SelectEntryActionSet.Action(sequence));
       await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.FromOption("untagged:")));
-      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBe("");
+      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Untagged());
       inspectorSession.Store.GetState<InspectorState>().SelectedSequence.ShouldBe(0);
 
       await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.FromOption("follow:")));
-      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBeNull();
+      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Follow());
 
       await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.FromOption(StoreA)));
       await inspectorSession.Sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.FromOption("")));
-      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.PinnedStoreId.ShouldBeNull();
+      inspectorSession.Store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Follow());
     }
 
     public static async Task ToggleNode_Should_UpdateTheInspectorState()

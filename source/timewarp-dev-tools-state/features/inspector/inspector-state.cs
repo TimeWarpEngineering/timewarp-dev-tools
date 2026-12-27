@@ -16,8 +16,7 @@
 
 // Increments when the displayed log should be read again.
 // Selected ActionLogEntry.Sequence, or 0 when nothing is selected.
-// Pinned store id for the State panel. Null follows the default store (StoreSelection.Default).
-// Empty pins the untagged bucket.
+// SelectedStoreChoice follows the default store or pins the untagged bucket or a named store.
 // True when path is expanded. Roots start open; every other path starts closed
 // until ExpandedNodes records a choice.
 // True when the diff node at path is expanded. Diff branches start open until

@@ -18,9 +18,9 @@
     aria-labelledby="store-picker-label"
     title="@StoreSelection.PickerHelp"
     aria-describedby="store-picker-help"
-    value="@InspectorViewHelper.StoreSelectValue(Stores, InspectorState.SelectedStoreChoice.PinnedStoreId)"
+    value="@InspectorViewHelper.StoreSelectValue(Stores, InspectorState.SelectedStoreChoice)"
     @onchange="OnStore">
-    <option value="@StoreChoice.FollowValue" title="@StoreSelection.FollowLiveHelp">Follow live</option>
+    <option value="@StoreChoice.Follow().ToOption()" title="@StoreSelection.FollowLiveHelp">Follow live</option>
     @foreach (StoreSummary store in Stores)
     {
       <option value="@InspectorViewHelper.StoreOptionValue(store)" title="@StoreBadge.Tooltip(store.StoreId, store.RenderKind)">@InspectorViewHelper.StoreOptionText(store)</option>

@@ -47,7 +47,7 @@ public sealed class InspectorView
     ArgumentNullException.ThrowIfNull(inspectorState);
 
     string filter = inspectorState.Filter.Trim();
-    InspectorLog.RenderSnapshot renderSnapshot = inspectorLog.ReadForRender(inspectorState.SelectedSequence, inspectorState.SelectedStoreChoice.PinnedStoreId);
+    InspectorLog.RenderSnapshot renderSnapshot = inspectorLog.ReadForRender(inspectorState.SelectedSequence, inspectorState.SelectedStoreChoice);
     ActionLogEntry? selectedActionLogEntry = renderSnapshot.SelectedActionLogEntry;
     return new InspectorView
     {

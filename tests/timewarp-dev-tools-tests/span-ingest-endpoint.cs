@@ -187,11 +187,35 @@ namespace SpanIngestEndpoint_
       (await httpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(SpanIngestEndpoint.MaxSpansPerRequest);
     }
 
-    public static async Task TaggedSpan_Should_RecordInspectorCaptureTags()
+    public static Task TaggedSpan_Should_RecordInspectorCaptureTags() =>
+      AssertTaggedSpanAsync("PRERENDER", RenderKind.Prerender);
+
+    public static Task InteractiveTag_Should_RecordInteractive() =>
+      AssertTaggedSpanAsync("interactive", RenderKind.Interactive);
+
+    public static Task UnrecognizedTag_Should_RecordUnknown() =>
+      AssertTaggedSpanAsync("other", RenderKind.Unknown);
+
+    public static Task MissingTag_Should_RecordUnknown() =>
+      AssertTaggedSpanAsync(null, RenderKind.Unknown);
+
+    private static async Task AssertTaggedSpanAsync(string? renderTag, RenderKind renderKind)
     {
       (WebApplication webApplication, HttpClient sourceHttpClient) = await IngestHost.StartAsync();
       await using WebApplication startedWebApplication = webApplication;
       using HttpClient httpClient = sourceHttpClient;
+      Dictionary<string, string> attributes = new()
+      {
+        [InspectorCapture.ActionTagName] = "Increment",
+        [InspectorCapture.StateTypeTagName] = "CounterState",
+        [InspectorCapture.KindTagName] = "",
+        [InspectorCapture.StoreTagName] = "store-1"
+      };
+      if (renderTag is not null)
+      {
+        attributes[InspectorCapture.RenderTagName] = renderTag;
+      }
+
       SpanIngestDocument spanIngestDocument = new()
       {
         Spans =
@@ -200,14 +224,7 @@ namespace SpanIngestEndpoint_
           {
             Name = "CounterState.Increment",
             Status = "Ok",
-            Attributes = new Dictionary<string, string>
-            {
-              [InspectorCapture.ActionTagName] = "Increment",
-              [InspectorCapture.StateTypeTagName] = "CounterState",
-              [InspectorCapture.KindTagName] = "",
-              [InspectorCapture.RenderTagName] = "PRERENDER",
-              [InspectorCapture.StoreTagName] = "store-1"
-            },
+            Attributes = attributes,
             Events =
             [
               new SpanIngestEvent
@@ -232,7 +249,7 @@ namespace SpanIngestEndpoint_
 
       httpResponseMessage.EnsureSuccessStatusCode();
       ActionLogEntry actionLogEntry = webApplication.Services.GetRequiredService<InspectorLog>().Snapshot().ShouldHaveSingleItem();
-      actionLogEntry.RenderKind.ShouldBe(RenderKind.Prerender);
+      actionLogEntry.RenderKind.ShouldBe(renderKind);
       actionLogEntry.ActionName.ShouldBe("Increment");
       actionLogEntry.StateTypeName.ShouldBe("CounterState");
       actionLogEntry.StoreId.ShouldBe("store-1");
