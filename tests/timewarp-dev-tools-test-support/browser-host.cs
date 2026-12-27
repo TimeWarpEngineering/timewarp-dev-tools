@@ -47,7 +47,7 @@ public sealed class BrowserHost : IAsyncDisposable
 
     BaseUri = new($"http://127.0.0.1:{FreePort()}/");
     DotNetRunBuilder dotNetRunBuilder = DotNet.Run()
-      .WithProject(hostProject)
+      .WithTarget(RunTarget.Project(hostProject))
       .WithConfiguration("Release")
       .WithNoBuild()
       .WithNoLaunchProfile()

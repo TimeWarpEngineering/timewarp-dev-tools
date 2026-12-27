@@ -71,7 +71,7 @@ public sealed class RunCommand : ICommand<Unit>
       Terminal.WriteLine($"Repo Explorer: {repository}".Green());
 
       CommandResult hostCommandResult = DotNet.Run()
-        .WithProject(project)
+        .WithTarget(RunTarget.Project(project))
         .WithWorkingDirectory(root)
         .WithEnvironmentVariable(RepositoryRootVariable, repository)
         .WithNoValidation()
