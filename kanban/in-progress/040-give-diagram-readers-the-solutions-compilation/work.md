@@ -43,7 +43,7 @@ The catalog requests compilations only for projects with matching files and shar
 
 Diagram readers can resolve static methods declared in sibling files through SourceFile.Compilation and the matching syntax tree. The existing Read signature and standalone syntax-only constructor remain compatible. Live reload redraws affected models after a batch of edits, including edits to helpers in referenced projects. Restoring a deleted helper restores binding without a manual reload.
 
-No product change: Fix pass 4 traced CS0117 to the Inspector tab migration. PR #69 fixed it on master in ed12263 after both failed CI runs. The merge preview against 4314431 was clean and uses DetailTab.Diff. The task branch retains its matching string API.
+No product change: Fix pass 4 traced CS0117 to the Inspector tab migration. PR #69 fixed it on master in ed12263 after both failed CI runs. The merge preview against 4314431 was clean and uses DetailTab.Diff. The task branch retains its matching string API. The audit below also passed in fix pass 4.
 
 ### How to validate
 
@@ -60,7 +60,7 @@ No product change: Fix pass 4 traced CS0117 to the Inspector tab migration. PR #
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-sidebar.render.cs` passed all 7 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-related-links.render.cs` passed all 8 tests.
 - `dotnet run --file tests/timewarp-dev-tools-tests/diagrams-deep-links.render.cs` passed all 15 tests.
-- `ganda repo audit --fix` passed on resume and again in fix pass 4 with 48 checks passed, zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
+- `ganda repo audit --fix` passed on resume with 48 checks passed, zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
 
 ### Review
 
