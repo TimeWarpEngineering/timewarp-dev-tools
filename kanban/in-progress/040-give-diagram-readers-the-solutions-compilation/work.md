@@ -26,6 +26,7 @@
 
 - Round 1: Blocked — open M1, M2, M3
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 On resume, PR [#38](https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38) passed CI at 994a491. GitHub reports conflicts with master. The implement oracle prohibits merging. A read-only projection against 8452b17 confirms conflicts in diagram-catalog-builder.cs, diagram-workspace.cs, i-diagram-model-reader.cs, the diagrams readme and diagram-catalog.reread.cs. Preserve the workspace batch, declared dependencies, solution redraws and reader error handling from master. Refresh retained compilations before reading the union of affected models and keep both sets of regression tests.
@@ -60,6 +61,8 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 - The first load meets the card. The round 1 findings were about live reload with the retained compilations: M1 dependent models were not re-read, M2 edits in a referenced project were not seen, M3 a deleted and restored file lost its compilation.
 - Round 2 (effort 2, roster `general`), reviewed the fix delta at 5c7276e: M1, M2 and M3 are fixed. One new nit, M4, is `wontfix`.
 - M4: after a live edit, a model file linked into two retained projects can be read from the second project instead of the first owner. It needs a second project that also owns a model of its own. The linked `-model.cs` files in timewarp-architecture and timewarp-dev-tools-app do not meet that condition, so the trigger is constructed.
+- Round 3 (roster `general`), reviewed the master integration (2b242fe) at 4c22bc9: no new findings. M1, M2 and M3 stay fixed and M4 stays `wontfix`.
 - Final counts: bug 2 fixed, suggestion 1 fixed, nit 1 wontfix, 0 open. Disposition: `accepted-exceptions` (M4).
-- No build, test, or audit was run by the reviewer in either round. The findings come from reading the code.
-- Findings: `review/round-1/merged.md` and `review/round-2/merged.md` (written by the host).
+- No build, test, or audit was run by the reviewer in any round. The findings come from reading the code.
+- CI risk seen in round 3: PR #38 fails to build because master does. After #67 and #68 merged, `inspector-view.cs:56` on master names `InspectorState.DetailTabDiff`, which #67 removed. This task does not touch that code. Master needs its own fix before this PR can pass.
+- Findings: `merged.md` under `review/round-1/`, `review/round-2/` and `review/round-3/` (written by the host).
