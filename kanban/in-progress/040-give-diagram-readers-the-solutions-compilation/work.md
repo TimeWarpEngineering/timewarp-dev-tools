@@ -55,9 +55,3 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 - Final counts: bug 2 fixed, suggestion 1 fixed, nit 1 wontfix, 0 open. Disposition: `accepted-exceptions` (M4).
 - No build, test, or audit was run by the reviewer in either round. The findings come from reading the code.
 - Findings: `review/round-1/merged.md` and `review/round-2/merged.md` (written by the host).
-
-## Blocked
-
-2026-12-26: Resolve the five conflicts with origin/master in a merge-authorized step, preserving both compilation refresh and upstream dependency handling, then rerun the gates. https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38
-
-- https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38
