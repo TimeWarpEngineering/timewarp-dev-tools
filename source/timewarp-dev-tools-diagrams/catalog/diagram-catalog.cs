@@ -21,6 +21,9 @@ public sealed record DiagramCatalog
   long Version
 )
 {
+  [CloneShared]
+  internal ImmutableArray<Compilation> Compilations { get; init; } = [];
+
   public ImmutableArray<string> ProjectPaths { get; init; } = [];
 
   public string? LiveReloadMessage { get; init; }

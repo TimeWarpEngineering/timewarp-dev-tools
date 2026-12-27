@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// Files are parsed from disk with the preview language version, not taken from the workspace, so
-// the first read and a live re-read go through the same path. Nothing is compiled or run.
+// The catalog supplies a project Compilation containing this exact SyntaxTree. An edit replaces
+// the workspace tree using its original parse options. Standalone files use preview syntax only.
 // LineOf turns a node's position into the 1-based line the source pane and references use.
 #endregion
 
@@ -21,6 +21,17 @@ public sealed class SourceFile
     Text = text ?? throw new ArgumentNullException(nameof(text));
     SyntaxTree = CSharpSyntaxTree.ParseText(text, PreviewCSharpParseOptions, filePath);
   }
+
+  internal SourceFile(string relativePath, string text, SyntaxTree syntaxTree, Compilation compilation)
+  {
+    FilePath = syntaxTree.FilePath;
+    RelativePath = relativePath;
+    Text = text;
+    SyntaxTree = syntaxTree;
+    Compilation = compilation;
+  }
+
+  public Compilation? Compilation { get; }
 
   public string FilePath { get; }
 

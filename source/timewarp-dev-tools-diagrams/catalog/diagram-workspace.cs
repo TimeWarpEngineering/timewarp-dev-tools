@@ -9,8 +9,9 @@
 // LatestAsync follows replacements. Missing paths, missing solutions and loader errors become page messages.
 // When the root has a .slnx, a recursive watcher starts before requesting the catalog.
 // The owner watches before loading so the catalog can reuse an unchanged solution after the map finishes.
-// After DiagramsOptions.DebounceMilliseconds without events, DiagramCatalogBuilder.Reread reads changed
-// .cs files. Folder events remove old entries and scan the new subtree for models.
+// After DiagramsOptions.DebounceMilliseconds without events, DiagramCatalogBuilder.RereadChanges applies
+// the changed .cs files together. Folder events remove old entries, refresh the compiled files under
+// the folder and scan the new subtree for models.
 // Solution edits and project additions, removals or moves rebuild the catalog to refresh project paths.
 // Other project, props and targets edits redraw the solution diagrams. Editors
 // that save through a temp file and a rename raise Renamed, which counts as a change of the target.
@@ -444,6 +445,8 @@ public sealed class DiagramWorkspace : IDisposable
           .Where(path => DiagramCatalogBuilder.IsUnder(folder, path)));
         paths.UnionWith(diagramCatalog.Entries.Where(diagramEntry => !diagramEntry.IsSolutionDiagram)
           .Select(diagramEntry => diagramEntry.FilePath).OfType<string>().Where(path => DiagramCatalogBuilder.IsUnder(folder, path)));
+        paths.UnionWith(diagramCatalog.Compilations.SelectMany(compilation => compilation.SyntaxTrees)
+          .Select(syntaxTree => syntaxTree.FilePath).Where(path => DiagramCatalogBuilder.IsUnder(folder, path)));
         try
         {
           reload = DiagramFolderScan.CollectModelsUntilProject(diagramCatalog, folder, paths);

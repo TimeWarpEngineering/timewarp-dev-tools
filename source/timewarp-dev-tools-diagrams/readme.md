@@ -48,7 +48,7 @@ registers its readers:
 
 | Seam | Reads | Called |
 |------|-------|--------|
-| `IDiagramModelReader` | one C# file (`SourceFile`: path, text, syntax tree) that holds the reader's `Marker` | on load, and again when that file changes |
+| `IDiagramModelReader` | one C# file (`SourceFile`: path, text, syntax tree, optional project compilation) that holds the reader's `Marker` | on load, and again when that file or its project compilation changes |
 | `ISolutionDiagramReader` | the root `.slnx` and its project paths (`SolutionFile`) | on load, and again when a project, solution, props or targets file changes |
 
 ```csharp
@@ -59,11 +59,16 @@ services.AddSolutionDiagramReader<MyPackageDiagramReader>();
 - Set the `DiagramKind` on each `ModelReading`, for example
   `new DiagramKind("state-machine", "State Machines", 10)`. One reader can return several kinds.
   The slug is part of each entry's id, so keep it stable. Lower `Order` groups list first.
-- A reader works on syntax and files only. It never compiles, restores, or runs the repository's
-  code. Return error diagnostics and no `Svg` to keep the last good drawing dimmed. The catalog
-  also reports unexpected reader exceptions on the input file and continues with other readers.
-- List other files the drawing uses in `ModelReading.DependencyPaths`. Use absolute paths or paths
-  relative to the repository root. Changes under the watched root trigger a new read of the input.
+- Use `sourceFile.Compilation?.GetSemanticModel(sourceFile.SyntaxTree)` to resolve methods and
+  types in other files. The catalog uses the first owning project for a linked file. Live edits
+  update project trees and references before redrawing models in affected projects. Standalone files and files
+  outside the loaded compilations have syntax only. Reload to pick up project membership changes.
+- A reader never restores, builds, or runs the application. Return error diagnostics and no `Svg` to
+  keep the last good drawing dimmed. The catalog also reports unexpected reader exceptions on the
+  input file and continues with other readers.
+- List other files the drawing uses, such as data files, in `ModelReading.DependencyPaths`. Use
+  absolute paths or paths relative to the repository root. Changes under the watched root trigger a
+  new read of the input. Files in the compilation need no entry.
 - `ModelReading.Elements` maps an SVG element's `data-id` to the reference a click copies
   (`DiagramReferences.Format(relativePath, line, name)`).
 
@@ -103,6 +108,7 @@ package. A live reload of a model updates those links in place.
 
 When the root contains a `.slnx`, Diagrams starts watching before the first read and queues edits
 during loading. Live reload reads new and changed `.cs` files under the solution's project folders.
+Each batch of edits also redraws the models in the changed projects and their dependents.
 Renaming a folder removes the old entries and scans the new location. Editing the solution or
 adding, removing or moving a project reloads the whole catalog to refresh the project paths.
 Other project, props and targets edits redraw the solution diagrams.
