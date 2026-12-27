@@ -67,9 +67,3 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 - No build, test, or audit was run by the reviewer in any round. The findings come from reading the code.
 - CI risk seen in round 3: PR #38 fails to build because master does. After #67 and #68 merged, `inspector-view.cs:56` on master names `InspectorState.DetailTabDiff`, which #67 removed. This task does not touch that code. Master needs its own fix before this PR can pass.
 - Findings: `merged.md` under `review/round-1/`, `review/round-2/` and `review/round-3/` (written by the host).
-
-## Blocked
-
-2026-12-27: Fix inspector-view.cs:56 on master to use DetailTab.Diff, then resume task 040 and rerun CI. https://github.com/TimeWarpEngineering/timewarp-dev-tools/actions/runs/52031507362
-
-- https://github.com/TimeWarpEngineering/timewarp-dev-tools/actions/runs/52031507362
