@@ -23,6 +23,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:25:04Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Blocked — 2026-12-27T00:30:16Z
 - Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Blocked — 2026-12-27T00:32:09Z
+- Implement oracle: implement-fix-4 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T00:49:32Z
 
 ## Review
 
@@ -43,7 +44,12 @@ The catalog requests compilations only for projects with matching files and shar
 
 Diagram readers can resolve static methods declared in sibling files through SourceFile.Compilation and the matching syntax tree. The existing Read signature and standalone syntax-only constructor remain compatible. Live reload redraws affected models after a batch of edits, including edits to helpers in referenced projects. Restoring a deleted helper restores binding without a manual reload.
 
+No product change: Fix pass 4 traced CS0117 to the Inspector tab migration. PR #69 fixed it on master in ed12263 after both failed CI runs. The merge preview against 4314431 was clean and uses DetailTab.Diff. The task branch retains its matching string API. The audit below also passed in fix pass 4.
+
 ### How to validate
+
+- Smoke — check PR #38 CI on the new head against master containing #69.
+- Expect — the state project compiles without CS0117 at inspector-view.cs line 56. No product or test files changed since the recorded local build and tests.
 
 - Smoke — run the catalog tests below against the temporary sample repository.
 - Expect — the reader resolves Guards.Open on load and Guards.Close after editing both files in model-first order. A helper-only edit repairs an unresolved model. Deleting a referenced helper dims the drawing and restoring it clears the error. Broken edits keep the last good drawing and the watcher reloads a changed file.
