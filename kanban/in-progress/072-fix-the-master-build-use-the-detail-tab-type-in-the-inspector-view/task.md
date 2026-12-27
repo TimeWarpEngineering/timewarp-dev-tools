@@ -8,8 +8,8 @@ Task 046 (pull request 67) replaced the inspector's string choices with the `Det
 
 ## Checklist
 
-- [ ] `inspector-view.cs:56` compares with `DetailTab.Diff`
-- [ ] No other use of the names that task 046 removed is left in `source/` or `tests/`
+- [x] `inspector-view.cs:56` compares with `DetailTab.Diff`
+- [x] No other use of the names that task 046 removed is left in `source/` or `tests/`
 - [ ] The whole solution builds and all tests pass
 
 ## Notes

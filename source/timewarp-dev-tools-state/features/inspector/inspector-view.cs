@@ -53,7 +53,7 @@ public sealed class InspectorView
     {
       Entries = FilterEntries(renderSnapshot.Entries, filter),
       SelectedActionLogEntry = selectedActionLogEntry,
-      SelectedDiff = inspectorState.DetailTab == InspectorState.DetailTabDiff && selectedActionLogEntry is not null
+      SelectedDiff = inspectorState.DetailTab == DetailTab.Diff && selectedActionLogEntry is not null
         ? new ActionDiff(selectedActionLogEntry, DiffFor(selectedActionLogEntry))
         : null,
       Stores = renderSnapshot.Stores,
