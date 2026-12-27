@@ -39,7 +39,7 @@ public static class StoreSelection
     ArgumentNullException.ThrowIfNull(stores);
     foreach (StoreSummary storeSummary in stores)
     {
-      if (!string.Equals(storeSummary.Render, InspectorCapture.PrerenderRender, StringComparison.OrdinalIgnoreCase))
+      if (storeSummary.RenderKind != RenderKind.Prerender)
       {
         return storeSummary;
       }
@@ -78,17 +78,17 @@ public static class StoreSelection
     return false;
   }
 
-  public static string RenderOf(IReadOnlyList<StoreSummary> stores, string storeId)
+  public static RenderKind RenderOf(IReadOnlyList<StoreSummary> stores, string storeId)
   {
     ArgumentNullException.ThrowIfNull(stores);
     foreach (StoreSummary storeSummary in stores)
     {
       if (string.Equals(storeSummary.StoreId, storeId, StringComparison.Ordinal))
       {
-        return storeSummary.Render;
+        return storeSummary.RenderKind;
       }
     }
 
-    return "";
+    return RenderKind.Unknown;
   }
 }

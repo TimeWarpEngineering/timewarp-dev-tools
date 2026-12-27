@@ -39,6 +39,7 @@ namespace SpanIngestEndpoint_
   using Microsoft.Extensions.DependencyInjection;
   using TimeWarp.DevTools.Shell;
   using TimeWarp.DevTools.State;
+  using TimeWarp.DevTools.State.Features.Inspector;
   using TimeWarp.Mediator.Generated;
   using TimeWarp.State;
   using TimeWarp.State.DevTools.Export;
@@ -204,6 +205,7 @@ namespace SpanIngestEndpoint_
               [InspectorCapture.ActionTagName] = "Increment",
               [InspectorCapture.StateTypeTagName] = "CounterState",
               [InspectorCapture.KindTagName] = "",
+              [InspectorCapture.RenderTagName] = "PRERENDER",
               [InspectorCapture.StoreTagName] = "store-1"
             },
             Events =
@@ -230,6 +232,7 @@ namespace SpanIngestEndpoint_
 
       httpResponseMessage.EnsureSuccessStatusCode();
       ActionLogEntry actionLogEntry = webApplication.Services.GetRequiredService<InspectorLog>().Snapshot().ShouldHaveSingleItem();
+      actionLogEntry.RenderKind.ShouldBe(RenderKind.Prerender);
       actionLogEntry.ActionName.ShouldBe("Increment");
       actionLogEntry.StateTypeName.ShouldBe("CounterState");
       actionLogEntry.StoreId.ShouldBe("store-1");

@@ -23,7 +23,6 @@ namespace StoreSelection_
 {
   using TimeWarp.DevTools.State;
   using TimeWarp.DevTools.State.Features.Inspector;
-  using TimeWarp.State.DevTools.Export;
 
   [TestTag("State")]
   public class Effective_Given_
@@ -37,10 +36,10 @@ namespace StoreSelection_
     public static async Task NewerStoreArrives_Should_KeepThePin()
     {
       InspectorLog inspectorLog = new();
-      inspectorLog.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
+      inspectorLog.Add(Init(LiveStoreId, RenderKind.Interactive));
       StoreSelection.Effective(inspectorLog.ListStores(), LiveStoreId).ShouldBe(LiveStoreId);
 
-      inspectorLog.Add(Init(NewerLiveStoreId, InspectorCapture.InteractiveRender));
+      inspectorLog.Add(Init(NewerLiveStoreId, RenderKind.Interactive));
       StoreSelection.Effective(inspectorLog.ListStores(), LiveStoreId).ShouldBe(LiveStoreId);
       StoreSelection.Effective(inspectorLog.ListStores(), null).ShouldBe(NewerLiveStoreId);
       await Task.CompletedTask;
@@ -49,8 +48,8 @@ namespace StoreSelection_
     public static async Task StoreWithoutRenderTag_Should_CountAsLive()
     {
       InspectorLog inspectorLog = new();
-      inspectorLog.Add(Init(LiveStoreId, ""));
-      inspectorLog.Add(Init(NewerLiveStoreId, InspectorCapture.PrerenderRender));
+      inspectorLog.Add(Init(LiveStoreId, RenderKind.Unknown));
+      inspectorLog.Add(Init(NewerLiveStoreId, RenderKind.Prerender));
 
       StoreSelection.Effective(inspectorLog.ListStores(), null).ShouldBe(LiveStoreId);
       await Task.CompletedTask;
@@ -59,8 +58,8 @@ namespace StoreSelection_
     public static async Task UntaggedBucket_Should_DifferFromNoPin()
     {
       InspectorLog inspectorLog = new();
-      inspectorLog.Add(Init("", ""));
-      inspectorLog.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
+      inspectorLog.Add(Init("", RenderKind.Unknown));
+      inspectorLog.Add(Init(LiveStoreId, RenderKind.Interactive));
 
       StoreSelection.Effective(inspectorLog.ListStores(), null).ShouldBe(LiveStoreId);
       StoreSelection.Effective(inspectorLog.ListStores(), "").ShouldBe("");
@@ -70,7 +69,7 @@ namespace StoreSelection_
     public static async Task PinnedStoreGone_Should_FollowTheDefault()
     {
       InspectorLog inspectorLog = new();
-      inspectorLog.Add(Init(LiveStoreId, InspectorCapture.InteractiveRender));
+      inspectorLog.Add(Init(LiveStoreId, RenderKind.Interactive));
       StoreSelection.Effective(inspectorLog.ListStores(), NewerLiveStoreId).ShouldBe(LiveStoreId);
 
       inspectorLog.Clear();
@@ -87,7 +86,7 @@ namespace StoreSelection_
       await Task.CompletedTask;
     }
 
-    private static ActionLogEntry Init(string storeId, string render) =>
+    private static ActionLogEntry Init(string storeId, RenderKind renderKind) =>
       new()
       {
         Name = "CounterState.init",
@@ -99,7 +98,7 @@ namespace StoreSelection_
         StartTimeUtc = DateTime.UtcNow,
         SnapshotJson = """{"count":0}""",
         StoreId = storeId,
-        Render = render
+        RenderKind = renderKind
       };
   }
 }

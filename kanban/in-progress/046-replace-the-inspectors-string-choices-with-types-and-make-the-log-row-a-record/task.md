@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-state-12:** Closed choices are strings, and a log row is copied field by field.
+- [x] **RR-state-12:** Closed choices are strings, and a log row is copied field by field.
 
 ## Findings
 

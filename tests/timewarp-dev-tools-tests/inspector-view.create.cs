@@ -128,7 +128,7 @@ namespace InspectorView_
         StartTimeUtc = DateTime.UtcNow,
         SnapshotJson = snapshotJson,
         StoreId = StoreA,
-        Render = "interactive"
+        RenderKind = RenderKind.Interactive
       };
   }
 

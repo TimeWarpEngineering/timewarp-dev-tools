@@ -11,7 +11,7 @@
 // A substring match over a Guid hits nearly every row for any hex character or short word, so the
 // filter would barely narrow the log. Runtime text is separate from the store badge so interactive
 // server and interactive WebAssembly rows are not both only "live".
-// Label and Description both switch on KindOf, so the badge word and its explanation cannot drift.
+// Label and Description both use RenderKind, so the badge word and its explanation cannot drift.
 // Tooltip is Description plus the store id when the badge has text. The log row and the Store picker
 // both call Tooltip. An empty label (no id and no known render) uses UntaggedDescription, not the
 // prefix sentence. DescriptionElementId names one shared element per explanation. The row button
@@ -64,15 +64,14 @@ public static class StoreBadge
 
   public const string ServerLabel = "srv";
 
-  public static string Label(string storeId, string render)
+  public static string Label(string storeId, RenderKind renderKind)
   {
-    BadgeKind badgeKind = KindOf(render);
-    if (badgeKind == BadgeKind.Prerender)
+    if (renderKind == RenderKind.Prerender)
     {
       return PrerenderLabel;
     }
 
-    if (badgeKind == BadgeKind.Interactive)
+    if (renderKind == RenderKind.Interactive)
     {
       return InteractiveLabel;
     }
@@ -86,15 +85,14 @@ public static class StoreBadge
     return storeId[..length];
   }
 
-  public static string Description(string render)
+  public static string Description(RenderKind renderKind)
   {
-    BadgeKind badgeKind = KindOf(render);
-    if (badgeKind == BadgeKind.Prerender)
+    if (renderKind == RenderKind.Prerender)
     {
       return PrerenderDescription;
     }
 
-    if (badgeKind == BadgeKind.Interactive)
+    if (renderKind == RenderKind.Interactive)
     {
       return InteractiveDescription;
     }
@@ -102,14 +100,14 @@ public static class StoreBadge
     return PrefixDescription;
   }
 
-  public static string Tooltip(string storeId, string render)
+  public static string Tooltip(string storeId, RenderKind renderKind)
   {
-    if (Label(storeId, render).Length == 0)
+    if (Label(storeId, renderKind).Length == 0)
     {
       return UntaggedDescription;
     }
 
-    string description = Description(render);
+    string description = Description(renderKind);
     if (storeId.Length == 0)
     {
       return description;
@@ -118,20 +116,19 @@ public static class StoreBadge
     return description + "\n" + storeId;
   }
 
-  public static string DescriptionElementId(string storeId, string render)
+  public static string DescriptionElementId(string storeId, RenderKind renderKind)
   {
-    if (Label(storeId, render).Length == 0)
+    if (Label(storeId, renderKind).Length == 0)
     {
       return UntaggedDescriptionId;
     }
 
-    BadgeKind badgeKind = KindOf(render);
-    if (badgeKind == BadgeKind.Prerender)
+    if (renderKind == RenderKind.Prerender)
     {
       return PrerenderDescriptionId;
     }
 
-    if (badgeKind == BadgeKind.Interactive)
+    if (renderKind == RenderKind.Interactive)
     {
       return InteractiveDescriptionId;
     }
@@ -173,7 +170,7 @@ public static class StoreBadge
     }
   }
 
-  public static bool Matches(string storeId, string render, string filter, string runtime = "")
+  public static bool Matches(string storeId, RenderKind renderKind, string filter, string runtime = "")
   {
     if (filter.Length == 0)
     {
@@ -185,7 +182,7 @@ public static class StoreBadge
       return true;
     }
 
-    string label = Label(storeId, render);
+    string label = Label(storeId, renderKind);
     if (label.Length > 0 && label.StartsWith(filter, StringComparison.OrdinalIgnoreCase))
     {
       return true;
@@ -193,27 +190,5 @@ public static class StoreBadge
 
     string runtimeLabel = RuntimeLabel(runtime);
     return runtimeLabel.Length > 0 && runtimeLabel.StartsWith(filter, StringComparison.OrdinalIgnoreCase);
-  }
-
-  private static BadgeKind KindOf(string render)
-  {
-    if (string.Equals(render, InspectorCapture.PrerenderRender, StringComparison.OrdinalIgnoreCase))
-    {
-      return BadgeKind.Prerender;
-    }
-
-    if (string.Equals(render, InspectorCapture.InteractiveRender, StringComparison.OrdinalIgnoreCase))
-    {
-      return BadgeKind.Interactive;
-    }
-
-    return BadgeKind.Unknown;
-  }
-
-  private enum BadgeKind
-  {
-    Prerender,
-    Interactive,
-    Unknown
   }
 }

@@ -1,0 +1,2 @@
+- evidence/inspector.png route /state principal local developer look at the selected live row, pre and live badges, store picker and Tree view covers Inspector, ActionLogList, StoreBadgeChip, StoreSelect, TabStrip, StatePanel
+- evidence/action-detail.png route /state principal local developer look at the Action tab and interactive render value covers ActionDetail

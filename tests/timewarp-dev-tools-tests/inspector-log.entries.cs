@@ -25,7 +25,6 @@ namespace InspectorLog_
 {
   using TimeWarp.DevTools.State;
   using TimeWarp.DevTools.State.Features.Inspector;
-  using TimeWarp.State.DevTools.Export;
 
   [TestTag("State")]
   public class Entries_Given_
@@ -146,15 +145,15 @@ namespace InspectorLog_
       const string prerenderStoreId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
       const string interactiveStoreId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
       InspectorLog inspectorLog = new();
-      inspectorLog.Add(Snap("CounterState", """{"count":0}""", "init", storeId: prerenderStoreId, render: InspectorCapture.PrerenderRender));
-      inspectorLog.Add(Snap("CounterState", """{"count":0}""", "init", storeId: interactiveStoreId, render: InspectorCapture.InteractiveRender));
-      inspectorLog.Add(Snap("CounterState", """{"count":5}""", "Increment", storeId: interactiveStoreId, render: InspectorCapture.InteractiveRender));
-      inspectorLog.Add(Snap("OtherState", """{"name":"a"}""", "Set", storeId: prerenderStoreId, render: InspectorCapture.PrerenderRender));
+      inspectorLog.Add(Snap("CounterState", """{"count":0}""", "init", storeId: prerenderStoreId, renderKind: RenderKind.Prerender));
+      inspectorLog.Add(Snap("CounterState", """{"count":0}""", "init", storeId: interactiveStoreId, renderKind: RenderKind.Interactive));
+      inspectorLog.Add(Snap("CounterState", """{"count":5}""", "Increment", storeId: interactiveStoreId, renderKind: RenderKind.Interactive));
+      inspectorLog.Add(Snap("OtherState", """{"name":"a"}""", "Set", storeId: prerenderStoreId, renderKind: RenderKind.Prerender));
 
       IReadOnlyList<StoreSummary> stores = inspectorLog.ListStores();
       stores.Count.ShouldBe(2);
       stores[0].StoreId.ShouldBe(interactiveStoreId);
-      stores[0].Render.ShouldBe(InspectorCapture.InteractiveRender);
+      stores[0].RenderKind.ShouldBe(RenderKind.Interactive);
       stores[1].StoreId.ShouldBe(prerenderStoreId);
 
       FoldedState foldedState = inspectorLog.FoldStore(StoreSelection.Default(inspectorLog.ListStores())!.StoreId).ShouldHaveSingleItem();
@@ -179,9 +178,9 @@ namespace InspectorLog_
       const string interactiveStoreId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
       const string prerenderStoreId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
       InspectorLog inspectorLog = new();
-      inspectorLog.Add(Snap("CounterState", """{"count":0}""", "init", storeId: interactiveStoreId, render: InspectorCapture.InteractiveRender));
-      inspectorLog.Add(Snap("CounterState", """{"count":5}""", "Increment", storeId: interactiveStoreId, render: InspectorCapture.InteractiveRender));
-      inspectorLog.Add(Snap("CounterState", """{"count":0}""", "init", storeId: prerenderStoreId, render: InspectorCapture.PrerenderRender));
+      inspectorLog.Add(Snap("CounterState", """{"count":0}""", "init", storeId: interactiveStoreId, renderKind: RenderKind.Interactive));
+      inspectorLog.Add(Snap("CounterState", """{"count":5}""", "Increment", storeId: interactiveStoreId, renderKind: RenderKind.Interactive));
+      inspectorLog.Add(Snap("CounterState", """{"count":0}""", "init", storeId: prerenderStoreId, renderKind: RenderKind.Prerender));
 
       inspectorLog.ListStores()[0].StoreId.ShouldBe(prerenderStoreId);
       StoreSelection.Default(inspectorLog.ListStores())!.StoreId.ShouldBe(interactiveStoreId);
@@ -196,8 +195,8 @@ namespace InspectorLog_
       const string olderStoreId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
       const string newerStoreId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
       InspectorLog inspectorLog = new();
-      inspectorLog.Add(Snap("CounterState", """{"count":1}""", "init", storeId: olderStoreId, render: InspectorCapture.PrerenderRender));
-      inspectorLog.Add(Snap("CounterState", """{"count":2}""", "init", storeId: newerStoreId, render: InspectorCapture.PrerenderRender));
+      inspectorLog.Add(Snap("CounterState", """{"count":1}""", "init", storeId: olderStoreId, renderKind: RenderKind.Prerender));
+      inspectorLog.Add(Snap("CounterState", """{"count":2}""", "init", storeId: newerStoreId, renderKind: RenderKind.Prerender));
 
       inspectorLog.FoldStore(StoreSelection.Default(inspectorLog.ListStores())!.StoreId).ShouldHaveSingleItem().StoreId.ShouldBe(newerStoreId);
       await Task.CompletedTask;
@@ -249,7 +248,7 @@ namespace InspectorLog_
     {
       InspectorLog inspectorLog = new();
       inspectorLog.Add(Snap("State", "1", "Init", storeId: "live"));
-      inspectorLog.Add(Snap("State", "2", "Init", storeId: "request", render: InspectorCapture.PrerenderRender));
+      inspectorLog.Add(Snap("State", "2", "Init", storeId: "request", renderKind: RenderKind.Prerender));
       for (int index = 0; index < InspectorLog.MaxEntries; index++)
       {
         inspectorLog.Add(Entry("Tick"));
@@ -298,7 +297,7 @@ namespace InspectorLog_
       string actionName,
       bool truncated = false,
       string storeId = "",
-      string render = ""
+      RenderKind renderKind = RenderKind.Unknown
     ) =>
       new()
       {
@@ -312,7 +311,7 @@ namespace InspectorLog_
         SnapshotJson = json,
         SnapshotTruncated = truncated,
         StoreId = storeId,
-        Render = render
+        RenderKind = renderKind
       };
 
     private static ActionLogEntry Entry(string actionName) =>

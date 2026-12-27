@@ -1,21 +1,23 @@
 @namespace TimeWarp.DevTools.State.Components.Inspector
 
+@typeparam T where T : struct, Enum
+
 @code {
-  [Parameter, EditorRequired] public IReadOnlyList<InspectorViewHelper.Tab> Tabs { get; set; } = [];
-  [Parameter, EditorRequired] public string Current { get; set; } = "";
-  [Parameter, EditorRequired] public EventCallback<string> OnSelect { get; set; }
+  [Parameter, EditorRequired] public IReadOnlyList<InspectorViewHelper.Tab<T>> Tabs { get; set; } = [];
+  [Parameter, EditorRequired] public T Current { get; set; }
+  [Parameter, EditorRequired] public EventCallback<T> OnSelect { get; set; }
   [Parameter] public string Class { get; set; } = "tabs";
   [Parameter] public string? AriaLabel { get; set; }
 }
 
 <div class="@Class" role="tablist" aria-label="@AriaLabel">
-  @foreach (InspectorViewHelper.Tab tab in Tabs)
+  @foreach (InspectorViewHelper.Tab<T> tab in Tabs)
   {
     <button
       type="button"
       role="tab"
       class="@InspectorViewHelper.TabClass(tab.Value, Current)"
-      aria-selected="@(Current == tab.Value)"
+      aria-selected="@(EqualityComparer<T>.Default.Equals(Current, tab.Value))"
       @onclick="() => OnSelect.InvokeAsync(tab.Value)"
       data-qa="@tab.Qa">@tab.Label</button>
   }

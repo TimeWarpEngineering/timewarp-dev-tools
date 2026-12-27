@@ -103,7 +103,7 @@ namespace Inspector_
       renderedComponent.Find(".row [data-col=state]").GetAttribute("title").ShouldBe("CounterState");
       IElement badgeElement = renderedComponent.Find(".row [data-col=store]");
       badgeElement.HasAttribute("aria-label").ShouldBeFalse();
-      badgeElement.GetAttribute("title").ShouldBe(StoreBadge.Tooltip(StoreId, InspectorCapture.InteractiveRender));
+      badgeElement.GetAttribute("title").ShouldBe(StoreBadge.Tooltip(StoreId, RenderKind.Interactive));
       renderedComponent.Find("#" + StoreBadge.InteractiveDescriptionId).TextContent.ShouldBe(StoreBadge.InteractiveDescription);
       renderedComponent.Find("#" + StoreBadge.PrerenderDescriptionId).TextContent.ShouldBe(StoreBadge.PrerenderDescription);
       renderedComponent.Find("#" + StoreBadge.PrefixDescriptionId).TextContent.ShouldBe(StoreBadge.PrefixDescription);
@@ -120,7 +120,7 @@ namespace Inspector_
       pickerElement.GetAttribute("title").ShouldBe(StoreSelection.PickerHelp);
       renderedComponent.Find("#store-picker-help").TextContent.ShouldBe(StoreSelection.FollowLiveHelp);
       renderedComponent.Find("#store-picker option").GetAttribute("title").ShouldBe(StoreSelection.FollowLiveHelp);
-      renderedComponent.Find($"option[value='{StoreId}']").GetAttribute("title").ShouldBe(StoreBadge.Tooltip(StoreId, InspectorCapture.InteractiveRender));
+      renderedComponent.Find($"option[value='{StoreId}']").GetAttribute("title").ShouldBe(StoreBadge.Tooltip(StoreId, RenderKind.Interactive));
     }
 
     private static ActionLogEntry Entry(string actionName, string json) =>
@@ -134,7 +134,7 @@ namespace Inspector_
         DurationMilliseconds = 2.5,
         StartTimeUtc = DateTime.UnixEpoch,
         StoreId = StoreId,
-        Render = InspectorCapture.InteractiveRender,
+        RenderKind = RenderKind.Interactive,
         Runtime = InspectorCapture.ServerRuntime,
         SnapshotJson = json
       };

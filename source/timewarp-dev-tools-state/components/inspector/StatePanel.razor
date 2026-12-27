@@ -4,7 +4,7 @@
   [Parameter, EditorRequired] public InspectorState InspectorState { get; set; } = null!;
   [Parameter, EditorRequired] public InspectorView View { get; set; } = null!;
 
-  private Task SetView(string view) => InspectorState.SetJsonView(view);
+  private Task SetView(JsonView view) => InspectorState.SetJsonView(view);
 
   private Task ToggleNode(string path) => InspectorState.ToggleNode(path);
 }
@@ -13,7 +13,7 @@
 {
   <StoreSelect InspectorState="InspectorState" Stores="View.Stores" StoreId="@View.StoreId" />
 }
-<TabStrip
+<TabStrip T="JsonView"
   Tabs="InspectorViewHelper.JsonViewTabs"
   Current="@InspectorState.JsonView"
   OnSelect="SetView"
@@ -28,7 +28,7 @@ else if (View.States.Count == 0)
 {
   <p class="empty">No state snapshots yet. Enable IncludeSnapshots on the inspected app.</p>
 }
-else if (InspectorState.JsonView == InspectorState.JsonViewRaw)
+else if (InspectorState.JsonView == JsonView.Raw)
 {
   @foreach (FoldedState state in View.States)
   {

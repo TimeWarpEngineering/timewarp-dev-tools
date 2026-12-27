@@ -14,12 +14,12 @@ partial class InspectorState
   {
     public sealed class Action : IAction
     {
-      public Action(string view)
+      public Action(JsonView jsonView)
       {
-        View = view ?? "";
+        JsonView = jsonView;
       }
 
-      public string View { get; }
+      public JsonView JsonView { get; }
     }
 
     public sealed class Handler(IStore store) : StateActionHandler<Action>(store)
@@ -28,9 +28,9 @@ partial class InspectorState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        if (action.View == JsonViewTree || action.View == JsonViewRaw)
+        if (Enum.IsDefined(action.JsonView))
         {
-          InspectorState.JsonView = action.View;
+          InspectorState.JsonView = action.JsonView;
         }
 
         return default;
