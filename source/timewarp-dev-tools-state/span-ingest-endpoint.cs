@@ -116,9 +116,10 @@ public static class SpanIngestEndpoint
     }
 
     (string? snapshotJson, bool snapshotTruncated) = LatestSnapshot(spanIngestItem);
-    DateTime startTimeUtc = spanIngestItem.StartTimeUnixMilliseconds <= 0
+    long milliseconds = spanIngestItem.StartTimeUnixMilliseconds;
+    DateTime startTimeUtc = milliseconds <= 0 || milliseconds > DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()
       ? DateTime.UnixEpoch
-      : DateTimeOffset.FromUnixTimeMilliseconds(spanIngestItem.StartTimeUnixMilliseconds).UtcDateTime;
+      : DateTimeOffset.FromUnixTimeMilliseconds(milliseconds).UtcDateTime;
 
     actionLogEntry = new ActionLogEntry
     {
