@@ -2,6 +2,7 @@
 
 - Implementation: Codex, task 073, wave 20261227T201055Z-924303
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T21:30:40Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 098c744b-d1ec-4d72-936c-9d00de0fdd7f, max-turns 80, artifacts verdict.json — 2026-12-27T21:33:20Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,10 @@ When it applies a code fix the bumped analyzer package ships, run `ganda repo fi
 Hand-fix only the ids it reports with no code fix and the sites it leaves.
 Do not name an id whose fix deletes text (TWA0053 deletes every comment it reports); hand-fix those.
 Edit Directory.Packages.props in this repo only.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -50,3 +55,11 @@ Smoke by installing the CLI, building and running the browser suites below seque
 - `dotnet run --file tests/timewarp-dev-tools-tests/repo-explorer-related-links.browser.cs` passed (3 tests).
 - `dotnet run --file tests/timewarp-dev-tools-tests/standalone-host.browser.cs` passed (5 tests).
 - `ganda repo audit --fix` passed with 48 checks, zero failures and three warnings (build-code-style, pull-request-id-token, written-paths). No files changed.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewed at 910c222.
+- Findings: 0 bug, 0 suggestion, 0 nit. Disposition: clean.
+- Checked against the decompiled beta.18 and beta.19 Amuru packages: `RunTarget.Project` still emits `--project`, and `Download(long)` still emits the same run ID argument.
+- One targeted probe outside the repository: beta.19 adds `CommandOutput.NotFound`, which could have bypassed the release gate's `Win32Exception` handler for a missing `gh`. With `gh` off the PATH, beta.18 and beta.19 both still throw, so the handler works.
+- Files: `review/review-framework.md`, `review/round-1/`.
