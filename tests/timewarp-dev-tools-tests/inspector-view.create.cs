@@ -73,6 +73,10 @@ namespace InspectorView_
       inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
       inspectorView.Entries.Select(actionLogEntry => actionLogEntry.ActionName).ShouldBe(["Increment", "Increment"]);
       inspectorView.SelectedActionLogEntry.ShouldNotBeNull().Sequence.ShouldBe(second);
+      inspectorView.SelectedDiff.ShouldBeNull();
+
+      await sender.Send(new InspectorState.SetDetailTabActionSet.Action(InspectorState.DetailTabDiff));
+      inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
       InspectorView.ActionDiff actionDiff = inspectorView.SelectedDiff.ShouldNotBeNull();
       actionDiff.ActionLogEntry.ShouldBeSameAs(inspectorView.SelectedActionLogEntry);
       actionDiff.Result.Status.ShouldBe(StateDiff.Status.Changes);
@@ -95,6 +99,7 @@ namespace InspectorView_
       ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
       IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
       await sender.Send(new InspectorState.SelectEntryActionSet.Action(inspectorLog.Snapshot()[0].Sequence));
+      await sender.Send(new InspectorState.SetDetailTabActionSet.Action(InspectorState.DetailTabDiff));
       inspectorLog.SetPaused(true);
       InspectorView inspectorView = InspectorView.Create(inspectorLog, store.GetState<InspectorState>());
       inspectorLog.Clear();

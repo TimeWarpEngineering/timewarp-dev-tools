@@ -32,7 +32,7 @@
     <ul>
       @foreach (ActionLogEntry entry in Entries)
       {
-        <li>
+        <li @key="entry.Sequence">
           <button
             type="button"
             class="@InspectorViewHelper.RowClass(entry, InspectorState.SelectedSequence)"
