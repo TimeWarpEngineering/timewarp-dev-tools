@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-state-09:** Work repeats for every span in a batch.
+- [x] **RR-state-09:** Work repeats for every span in a batch.
 
 ## What to do
 

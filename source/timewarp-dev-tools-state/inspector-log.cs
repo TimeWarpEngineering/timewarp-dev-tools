@@ -160,11 +160,25 @@ public sealed class InspectorLog
   public void Add(ActionLogEntry actionLogEntry)
   {
     ArgumentNullException.ThrowIfNull(actionLogEntry);
+    AddRange([actionLogEntry]);
+  }
+
+  internal void AddRange(List<ActionLogEntry> entries)
+  {
+    if (entries.Count == 0)
+    {
+      return;
+    }
+
     Action? changed = null;
     lock (Sync)
     {
       LogBuffer logBuffer = Paused ? PendingLogBuffer ??= VisibleLogBuffer.Copy() : VisibleLogBuffer;
-      logBuffer.Append(actionLogEntry, NextSequence++);
+      foreach (ActionLogEntry actionLogEntry in entries)
+      {
+        logBuffer.Append(actionLogEntry, NextSequence++);
+      }
+
       if (!Paused)
       {
         changed = Changed;

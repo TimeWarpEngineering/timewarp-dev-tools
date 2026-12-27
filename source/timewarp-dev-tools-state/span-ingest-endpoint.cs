@@ -74,8 +74,8 @@ public static class SpanIngestEndpoint
       return Results.BadRequest();
     }
 
-    int accepted = 0;
     int limit = Math.Min(spans.Count, MaxSpansPerRequest);
+    List<ActionLogEntry> entries = new(limit);
     for (int index = 0; index < limit; index++)
     {
       SpanIngestItem? spanIngestItem = spans[index];
@@ -84,11 +84,11 @@ public static class SpanIngestEndpoint
         continue;
       }
 
-      inspectorLog.Add(actionLogEntry);
-      accepted++;
+      entries.Add(actionLogEntry);
     }
 
-    return Results.Ok(accepted);
+    inspectorLog.AddRange(entries);
+    return Results.Ok(entries.Count);
   }
 
   internal static bool TryMap(SpanIngestItem spanIngestItem, out ActionLogEntry actionLogEntry)

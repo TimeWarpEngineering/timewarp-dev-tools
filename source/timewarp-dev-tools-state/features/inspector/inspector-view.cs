@@ -6,7 +6,7 @@
 // A read-only query over InspectorLog and InspectorState, built once per render so the page and
 // its panels read one consistent snapshot. Nothing here dispatches or writes. The fold follows the
 // selected row when that row belongs to the shown store, otherwise the store's latest fold.
-// SelectedDiff pairs the selected row with its diff, so a panel cannot see one without the other.
+// Only the Diff tab compares snapshots for the selected row.
 
 // Selected row, or null when nothing is selected or the row is gone.
 // True when the fold stops at the selected row.
@@ -53,7 +53,9 @@ public sealed class InspectorView
     {
       Entries = FilterEntries(renderSnapshot.Entries, filter),
       SelectedActionLogEntry = selectedActionLogEntry,
-      SelectedDiff = selectedActionLogEntry is null ? null : new ActionDiff(selectedActionLogEntry, DiffFor(selectedActionLogEntry)),
+      SelectedDiff = inspectorState.DetailTab == InspectorState.DetailTabDiff && selectedActionLogEntry is not null
+        ? new ActionDiff(selectedActionLogEntry, DiffFor(selectedActionLogEntry))
+        : null,
       Stores = renderSnapshot.Stores,
       StoreId = renderSnapshot.StoreId,
       Folded = renderSnapshot.Folded,

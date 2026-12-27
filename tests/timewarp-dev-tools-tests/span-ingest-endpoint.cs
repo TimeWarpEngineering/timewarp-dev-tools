@@ -188,11 +188,49 @@ namespace SpanIngestEndpoint_
         .ShouldBe([DateTimeOffset.FromUnixTimeMilliseconds(maximum).UtcDateTime, DateTime.UnixEpoch, DateTime.UnixEpoch.AddMilliseconds(1)]);
     }
 
+    public static async Task PausedBatch_Should_NotifyOnlyOnResumeAndIgnoreEmptyPosts()
+    {
+      (WebApplication webApplication, HttpClient sourceHttpClient) = await IngestHost.StartAsync();
+      await using WebApplication startedWebApplication = webApplication;
+      using HttpClient httpClient = sourceHttpClient;
+      InspectorLog inspectorLog = webApplication.Services.GetRequiredService<InspectorLog>();
+      inspectorLog.SetPaused(true);
+      int changes = 0;
+      inspectorLog.Changed += () => changes++;
+      SpanIngestDocument spanIngestDocument = new() { Spans = [AppSpan("First"), AppSpan("Second")] };
+
+      using HttpResponseMessage httpResponseMessage = await httpClient.PostAsJsonAsync
+      (
+        SpanIngestEndpoint.Route,
+        spanIngestDocument,
+        SpanIngestJsonContext.Default.SpanIngestDocument
+      );
+
+      httpResponseMessage.EnsureSuccessStatusCode();
+      changes.ShouldBe(0);
+      inspectorLog.Snapshot().ShouldBeEmpty();
+      inspectorLog.SetPaused(false);
+      changes.ShouldBe(1);
+      inspectorLog.Snapshot().Select(actionLogEntry => actionLogEntry.ActionName).ShouldBe(["First", "Second"]);
+
+      using HttpResponseMessage emptyHttpResponseMessage = await httpClient.PostAsJsonAsync
+      (
+        SpanIngestEndpoint.Route,
+        new SpanIngestDocument(),
+        SpanIngestJsonContext.Default.SpanIngestDocument
+      );
+      emptyHttpResponseMessage.EnsureSuccessStatusCode();
+      changes.ShouldBe(1);
+    }
+
     public static async Task TooManySpans_Should_StopAtTheCap()
     {
       (WebApplication webApplication, HttpClient sourceHttpClient) = await IngestHost.StartAsync();
       await using WebApplication startedWebApplication = webApplication;
       using HttpClient httpClient = sourceHttpClient;
+      InspectorLog inspectorLog = webApplication.Services.GetRequiredService<InspectorLog>();
+      List<long> observedSequences = [];
+      inspectorLog.Changed += () => observedSequences.Add(inspectorLog.Snapshot()[^1].Sequence);
       SpanIngestDocument spanIngestDocument = new();
       for (int index = 0; index < SpanIngestEndpoint.MaxSpansPerRequest + 20; index++)
       {
@@ -208,6 +246,8 @@ namespace SpanIngestEndpoint_
 
       httpResponseMessage.EnsureSuccessStatusCode();
       (await httpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(SpanIngestEndpoint.MaxSpansPerRequest);
+      observedSequences.ShouldBe([SpanIngestEndpoint.MaxSpansPerRequest]);
+      inspectorLog.Snapshot().Count.ShouldBe(InspectorLog.MaxEntries);
     }
 
     public static async Task TaggedSpan_Should_RecordInspectorCaptureTags()
