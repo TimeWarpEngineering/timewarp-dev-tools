@@ -33,10 +33,10 @@ namespace StoreBadge_
 
     public static async Task RenderKindOrStoreId_Should_LabelTheKindOrTheIdPrefix()
     {
-      StoreBadge.Label("aaaaaaaa-1111", InspectorCapture.PrerenderRender).ShouldBe(StoreBadge.PrerenderLabel);
-      StoreBadge.Label("bbbbbbbb-2222", InspectorCapture.InteractiveRender).ShouldBe(StoreBadge.InteractiveLabel);
-      StoreBadge.Label("cdef-rest", "").ShouldBe("cdef");
-      StoreBadge.Label("", "").ShouldBe("");
+      StoreBadge.Label("aaaaaaaa-1111", RenderKind.Prerender).ShouldBe(StoreBadge.PrerenderLabel);
+      StoreBadge.Label("bbbbbbbb-2222", RenderKind.Interactive).ShouldBe(StoreBadge.InteractiveLabel);
+      StoreBadge.Label("cdef-rest", RenderKind.Unknown).ShouldBe("cdef");
+      StoreBadge.Label("", RenderKind.Unknown).ShouldBe("");
       await Task.CompletedTask;
     }
 
@@ -54,22 +54,22 @@ namespace StoreBadge_
     public static async Task StoreIdOrBadgeFilter_Should_Match()
     {
       const string storeId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
-      StoreBadge.Matches(storeId, InspectorCapture.PrerenderRender, "pre").ShouldBeTrue();
-      StoreBadge.Matches(storeId, InspectorCapture.PrerenderRender, "AAAA").ShouldBeTrue();
-      StoreBadge.Matches(storeId, InspectorCapture.InteractiveRender, "live").ShouldBeTrue();
-      StoreBadge.Matches(storeId, "", "nope").ShouldBeFalse();
-      StoreBadge.Matches(storeId, "", "").ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Prerender, "pre").ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Prerender, "AAAA").ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Interactive, "live").ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "nope").ShouldBeFalse();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "").ShouldBeTrue();
       await Task.CompletedTask;
     }
 
     public static async Task FilterInsideAStoreIdOrBadge_Should_NotMatch()
     {
       const string storeId = "791f2c3d-0000-4000-8000-00000000abcd";
-      StoreBadge.Matches(storeId, "", "791f").ShouldBeTrue();
-      StoreBadge.Matches(storeId, "", "abcd").ShouldBeFalse();
-      StoreBadge.Matches(storeId, "", "f").ShouldBeFalse();
-      StoreBadge.Matches(storeId, InspectorCapture.InteractiveRender, "liv").ShouldBeTrue();
-      StoreBadge.Matches(storeId, InspectorCapture.InteractiveRender, "ive").ShouldBeFalse();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "791f").ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "abcd").ShouldBeFalse();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "f").ShouldBeFalse();
+      StoreBadge.Matches(storeId, RenderKind.Interactive, "liv").ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Interactive, "ive").ShouldBeFalse();
       await Task.CompletedTask;
     }
 
@@ -80,34 +80,32 @@ namespace StoreBadge_
       StoreBadge.InteractiveDescription.ShouldBe("Live: an interactive store.");
       StoreBadge.PrefixDescription.ShouldBe("Store id prefix: render kind unknown.");
 
-      StoreBadge.Description(InspectorCapture.PrerenderRender).ShouldBe(StoreBadge.PrerenderDescription);
-      StoreBadge.Description("PRERENDER").ShouldBe(StoreBadge.PrerenderDescription);
-      StoreBadge.Description(InspectorCapture.InteractiveRender).ShouldBe(StoreBadge.InteractiveDescription);
-      StoreBadge.Description("").ShouldBe(StoreBadge.PrefixDescription);
-      StoreBadge.Description("other").ShouldBe(StoreBadge.PrefixDescription);
+      StoreBadge.Description(RenderKind.Prerender).ShouldBe(StoreBadge.PrerenderDescription);
+      StoreBadge.Description(RenderKind.Interactive).ShouldBe(StoreBadge.InteractiveDescription);
+      StoreBadge.Description(RenderKind.Unknown).ShouldBe(StoreBadge.PrefixDescription);
 
       const string storeId = "cdef-rest-of-the-id";
-      StoreBadge.Label(storeId, "").ShouldBe("cdef");
-      StoreBadge.Tooltip(storeId, "").ShouldBe(StoreBadge.PrefixDescription + "\n" + storeId);
-      StoreBadge.Tooltip("", InspectorCapture.InteractiveRender).ShouldBe(StoreBadge.InteractiveDescription);
-      StoreBadge.Tooltip(storeId, InspectorCapture.PrerenderRender)
+      StoreBadge.Label(storeId, RenderKind.Unknown).ShouldBe("cdef");
+      StoreBadge.Tooltip(storeId, RenderKind.Unknown).ShouldBe(StoreBadge.PrefixDescription + "\n" + storeId);
+      StoreBadge.Tooltip("", RenderKind.Interactive).ShouldBe(StoreBadge.InteractiveDescription);
+      StoreBadge.Tooltip(storeId, RenderKind.Prerender)
         .ShouldBe(StoreBadge.PrerenderDescription + "\n" + storeId);
 
-      StoreBadge.Label(storeId, InspectorCapture.PrerenderRender).ShouldBe(StoreBadge.PrerenderLabel);
-      StoreBadge.Description(InspectorCapture.PrerenderRender).ShouldBe(StoreBadge.PrerenderDescription);
+      StoreBadge.Label(storeId, RenderKind.Prerender).ShouldBe(StoreBadge.PrerenderLabel);
+      StoreBadge.Description(RenderKind.Prerender).ShouldBe(StoreBadge.PrerenderDescription);
       await Task.CompletedTask;
     }
 
     public static async Task EmptyBadge_Should_ExplainUntagged()
     {
       StoreBadge.UntaggedDescription.ShouldBe("Untagged: no store id.");
-      StoreBadge.Label("", "").ShouldBe("");
-      StoreBadge.Tooltip("", "").ShouldBe(StoreBadge.UntaggedDescription);
-      StoreBadge.Tooltip("", "").ShouldNotContain(StoreBadge.PrefixDescription);
-      StoreBadge.DescriptionElementId("", "").ShouldBe(StoreBadge.UntaggedDescriptionId);
-      StoreBadge.DescriptionElementId("cdef-rest", "").ShouldBe(StoreBadge.PrefixDescriptionId);
-      StoreBadge.DescriptionElementId("id", InspectorCapture.PrerenderRender).ShouldBe(StoreBadge.PrerenderDescriptionId);
-      StoreBadge.DescriptionElementId("id", InspectorCapture.InteractiveRender).ShouldBe(StoreBadge.InteractiveDescriptionId);
+      StoreBadge.Label("", RenderKind.Unknown).ShouldBe("");
+      StoreBadge.Tooltip("", RenderKind.Unknown).ShouldBe(StoreBadge.UntaggedDescription);
+      StoreBadge.Tooltip("", RenderKind.Unknown).ShouldNotContain(StoreBadge.PrefixDescription);
+      StoreBadge.DescriptionElementId("", RenderKind.Unknown).ShouldBe(StoreBadge.UntaggedDescriptionId);
+      StoreBadge.DescriptionElementId("cdef-rest", RenderKind.Unknown).ShouldBe(StoreBadge.PrefixDescriptionId);
+      StoreBadge.DescriptionElementId("id", RenderKind.Prerender).ShouldBe(StoreBadge.PrerenderDescriptionId);
+      StoreBadge.DescriptionElementId("id", RenderKind.Interactive).ShouldBe(StoreBadge.InteractiveDescriptionId);
       StoreBadge.PrerenderDescriptionId.ShouldBe("store-badge-pre");
       StoreBadge.InteractiveDescriptionId.ShouldBe("store-badge-live");
       StoreBadge.PrefixDescriptionId.ShouldBe("store-badge-prefix");
@@ -128,12 +126,12 @@ namespace StoreBadge_
     public static async Task RuntimeLabelPrefix_Should_Match()
     {
       const string storeId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
-      StoreBadge.Matches(storeId, "", "wasm", InspectorCapture.WasmRuntime).ShouldBeTrue();
-      StoreBadge.Matches(storeId, "", "was", InspectorCapture.WasmRuntime).ShouldBeTrue();
-      StoreBadge.Matches(storeId, "", "srv", InspectorCapture.ServerRuntime).ShouldBeTrue();
-      StoreBadge.Matches(storeId, "", "rv", InspectorCapture.ServerRuntime).ShouldBeFalse();
-      StoreBadge.Matches(storeId, "", "wasm", InspectorCapture.ServerRuntime).ShouldBeFalse();
-      StoreBadge.Matches(storeId, InspectorCapture.InteractiveRender, "live", InspectorCapture.WasmRuntime).ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "wasm", InspectorCapture.WasmRuntime).ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "was", InspectorCapture.WasmRuntime).ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "srv", InspectorCapture.ServerRuntime).ShouldBeTrue();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "rv", InspectorCapture.ServerRuntime).ShouldBeFalse();
+      StoreBadge.Matches(storeId, RenderKind.Unknown, "wasm", InspectorCapture.ServerRuntime).ShouldBeFalse();
+      StoreBadge.Matches(storeId, RenderKind.Interactive, "live", InspectorCapture.WasmRuntime).ShouldBeTrue();
       await Task.CompletedTask;
     }
   }

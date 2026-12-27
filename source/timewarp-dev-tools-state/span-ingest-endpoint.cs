@@ -135,11 +135,26 @@ public static class SpanIngestEndpoint
       SnapshotTruncated = snapshotTruncated,
       Kind = kind,
       StoreId = Attribute(spanIngestItem, InspectorCapture.StoreTagName),
-      Render = Attribute(spanIngestItem, InspectorCapture.RenderTagName),
+      RenderKind = ParseRender(Attribute(spanIngestItem, InspectorCapture.RenderTagName)),
       Runtime = Attribute(spanIngestItem, InspectorCapture.RuntimeTagName),
       Attributes = attributes
     };
     return true;
+  }
+
+  private static RenderKind ParseRender(string render)
+  {
+    if (string.Equals(render, InspectorCapture.PrerenderRender, StringComparison.OrdinalIgnoreCase))
+    {
+      return RenderKind.Prerender;
+    }
+
+    if (string.Equals(render, InspectorCapture.InteractiveRender, StringComparison.OrdinalIgnoreCase))
+    {
+      return RenderKind.Interactive;
+    }
+
+    return RenderKind.Unknown;
   }
 
   private static IReadOnlyDictionary<string, string> CopyAttributes(SpanIngestItem spanIngestItem)

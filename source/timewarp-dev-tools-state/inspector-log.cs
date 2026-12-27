@@ -140,12 +140,12 @@ public sealed class InspectorLog
     long OversizedBatchCount
   );
 
-  internal RenderSnapshot ReadForRender(long sequence, string? pinnedStoreId)
+  internal RenderSnapshot ReadForRender(long sequence, StoreChoice storeChoice)
   {
     lock (Sync)
     {
       StoreSummary[] stores = OrderStores();
-      string storeId = StoreSelection.Effective(stores, pinnedStoreId);
+      string storeId = StoreSelection.Effective(stores, storeChoice);
       ActionLogEntry? selectedActionLogEntry = Find(sequence);
       bool after = selectedActionLogEntry is not null && string.Equals(selectedActionLogEntry.StoreId, storeId, StringComparison.Ordinal);
       return new RenderSnapshot
@@ -213,27 +213,6 @@ public sealed class InspectorLog
     changed?.Invoke();
   }
 
-  private static ActionLogEntry WithSequence(ActionLogEntry actionLogEntry, long sequence, FoldedState? previousFoldedState) =>
-    new()
-    {
-      Sequence = sequence,
-      PreviousFoldedState = previousFoldedState,
-      Name = actionLogEntry.Name,
-      ActionName = actionLogEntry.ActionName,
-      StateTypeName = actionLogEntry.StateTypeName,
-      Status = actionLogEntry.Status,
-      DurationMilliseconds = actionLogEntry.DurationMilliseconds,
-      StartTimeUtc = actionLogEntry.StartTimeUtc,
-      SpanId = actionLogEntry.SpanId,
-      SnapshotJson = actionLogEntry.SnapshotJson,
-      SnapshotTruncated = actionLogEntry.SnapshotTruncated,
-      Kind = actionLogEntry.Kind,
-      StoreId = actionLogEntry.StoreId,
-      Render = actionLogEntry.Render,
-      Runtime = actionLogEntry.Runtime,
-      Attributes = actionLogEntry.Attributes
-    };
-
   private IReadOnlyList<FoldedState> FoldStoreLocked(string storeId) =>
     VisibleLogBuffer.Stores.TryGetValue(storeId, out StoreWork? storeWork) ? Order(storeWork.Latest.Values) : [];
 
@@ -244,7 +223,7 @@ public sealed class InspectorLog
       .Select(storeWork => new StoreSummary
       {
         StoreId = storeWork.StoreId,
-        Render = storeWork.Render
+        RenderKind = storeWork.RenderKind
       })
       .ToArray();
 
@@ -266,17 +245,17 @@ public sealed class InspectorLog
       Json = actionLogEntry.SnapshotJson ?? "",
       Truncated = actionLogEntry.SnapshotTruncated,
       StoreId = actionLogEntry.StoreId,
-      Render = actionLogEntry.Render
+      RenderKind = actionLogEntry.RenderKind
     };
 
   private static FoldedState[] Order(IEnumerable<FoldedState> folded) =>
     folded.OrderBy(foldedState => foldedState.StateTypeName, StringComparer.Ordinal).ToArray();
 
-  private sealed class StoreWork(string storeId, string render, long sequence)
+  private sealed class StoreWork(string storeId, RenderKind renderKind, long sequence)
   {
     public string StoreId { get; } = storeId;
 
-    public string Render { get; set; } = render;
+    public RenderKind RenderKind { get; set; } = renderKind;
 
     public long FirstSequence { get; } = sequence;
 
@@ -294,7 +273,7 @@ public sealed class InspectorLog
       copiedLogBuffer.Entries.AddRange(Entries);
       foreach (StoreWork storeWork in Stores.Values)
       {
-        copiedLogBuffer.Stores.Add(storeWork.StoreId, new StoreWork(storeWork.StoreId, storeWork.Render, storeWork.FirstSequence)
+        copiedLogBuffer.Stores.Add(storeWork.StoreId, new StoreWork(storeWork.StoreId, storeWork.RenderKind, storeWork.FirstSequence)
         {
           Latest = new(storeWork.Latest, StringComparer.Ordinal)
         });
@@ -307,16 +286,20 @@ public sealed class InspectorLog
     {
       if (!Stores.TryGetValue(actionLogEntry.StoreId, out StoreWork? storeWork))
       {
-        storeWork = new StoreWork(actionLogEntry.StoreId, actionLogEntry.Render, sequence);
+        storeWork = new StoreWork(actionLogEntry.StoreId, actionLogEntry.RenderKind, sequence);
         Stores.Add(actionLogEntry.StoreId, storeWork);
       }
-      else if (actionLogEntry.Render.Length > 0)
+      else if (actionLogEntry.RenderKind != RenderKind.Unknown)
       {
-        storeWork.Render = actionLogEntry.Render;
+        storeWork.RenderKind = actionLogEntry.RenderKind;
       }
 
       storeWork.Latest.TryGetValue(actionLogEntry.StateTypeName, out FoldedState? previousFoldedState);
-      ActionLogEntry storedActionLogEntry = WithSequence(actionLogEntry, sequence, previousFoldedState);
+      ActionLogEntry storedActionLogEntry = actionLogEntry with
+      {
+        Sequence = sequence,
+        PreviousFoldedState = previousFoldedState
+      };
       Entries.Add(storedActionLogEntry);
       Note(storeWork.Latest, storedActionLogEntry);
       if (Entries.Count > MaxEntries)
@@ -329,7 +312,7 @@ public sealed class InspectorLog
         HashSet<string> visible = Entries.Select(actionLogEntry => actionLogEntry.StoreId).ToHashSet(StringComparer.Ordinal);
         StoreWork oldestStoreWork = Stores.Values
           .Where(candidateStoreWork => !visible.Contains(candidateStoreWork.StoreId))
-          .OrderByDescending(candidateStoreWork => string.Equals(candidateStoreWork.Render, InspectorCapture.PrerenderRender, StringComparison.OrdinalIgnoreCase))
+          .OrderByDescending(candidateStoreWork => candidateStoreWork.RenderKind == RenderKind.Prerender)
           .ThenBy(candidateStoreWork => candidateStoreWork.FirstSequence)
           .First();
         Stores.Remove(oldestStoreWork.StoreId);

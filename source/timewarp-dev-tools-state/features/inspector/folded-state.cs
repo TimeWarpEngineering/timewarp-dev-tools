@@ -25,5 +25,5 @@ public sealed class FoldedState
 
   public string StoreId { get; init; } = "";
 
-  public string Render { get; init; } = "";
+  public RenderKind RenderKind { get; init; }
 }

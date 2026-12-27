@@ -24,7 +24,7 @@ partial class InspectorState
       {
         inspectorLog.Clear();
         InspectorState.SelectedSequence = 0;
-        InspectorState.SelectedStoreId = null;
+        InspectorState.SelectedStoreChoice = StoreChoice.Follow();
         InspectorState.Revision++;
         return default;
       }

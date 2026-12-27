@@ -24,10 +24,10 @@ else
     <dd>@(Selected.SpanId.Length == 0 ? "—" : Selected.SpanId)</dd>
     <dt>Store</dt>
     <dd data-qa="store-id">@(Selected.StoreId.Length == 0 ? "—" : Selected.StoreId)</dd>
-    @if (Selected.Render.Length > 0)
+    @if (Selected.RenderKind != RenderKind.Unknown)
     {
       <dt>Render</dt>
-      <dd>@Selected.Render</dd>
+      <dd>@Selected.RenderKind.ToString().ToLowerInvariant()</dd>
     }
     @if (Selected.Runtime.Length > 0)
     {

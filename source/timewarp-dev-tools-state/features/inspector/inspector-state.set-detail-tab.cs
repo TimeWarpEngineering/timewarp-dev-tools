@@ -15,12 +15,12 @@ partial class InspectorState
   {
     public sealed class Action : IAction
     {
-      public Action(string tab)
+      public Action(DetailTab detailTab)
       {
-        Tab = tab ?? "";
+        DetailTab = detailTab;
       }
 
-      public string Tab { get; }
+      public DetailTab DetailTab { get; }
     }
 
     public sealed class Handler(IStore store) : StateActionHandler<Action>(store)
@@ -29,15 +29,9 @@ partial class InspectorState
 
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        if
-        (
-          action.Tab == DetailTabAction
-          || action.Tab == DetailTabState
-          || action.Tab == DetailTabDiff
-          || action.Tab == DetailTabManifest
-        )
+        if (Enum.IsDefined(action.DetailTab))
         {
-          InspectorState.DetailTab = action.Tab;
+          InspectorState.DetailTab = action.DetailTab;
         }
 
         return default;

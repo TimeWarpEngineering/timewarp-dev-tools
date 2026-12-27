@@ -47,7 +47,7 @@ public sealed class InspectorView
     ArgumentNullException.ThrowIfNull(inspectorState);
 
     string filter = inspectorState.Filter.Trim();
-    InspectorLog.RenderSnapshot renderSnapshot = inspectorLog.ReadForRender(inspectorState.SelectedSequence, inspectorState.SelectedStoreId);
+    InspectorLog.RenderSnapshot renderSnapshot = inspectorLog.ReadForRender(inspectorState.SelectedSequence, inspectorState.SelectedStoreChoice);
     ActionLogEntry? selectedActionLogEntry = renderSnapshot.SelectedActionLogEntry;
     return new InspectorView
     {
@@ -77,7 +77,7 @@ public sealed class InspectorView
         actionLogEntry.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
         || actionLogEntry.ActionName.Contains(filter, StringComparison.OrdinalIgnoreCase)
         || actionLogEntry.StateTypeName.Contains(filter, StringComparison.OrdinalIgnoreCase)
-        || StoreBadge.Matches(actionLogEntry.StoreId, actionLogEntry.Render, filter, actionLogEntry.Runtime))
+        || StoreBadge.Matches(actionLogEntry.StoreId, actionLogEntry.RenderKind, filter, actionLogEntry.Runtime))
       .ToArray();
   }
 

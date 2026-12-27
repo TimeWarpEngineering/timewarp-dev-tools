@@ -33,7 +33,7 @@ partial class InspectorState
         InspectorState.SelectedSequence = action.Sequence;
         if (inspectorLog.TryGetEntry(action.Sequence, out ActionLogEntry? actionLogEntry) && actionLogEntry is not null)
         {
-          InspectorState.SelectedStoreId = actionLogEntry.StoreId;
+          InspectorState.SelectedStoreChoice = StoreChoice.Pin(actionLogEntry.StoreId);
         }
 
         return default;

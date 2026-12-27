@@ -16,8 +16,7 @@
 
 // Increments when the displayed log should be read again.
 // Selected ActionLogEntry.Sequence, or 0 when nothing is selected.
-// Pinned store id for the State panel. Null follows the default store (StoreSelection.Default).
-// Empty pins the untagged bucket.
+// SelectedStoreChoice follows the default store or pins the untagged bucket or a named store.
 // True when path is expanded. Roots start open; every other path starts closed
 // until ExpandedNodes records a choice.
 // True when the diff node at path is expanded. Diff branches start open until
@@ -34,26 +33,14 @@ public sealed partial class InspectorState : State<InspectorState>
 
   public long SelectedSequence { get; private set; }
 
-  public string? SelectedStoreId { get; private set; }
+  public StoreChoice SelectedStoreChoice { get; private set; }
 
-  public string DetailTab { get; private set; } = DetailTabState;
+  public DetailTab DetailTab { get; private set; } = DetailTab.State;
 
-  public string JsonView { get; private set; } = JsonViewTree;
+  public JsonView JsonView { get; private set; } = JsonView.Tree;
 
   public ImmutableDictionary<string, bool> ExpandedNodes { get; private set; } =
     ImmutableDictionary<string, bool>.Empty;
-
-  public const string DetailTabAction = "action";
-
-  public const string DetailTabState = "state";
-
-  public const string DetailTabDiff = "diff";
-
-  public const string DetailTabManifest = "manifest";
-
-  public const string JsonViewTree = "tree";
-
-  public const string JsonViewRaw = "raw";
 
   public bool IsNodeExpanded(string path)
   {
@@ -76,9 +63,9 @@ public sealed partial class InspectorState : State<InspectorState>
     Revision = 0;
     Filter = "";
     SelectedSequence = 0;
-    SelectedStoreId = null;
-    DetailTab = DetailTabState;
-    JsonView = JsonViewTree;
+    SelectedStoreChoice = StoreChoice.Follow();
+    DetailTab = DetailTab.State;
+    JsonView = JsonView.Tree;
     ExpandedNodes = ImmutableDictionary<string, bool>.Empty;
   }
 }

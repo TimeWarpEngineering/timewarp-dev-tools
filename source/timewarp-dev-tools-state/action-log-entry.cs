@@ -5,8 +5,8 @@
 #region Design
 // Immutable value copied from a span ingest item. It is not an IState. The list lives on
 // InspectorLog, not on InspectorState, because the HTTP ingest scope and the Blazor circuit
-// do not share a scoped store. StoreId is the emitting store's Guid. Render is prerender or
-// interactive when the host knew; empty leaves the badge as an id prefix. Runtime is server or
+// do not share a scoped store. StoreId is the emitting store's Guid. RenderKind is prerender or
+// interactive when the host knew; Unknown leaves the badge as an id prefix. Runtime is server or
 // wasm when the exporter stamped it, so those two interactive stores stay distinct.
 
 // Latest snapshot or diff JSON, when the span carried one.
@@ -16,7 +16,7 @@
 
 namespace TimeWarp.DevTools.State;
 
-public sealed class ActionLogEntry
+public sealed record ActionLogEntry
 {
   public required long Sequence { get; init; }
 
@@ -44,7 +44,7 @@ public sealed class ActionLogEntry
 
   public string StoreId { get; init; } = "";
 
-  public string Render { get; init; } = "";
+  public RenderKind RenderKind { get; init; }
 
   public string Runtime { get; init; } = "";
 

@@ -38,14 +38,14 @@
             class="@InspectorViewHelper.RowClass(entry, InspectorState.SelectedSequence)"
             @onclick="() => Select(entry.Sequence)"
             data-qa="row"
-            aria-describedby="@StoreBadge.DescriptionElementId(entry.StoreId, entry.Render)">
+            aria-describedby="@StoreBadge.DescriptionElementId(entry.StoreId, entry.RenderKind)">
             @{
               string runtimeLabel = StoreBadge.RuntimeLabel(entry.Runtime);
               string when = InspectorViewHelper.RowTime(entry.StartTimeUtc);
               string duration = InspectorViewHelper.Duration(entry.DurationMilliseconds);
             }
             <span class="cell when" data-col="time" title="@when">@when</span>
-            <StoreBadgeChip StoreId="@entry.StoreId" Render="@entry.Render" Class="cell" data-col="store" />
+            <StoreBadgeChip StoreId="@entry.StoreId" RenderKind="@entry.RenderKind" Class="cell" data-col="store" />
             <span
               class="@("cell runtime" + (runtimeLabel.Length == 0 ? "" : " runtime-badge"))"
               data-col="runtime"

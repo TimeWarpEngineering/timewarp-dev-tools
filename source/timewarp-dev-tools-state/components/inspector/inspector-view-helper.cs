@@ -15,20 +15,20 @@ namespace TimeWarp.DevTools.State.Components.Inspector;
 
 public static class InspectorViewHelper
 {
-  public sealed record Tab(string Value, string Label, string Qa);
+  public sealed record Tab<T>(T Value, string Label, string Qa) where T : struct, Enum;
 
-  public static IReadOnlyList<Tab> DetailTabs { get; } =
+  public static IReadOnlyList<Tab<DetailTab>> DetailTabs { get; } =
   [
-    new(InspectorState.DetailTabAction, "Action", "tab-action"),
-    new(InspectorState.DetailTabState, "State", "tab-state"),
-    new(InspectorState.DetailTabDiff, "Diff", "tab-diff"),
-    new(InspectorState.DetailTabManifest, "Manifest", "tab-manifest")
+    new(DetailTab.Action, "Action", "tab-action"),
+    new(DetailTab.State, "State", "tab-state"),
+    new(DetailTab.Diff, "Diff", "tab-diff"),
+    new(DetailTab.Manifest, "Manifest", "tab-manifest")
   ];
 
-  public static IReadOnlyList<Tab> JsonViewTabs { get; } =
+  public static IReadOnlyList<Tab<JsonView>> JsonViewTabs { get; } =
   [
-    new(InspectorState.JsonViewTree, "Tree", "view-tree"),
-    new(InspectorState.JsonViewRaw, "Raw", "view-raw")
+    new(JsonView.Tree, "Tree", "view-tree"),
+    new(JsonView.Raw, "Raw", "view-raw")
   ];
 
   public static string TruncatedHint(StateDiff.Result result)
@@ -42,20 +42,13 @@ public static class InspectorViewHelper
     };
   }
 
-  public static string StoreSelectValue(IReadOnlyList<StoreSummary> stores, string? pinnedStoreId)
-  {
-    if (!StoreSelection.IsListed(stores, pinnedStoreId) || pinnedStoreId is null)
-    {
-      return InspectorState.StoreOptionFollow;
-    }
-
-    return pinnedStoreId.Length == 0 ? InspectorState.StoreOptionUntagged : pinnedStoreId;
-  }
+  public static string StoreSelectValue(IReadOnlyList<StoreSummary> stores, StoreChoice storeChoice) =>
+    (StoreSelection.ListedPin(stores, storeChoice) is null ? StoreChoice.Follow() : storeChoice).ToOption();
 
   public static string StoreOptionValue(StoreSummary storeSummary)
   {
     ArgumentNullException.ThrowIfNull(storeSummary);
-    return storeSummary.StoreId.Length == 0 ? InspectorState.StoreOptionUntagged : storeSummary.StoreId;
+    return StoreChoice.Pin(storeSummary.StoreId).ToOption();
   }
 
   public static string StoreOptionText(StoreSummary storeSummary)
@@ -66,7 +59,7 @@ public static class InspectorViewHelper
       return "(untagged)";
     }
 
-    string label = StoreBadge.Label(storeSummary.StoreId, storeSummary.Render);
+    string label = StoreBadge.Label(storeSummary.StoreId, storeSummary.RenderKind);
     if (label.Length == 0)
     {
       return storeSummary.StoreId;
@@ -92,8 +85,8 @@ public static class InspectorViewHelper
     return css;
   }
 
-  public static string TabClass(string tab, string current) =>
-    tab == current ? "tab active" : "tab";
+  public static string TabClass<T>(T tab, T current) where T : struct, Enum =>
+    EqualityComparer<T>.Default.Equals(tab, current) ? "tab active" : "tab";
 
   public static string BadgeClass(string? prefix, string label)
   {
