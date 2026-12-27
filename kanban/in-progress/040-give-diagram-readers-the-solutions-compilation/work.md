@@ -29,6 +29,8 @@ On resume, PR [#38](https://github.com/TimeWarpEngineering/timewarp-dev-tools/pu
 
 Verified in Ramani that RamaniSourceCompilation emits empty stand-ins and ReadMethodGroup needs an ordinary static IMethodSymbol. This task supplies the DevTools contract. Ramani must adopt it separately. No release.
 
+2026-12-27: Merged origin/master (75801fb) and resolved the five conflicts: `RereadChanges` refreshes the retained compilations first, then re-reads the union of changed files, declared dependents and models in affected projects; folder moves also refresh compiled helpers; this task's tests moved to `diagram-catalog.compilation.cs` for the 500-line limit. `./bin/dev build` passed with 0 warnings, and the 7 covering test files passed (65 tests: compilation 4, reread 10, build 8, plugin 13, sidebar 7, related-links 8, deep-links 15).
+
 The catalog requests compilations only for projects with matching files and shares immutable snapshots across state copies. Linked files use the first owning project. Live edits update all trees in a batch before readers run. Referenced compilations are updated recursively and shared by their dependents. Empty trees retain deleted paths for restoration. Reload for project membership changes.
 
 ## Results
@@ -53,9 +55,3 @@ Diagram readers can resolve static methods declared in sibling files through Sou
 - Final counts: bug 2 fixed, suggestion 1 fixed, nit 1 wontfix, 0 open. Disposition: `accepted-exceptions` (M4).
 - No build, test, or audit was run by the reviewer in either round. The findings come from reading the code.
 - Findings: `review/round-1/merged.md` and `review/round-2/merged.md` (written by the host).
-
-## Blocked
-
-2026-12-26: Resolve the five conflicts with origin/master in a merge-authorized step, preserving both compilation refresh and upstream dependency handling, then rerun the gates. https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38
-
-- https://github.com/TimeWarpEngineering/timewarp-dev-tools/pull/38
