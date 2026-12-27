@@ -20,7 +20,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 Merged origin/master at 2a2b9e858 into the task branch. Keep enum comparisons and render explicit true and false values for aria-selected. The task copy of work.md includes the newer review and validation history.
@@ -30,6 +30,12 @@ The record update preserves PreviousFoldedState. Round 1 fixes address M1 by car
 ## Results
 
 The inspector now uses typed detail tabs, JSON views and store choices. The picker and the log use the same store choice and fall back to following live when a pin disappears. Span ingest maps the render tag once, ignoring case and falling back to Unknown. Badges, store selection and eviction use that same value. A record update assigns the sequence and prior folded state while retaining the other log fields.
+
+### Review disposition
+
+- Disposition: clean. Two rounds, effort 2, roster general.
+- Final counts: 0 open, 3 fixed (M1 suggestion, M2 nit, M3 suggestion), 0 wontfix.
+- Files: `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md`.
 
 ### How to validate
 
