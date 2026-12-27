@@ -1,0 +1,1 @@
+- evidence/action-log-list.png route /state principal anonymous local developer look at three action rows and the selected Increment diff from 0 to 1 covers ActionLogList
