@@ -188,7 +188,7 @@ public sealed partial class WorkflowCommand
 
         Terminal.WriteLine($"Downloading artifact '{artifact.Name}' from run {run.DatabaseId} ({run.Event})...");
 
-        int exitCode = await Gh.Run().Download(run.DatabaseId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        int exitCode = await Gh.Run().Download(run.DatabaseId)
           .WithName(artifact.Name)
           .WithDirectory(artifactsDir)
           .WithWorkingDirectory(repoRoot)
