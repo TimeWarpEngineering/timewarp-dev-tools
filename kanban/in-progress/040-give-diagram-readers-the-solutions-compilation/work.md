@@ -20,6 +20,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-26T22:44:53Z
 
 - 2026-12-27 resume verified that only kitchen files changed after 2b242fe. The integration build and seven test runs below cover the same product tree. A merge preview against c0751f0 found no conflicts.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:25:04Z
 
 ## Review
 
