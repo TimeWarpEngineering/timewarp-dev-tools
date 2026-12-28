@@ -27,5 +27,6 @@ global using TimeWarp.DevTools;
 global using TimeWarp.DevTools.State;
 global using TimeWarp.DevTools.State.Features.Inspector;
 global using TimeWarp.Mediator;
+global using TimeWarp.SourceGenerators;
 global using TimeWarp.State;
 global using TimeWarp.State.DevTools.Export;
