@@ -2,6 +2,7 @@
 
 - Implementation by Codex on 2026-12-28 in the task 074 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T07:43:24Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 89b8a6ef-b37a-4f27-b6a7-319bda34ca9c, max-turns 80, artifacts verdict.json — 2026-12-28T07:44:26Z
 
 ## Goal (implementer restatement)
 
@@ -32,6 +33,10 @@ Do not change the public `TypeStemIdentifierAttribute` that timewarp-architectur
 Recheck first: in the claimed worktree, test those conditions again before changing anything. When they all hold already, change no product file and write `No product change: already current under repo change spec source-generators-beta24-cleanup` under ## Results.
 Release: none. This wave publishes no package: do not bump <Version> for this change, cut a release, or wait for a feed. The task walk's audit still runs; when it bumps a version that was already released (its released-version fix), commit that bump with this change. That bump is not a publish.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 The initial check found only the inspector copy. The other 12 paths and all five configuration strings were absent. Directory.Build.props includes the analyzer, pinned to beta.24 in Directory.Packages.props. Keep all three inspector annotations.
@@ -53,3 +58,7 @@ Smoke — Run the following commands in order. The test command has no files par
 - `ganda repo audit --fix` passed with 48 checks passed, zero failures and three warnings (build-code-style, pull-request-id-token, written-paths).
 
 Expect — All three annotations compile without a local attribute definition. Inspector selection, snapshot comparisons and JSON tree parsing retain their existing behavior.
+
+### Review disposition
+
+Round 1, effort 1, roster `general`: no findings (0 bug, 0 suggestion, 0 nit). Disposition: `clean`. The goal restatement matches the task. Review files are in `review/round-1/`.
