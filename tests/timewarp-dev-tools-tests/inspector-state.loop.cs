@@ -213,17 +213,6 @@ namespace InspectorState_
               [InspectorCapture.ActionTagName] = "SetFilter",
               [InspectorCapture.StateTypeTagName] = nameof(InspectorState)
             }
-          },
-          new SpanIngestItem
-          {
-            Name = "CounterState.IncrementCount",
-            Status = "Ok",
-            Attributes = new Dictionary<string, string>
-            {
-              [InspectorCapture.ActionTagName] = "IncrementCount",
-              [InspectorCapture.StateTypeTagName] = "CounterState",
-              ["timewarp.state.inspector"] = "true"
-            }
           }
         ]
       };

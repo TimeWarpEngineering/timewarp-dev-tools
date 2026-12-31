@@ -95,9 +95,7 @@ public static class SpanIngestEndpoint
   {
     ArgumentNullException.ThrowIfNull(spanIngestItem);
     string stateTypeName = Attribute(spanIngestItem, InspectorCapture.StateTypeTagName);
-    string inspectorTag = Attribute(spanIngestItem, "timewarp.state.inspector");
-    if (string.Equals(inspectorTag, "true", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(stateTypeName, nameof(InspectorState), StringComparison.Ordinal))
+    if (string.Equals(stateTypeName, nameof(InspectorState), StringComparison.Ordinal))
     {
       actionLogEntry = null!;
       return false;
