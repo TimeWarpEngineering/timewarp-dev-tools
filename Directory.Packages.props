@@ -8,7 +8,7 @@
 
   <ItemGroup Label="Shell">
     <!-- The shell's own UI state. TimeWarp.State depends on TimeWarp.Mediator; hosts run the generator. -->
-    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.26" />
+    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.28" />
     <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.28" />
     <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.28" />
     <PackageVersion Include="TimeWarp.Mediator" Version="15.0.0-beta.14" />
