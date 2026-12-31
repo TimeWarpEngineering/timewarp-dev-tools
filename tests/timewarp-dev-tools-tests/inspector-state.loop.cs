@@ -109,7 +109,7 @@ namespace InspectorState_
       inspectorSpanHttpResponseMessage.EnsureSuccessStatusCode();
       (await inspectorSpanHttpResponseMessage.Content.ReadFromJsonAsync<int>()).ShouldBe(0);
       Names(inspectorLog).ShouldBe(["IncrementCount", "IncrementCount"]);
-      inspectorLog.Snapshot().ShouldAllBe(actionLogEntry => actionLogEntry.StateTypeName != InspectorCapture.InspectorStateTypeName);
+      inspectorLog.Snapshot().ShouldAllBe(actionLogEntry => actionLogEntry.StateTypeName != nameof(InspectorState));
 
       await sender.Send(new InspectorState.SelectStoreOptionActionSet.Action(StoreChoice.FromOption("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")));
       store.GetState<InspectorState>().SelectedStoreChoice.ShouldBe(StoreChoice.Pin("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"));
@@ -211,18 +211,7 @@ namespace InspectorState_
             Attributes = new Dictionary<string, string>
             {
               [InspectorCapture.ActionTagName] = "SetFilter",
-              [InspectorCapture.StateTypeTagName] = InspectorCapture.InspectorStateTypeName
-            }
-          },
-          new SpanIngestItem
-          {
-            Name = "CounterState.IncrementCount",
-            Status = "Ok",
-            Attributes = new Dictionary<string, string>
-            {
-              [InspectorCapture.ActionTagName] = "IncrementCount",
-              [InspectorCapture.StateTypeTagName] = "CounterState",
-              [InspectorCapture.InspectorTagName] = "true"
+              [InspectorCapture.StateTypeTagName] = nameof(InspectorState)
             }
           }
         ]

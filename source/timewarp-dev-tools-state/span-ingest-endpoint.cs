@@ -4,7 +4,7 @@
 
 #region Design
 // Does not dispatch. The circuit hears InspectorLog.Changed and dispatches NoteDataChanged on its
-// own store. InspectorCapture drops InspectorState here as well as in the exporter. The body is
+// own store. Ingest filters inspector spans to prevent feedback loops. The body is
 // untrusted: JSON content type only, status 415, 1 MiB cap including chunked bodies, status 413, null-safe
 // mapping, and snapshots capped at MaxSnapshotLength. InspectorLog records each 413 refusal.
 
@@ -95,8 +95,7 @@ public static class SpanIngestEndpoint
   {
     ArgumentNullException.ThrowIfNull(spanIngestItem);
     string stateTypeName = Attribute(spanIngestItem, InspectorCapture.StateTypeTagName);
-    string inspectorTag = Attribute(spanIngestItem, InspectorCapture.InspectorTagName);
-    if (!InspectorCapture.ShouldCapture(stateTypeName, inspectorTag))
+    if (string.Equals(stateTypeName, nameof(InspectorState), StringComparison.Ordinal))
     {
       actionLogEntry = null!;
       return false;

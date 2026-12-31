@@ -6,9 +6,9 @@
 // The span list is InspectorLog, not a property here. A list on this state would be cloned by the
 // DevTools compilation only, which is correct, but the HTTP ingest scope cannot see a scoped store.
 // Revision bumps when the mailbox changes so subscribers re-render and read Snapshot. Filter,
-// selection, the pinned store, tabs, and node expansion are ordinary actions. They are InspectorState,
-// so InspectorCapture drops them if they are ever exported. The colour theme is not here: the DevTools
-// shell owns it (ShellState and devtools-theme.js), so the plugin carries no theme actions.
+// selection, the pinned store, tabs, and node expansion are ordinary actions. SpanIngestEndpoint
+// drops InspectorState spans at ingest to prevent feedback. The DevTools shell owns the colour
+// theme (ShellState and devtools-theme.js), so the plugin carries no theme actions.
 // ExpandedNodes records an explicit open or closed choice. A path with no entry is open only at the
 // root (no '.' and no '['), so new rows do not collapse a tree the user has already opened.
 // Diff branches use their own keys (DiffKey) and default open, so every changed path is visible;
